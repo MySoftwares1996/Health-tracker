@@ -1,0 +1,112 @@
+/**
+ * Books the app's local notifications from the logic bundle's own schedules:
+ *  - water:     water.reminderTimes + water.reminderMessage (goal-aware, quiet hours, active-day spacing)
+ *  - medicines: medicineCore.upcomingReminders + reminderMessage, followUps + followUpMessage, lowStockMessage at the refill time
+ *  - walking:   walkCore.plan (skip if already walked / stop at goal) + ringText
+ * Everything is cancelled and booked again when the data changes, so a dose marked Taken drops its follow-up.
+ * iOS keeps at most 64 pending notifications per app, so the soonest MAX_BOOKED are booked.
+ *
+ * Buttons: "Taken" / "Skip" on a dose and "+ glass" on a water reminder change the data through `onAction`.
+ */
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { reminderTimes as waterTimes, reminderMessage as waterMessage, withDefaults as waterDefaults, addDrink } from '../logic/water';
+import { upcomingReminders, reminderMessage as doseMessage, followUps, followUpMessage, lowStockMessage, refillTimeOf, markDose, dayKey } from '../logic/medicineCore';
+import { plan as walkPlan, ringText, stepsLastHourOf } from '../logic/walkCore';
+import { todayKey } from '../logic/storeCore';
+import { tr } from '../logic/i18n';
+
+const MAX_BOOKED = 60;
+const CHANNEL = 'reminders';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+});
+
+let setupDone = false;
+export async function setupNotifications() {
+  if (setupDone || Platform.OS === 'web') return false;
+  setupDone = true;
+  try {
+    if (Platform.OS === 'android') {
+      // eslint-disable-next-line import/namespace -- AndroidImportance is exported; the lint parser misses the compiled enum
+      await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Reminders', importance: Notifications.AndroidImportance.HIGH });
+    }
+    await Notifications.setNotificationCategoryAsync('dose', [
+      { identifier: 'taken', buttonTitle: tr('Taken'), options: { opensAppToForeground: true } },
+      { identifier: 'skipped', buttonTitle: tr('Skip'), options: { opensAppToForeground: true } },
+    ]);
+    await Notifications.setNotificationCategoryAsync('water', [
+      { identifier: 'drink', buttonTitle: tr('I drank a glass'), options: { opensAppToForeground: true } },
+    ]);
+    const cur = await Notifications.getPermissionsAsync();
+    if (cur.status !== 'granted' && cur.canAskAgain !== false) await Notifications.requestPermissionsAsync();
+  } catch { /* reminders just stay off */ }
+  return true;
+}
+
+/** Everything that should be booked now, soonest first: [{ at: Date, title, body, data, category }]. */
+export function plannedNotifications(db, now = new Date()) {
+  const out = [];
+  const stepsToday = Number(db.steps?.daily?.[todayKey(now)]) || 0;
+
+  const w = waterDefaults(db.water);
+  for (const at of waterTimes(w, now, 2, 20, stepsToday)) {
+    const m = waterMessage(w, at, now, stepsToday);
+    out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, category: 'water' });
+  }
+
+  const meds = db.medicines;
+  for (const r of upcomingReminders(meds, now, 2)) {
+    const m = doseMessage(r.item, r.time);
+    out.push({ at: r.at, title: m.title, body: m.body, data: { kind: 'dose', id: r.item.id, day: r.day, time: r.time }, category: 'dose' });
+  }
+  for (const f of followUps(meds, now, 2)) {
+    const m = followUpMessage(f.item, f.time);
+    out.push({ at: f.at, title: m.title, body: m.body, data: { kind: 'dose', id: f.item.id, day: f.day, time: f.time }, category: 'dose' });
+  }
+  const [rh, rm] = refillTimeOf(meds).split(':').map(Number);
+  for (let d = 0; d < 2; d++) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, rh, rm);
+    const low = at > now ? lowStockMessage(meds, dayKey(at)) : null;
+    if (low) out.push({ at, title: low.title, body: low.body, data: { kind: 'refill' } });
+  }
+
+  const ctx = { stepsToday, goal: Number(db.steps?.goal) || 0, stepsLastHour: stepsLastHourOf(db.steps?.hourly, now) };
+  for (const p of walkPlan(db.walk, now, ctx)) {
+    const m = ringText(p.reminder, tr);
+    out.push({ at: new Date(p.at), title: `🚶 ${m.title}`, body: m.body, data: { kind: 'walk' } });
+  }
+
+  return out.filter((x) => x.at > now).sort((a, b) => a.at - b.at).slice(0, MAX_BOOKED);
+}
+
+let chain = Promise.resolve();
+/** Cancels every booked notification and books the current plan. Calls run one after another. */
+export function rescheduleAll(db) {
+  if (Platform.OS === 'web' || !db) return chain;
+  chain = chain.then(async () => {
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      for (const n of plannedNotifications(db)) {
+        await Notifications.scheduleNotificationAsync({
+          content: { title: n.title, body: n.body, data: n.data, sound: true, ...(n.category ? { categoryIdentifier: n.category } : {}) },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, ...(Platform.OS === 'android' ? { channelId: CHANNEL } : {}) },
+        });
+      }
+    } catch { /* the next change books again */ }
+  });
+  return chain;
+}
+
+/** The data change a notification button asks for, or null. */
+export function applyAction(db, data, action, now = new Date()) {
+  if (!data) return null;
+  if (data.kind === 'dose' && (action === 'taken' || action === 'skipped')) {
+    const cur = db.medicines?.log?.[data.day]?.[data.id]?.[data.time]?.status;
+    if (cur === action) return null;                         // marking the same again would clear it
+    return { ...db, medicines: markDose(db.medicines, data.day, data.id, data.time, action, now) };
+  }
+  if (data.kind === 'water' && action === 'drink') return { ...db, water: addDrink(db.water, Number(data.ml) || 250, now) };
+  return null;
+}

@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Health Tracker",
+    "slug": "health-tracker",
+    "scheme": "healthtracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mypersonaltracker.health",
+      "infoPlist": {
+        "NSMotionUsageDescription": "Health Tracker counts your steps with the phone motion sensor."
+      }
+    },
+    "android": {
+      "package": "com.mypersonaltracker.health",
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#0A84FF",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Health Tracker counts your steps with the phone motion sensor."
+        }
+      ],
+      "expo-sharing",
+      "expo-asset"
+    ]
+  }
+}

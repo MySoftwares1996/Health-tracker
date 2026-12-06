@@ -1,0 +1,81 @@
+import React, { useEffect, useRef } from 'react';
+import { ActivityIndicator, AppState, Platform, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StoreProvider, useStore } from '../state/store';
+import { StepsProvider } from '../services/steps';
+import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
+import { useTheme, t } from '../ui/kit';
+
+const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk' };
+
+/** Keeps the booked notifications in step with the data, and carries out a notification's buttons. */
+function Reminders() {
+  const { db, update } = useStore();
+  const latest = useRef(db);
+  useEffect(() => { latest.current = db; }, [db]);
+  const handled = useRef(new Set());
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    setupNotifications().then(() => rescheduleAll(latest.current));
+    const onResponse = (resp) => {
+      const id = resp?.notification?.request?.identifier;
+      if (!id || handled.current.has(id)) return;
+      handled.current.add(id);
+      const data = resp.notification.request.content.data;
+      const action = resp.actionIdentifier;
+      if (action === Notifications.DEFAULT_ACTION_IDENTIFIER) { if (ROUTE_OF[data?.kind]) router.navigate(ROUTE_OF[data.kind]); return; }
+      update((d) => applyAction(d, data, action) || d);
+    };
+    Notifications.getLastNotificationResponseAsync().then((r) => r && onResponse(r)).catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
+    const tick = setInterval(() => rescheduleAll(latest.current), 15 * 60000);
+    const app = AppState.addEventListener('change', (st) => { if (st === 'active') rescheduleAll(latest.current); });
+    return () => { sub.remove(); clearInterval(tick); app.remove(); };
+  }, [update]);
+
+  const lang = db.settings?.language;
+  useEffect(() => {
+    const h = setTimeout(() => rescheduleAll(latest.current), 2000);
+    return () => clearTimeout(h);
+  }, [db.water, db.medicines, db.walk, db.steps?.goal, lang]);
+  return null;
+}
+
+function Root() {
+  const { db } = useStore();
+  const c = useTheme();
+  if (!db) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator /></View>;
+  return (
+    <StepsProvider>
+      <Reminders />
+      <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="measures" options={{ title: t('Health Measures') }} />
+        <Stack.Screen name="habits" options={{ title: t('Habits') }} />
+        <Stack.Screen name="dashboard" options={{ title: t('Health dashboard') }} />
+        <Stack.Screen name="walk" options={{ title: t('Walking reminders') }} />
+        <Stack.Screen name="emergency" options={{ title: t('Emergency card') }} />
+        <Stack.Screen name="profile" options={{ title: t('Profile & goals') }} />
+        <Stack.Screen name="report" options={{ title: t('Doctor report') }} />
+        <Stack.Screen name="guide" options={{ title: t('Health guide') }} />
+        <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal' }} />
+      </Stack>
+    </StepsProvider>
+  );
+}
+
+export default function Layout() {
+  const c = useTheme();
+  return (
+    <SafeAreaProvider>
+      <StoreProvider>
+        <StatusBar style={c.bg === '#000000' ? 'light' : 'dark'} />
+        <Root />
+      </StoreProvider>
+    </SafeAreaProvider>
+  );
+}

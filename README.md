@@ -1,0 +1,69 @@
+# Health Tracker
+
+A native iOS and Android app (Expo SDK 58 / React Native 0.88) built on the **health logic bundle** from My Personal Tracker.
+The rules and calculations in `src/logic/` are the bundle's files **unchanged**. The app adds screens, storage, the step
+counter and notifications around them.
+
+## What's in the app
+
+| Tab / screen | Built on |
+| --- | --- |
+| **Today**: step and water rings, "your day so far", pace warning, doses due, habits, readings to watch | `healthCheckinCore`, `stepPaceCore`, `water`, `medicineCore`, `habitCore`, `healthMeasures.flagged` |
+| **Steps**: live count, km/kcal, 7d/10d/30d/12-month charts, by hour, 26-week goal grid, Auto goal, correct a day | `stepAlgo` (incl. the `StepDetector` fallback), `stepPaceCore.goalGrid`, `stepMilestoneCore`, `dailyGoals` |
+| **Water**: tea/coffee/milk counted at their water share, quick amounts, by hour, 7-day streak, plant, Auto goal, reminders, quiet hours | `water`, `waterLiveCore`, `toolQuietCore`, `dailyGoals` |
+| **Medicines**: Taken / Skip, missed doses, adherence %, stock and refill, pause, share list | `medicineCore` |
+| **Health Measures**: 18 vitals and labs for you and your family, judged by age and sex, ranges, history | `healthMeasures`, `healthStandards`, `healthRisk` |
+| **Health dashboard**: 12 weeks of steps and water, streaks, weight/BMI, BP, sleep | `healthDashboard` |
+| **Habits**: quit or build, daily check-in, streaks | `habitCore` |
+| **Walking reminders**: quick set-ups, skip if you already walked, stop at goal | `walkCore` |
+| **Emergency card**: blood group, allergies, one-tap calls | `emergencyCore` |
+| **Doctor report**: PDF (English, Telugu, Hindi fonts) and 7/30-day summary, via the share sheet | `doctorReport`, `healthSummary`, `simplePdf` |
+| **Health guide**: Indian Diabetes Risk Score, LAI heart risk and LDL target, daily needs | `healthRisk`, `healthStandards` |
+| **Profile & goals**: age, sex, height, weight, activity, climate, pregnancy, language (English/Telugu/Hindi) | `dailyGoals`, `i18n` |
+
+**Notifications** (`src/services/reminders.js`) are booked from the logic's own schedules: water reminders, each dose
+plus one follow-up 30 minutes later, the low-stock warning, and walking reminders. Doses get **Taken / Skip** buttons and
+water reminders an **I drank a glass** button. Bookings are refreshed whenever the data changes or the app is opened. iOS
+allows 64 pending notifications per app, so the soonest 60 are booked.
+
+**Steps** (`src/services/steps.js`): on iOS the motion co-processor's count since midnight, hour by hour. On Android the
+step-counter sensor while the app is open. With no step sensor, the accelerometer feeds the bundle's `StepDetector`.
+
+**Data** stays on the phone in AsyncStorage, saved with the bundle's own split-key layout (`storeCore`).
+
+## Run it
+
+```bash
+npm install
+npx expo start          # then press i / a; Expo Go works except the Android step counter
+npm test                # the logic bundle's suites + the app's own (tests/run-all.mjs)
+npx expo lint
+```
+
+The Android step counter (`ACTIVITY_RECOGNITION`) needs a development build, not Expo Go:
+
+```bash
+npx eas-cli@latest build --profile development --platform android   # or: npx expo run:android
+npx eas-cli@latest build --profile production --platform all        # store builds
+```
+
+## Layout
+
+```
+src/app/         screens (Expo Router): (tabs)/ index, steps, water, medicines, more + stack screens
+src/logic/       the health logic bundle, unchanged (+ alertTr.js, a small helper healthSummary.js expects)
+src/assets/fonts Noto Sans, Telugu, Devanagari (SIL OFL), for the PDFs
+src/services/    step counting, notifications
+src/state/       the store (load, save, Auto goals)
+src/ui/kit.js    shared components, light and dark
+tests/           the bundle's tests (paths now point at src/logic) + suites/app-reminders.mjs
+```
+
+## Not wired up yet
+
+- Some original suites need files that stayed in the main app (`backup.js`, `medicineNotify.js`, `stepCounter.js`,
+  screens...). `npm test` lists them as skipped.
+- Logic that is in the bundle but has no screen here yet: screen time (needs a native usage-access module), habit place
+  alerts (geofencing), health records, lab reports, insurance, family view, documents.
+- Counting steps while the app is closed (on Android this needs a background service), and alarm-style full-screen rings.
+  Reminders are normal notifications.

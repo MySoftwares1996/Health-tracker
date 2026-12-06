@@ -1,0 +1,82 @@
+/**
+ * The app's data: one object shaped like storeCore.DEFAULT_DB, loaded and saved with the logic bundle's own
+ * split-key persistence (loadAll / assemble / createSaver). Every change goes through `update(fn)`, and the
+ * Auto step / water goals are kept in step with the profile (dailyGoals.syncGoals) after each change.
+ */
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { loadAll, assemble, createSaver, DEFAULT_DB } from '../logic/storeCore';
+import { syncGoals } from '../logic/dailyGoals';
+import { setLanguage } from '../logic/i18n';
+
+const StoreContext = createContext(null);
+
+function withGoals(db) {
+  const patch = syncGoals(db);
+  return Object.keys(patch).length ? { ...db, ...patch } : db;
+}
+
+/** The logic bundle's saver, with a switch that stops all writing (data that could not be read is never overwritten). */
+function makeSaver(onError) {
+  let blocked = false;
+  const saver = createSaver({ isBlocked: () => blocked, onError });
+  return { ...saver, block: () => { blocked = true; } };
+}
+
+export function StoreProvider({ children }) {
+  const [db, setDb] = useState(null);
+  const [error, setError] = useState(null);
+  const [saver] = useState(() => makeSaver((e) => setError(String(e?.message || e))));
+  const timer = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { core, slices, corrupt } = await loadAll();
+        // Data that could not be read is never overwritten with empty defaults.
+        if (Object.keys(corrupt).length) { saver.block(); setError('Some saved data could not be read. Changes will not be saved until the app is reinstalled or the data is repaired.'); }
+        const assembled = assemble(core || {}, slices);
+        saver.loaded(assembled);
+        const ready = withGoals({ ...assembled, profile: { ...assembled.profile, createdAt: assembled.profile?.createdAt || new Date().toISOString() } });
+        if (alive) setDb(ready);
+      } catch (e) {
+        saver.block();
+        if (alive) { setError(String(e?.message || e)); setDb(DEFAULT_DB); }
+      }
+    })();
+    return () => { alive = false; };
+  }, [saver]);
+
+  // Writes are batched: typing in a field does not write on every letter.
+  useEffect(() => {
+    if (!db) return undefined;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { saver.save(db); }, 400);
+    return () => clearTimeout(timer.current);
+  }, [db, saver]);
+
+  const update = useCallback((fn) => {
+    setDb((prev) => {
+      if (!prev) return prev;
+      const next = typeof fn === 'function' ? fn(prev) : { ...prev, ...fn };
+      return next && next !== prev ? withGoals(next) : prev;
+    });
+  }, []);
+
+  if (db) setLanguage(db.settings?.language || 'en');
+  const value = useMemo(() => ({ db, update, error }), [db, update, error]);
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}
+
+/** Shorthand for updating one top-level section: setSection('water', (w) => addDrink(w, 250)). */
+export function useSection(key) {
+  const { db, update } = useStore();
+  const set = useCallback((fn) => update((d) => ({ ...d, [key]: typeof fn === 'function' ? fn(d[key]) : fn })), [update, key]);
+  return [db?.[key], set];
+}

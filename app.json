@@ -46,7 +46,23 @@
         }
       ],
       "expo-sharing",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Health Tracker warns you when you arrive at a place you linked to a habit, even when the app is closed.",
+          "locationWhenInUsePermission": "Health Tracker uses your location to save a place for a habit reminder.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Health Tracker attaches photos of prescriptions, reports and documents you choose.",
+          "cameraPermission": "Health Tracker takes photos of prescriptions, reports and documents."
+        }
+      ]
     ]
   }
 }

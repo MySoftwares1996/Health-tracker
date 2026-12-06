@@ -14,9 +14,12 @@ import { reminderTimes as waterTimes, reminderMessage as waterMessage, withDefau
 import { upcomingReminders, reminderMessage as doseMessage, followUps, followUpMessage, lowStockMessage, refillTimeOf, markDose, dayKey } from '../logic/medicineCore';
 import { plan as walkPlan, ringText, stepsLastHourOf } from '../logic/walkCore';
 import { todayKey } from '../logic/storeCore';
+import { reminderTimes as docTimes, reminderText as docText, withDefaults as docsOf } from '../logic/documentCore';
+import { reminderTimes as policyTimes, reminderText as policyText } from '../logic/insuranceCore';
 import { tr } from '../logic/i18n';
 
 const MAX_BOOKED = 60;
+const LONG_SLOTS = 12;
 const CHANNEL = 'reminders';
 
 Notifications.setNotificationHandler({
@@ -78,7 +81,26 @@ export function plannedNotifications(db, now = new Date()) {
     out.push({ at: new Date(p.at), title: `🚶 ${m.title}`, body: m.body, data: { kind: 'walk' } });
   }
 
-  return out.filter((x) => x.at > now).sort((a, b) => a.at - b.at).slice(0, MAX_BOOKED);
+  const docs = docsOf(db.documents);
+  for (const r of docTimes(docs, now)) {
+    const doc = docs.items.find((d) => d.id === r.docId);
+    if (!doc) continue;
+    const m = docText(doc, r.daysBefore);
+    out.push({ at: r.at, title: m.title, body: m.body, data: { kind: 'document', id: doc.id } });
+  }
+  for (const p of db.insurance?.policies || []) {
+    for (const r of policyTimes(p, now)) {
+      const m = policyText(p, r.daysBefore);
+      out.push({ at: r.at, title: m.title, body: m.body, data: { kind: 'policy', id: p.id } });
+    }
+  }
+
+  // Renewals can be months away: they keep a share of the slots, so two days of water and doses never push them out.
+  const LONG = new Set(['document', 'policy']);
+  const soonest = (xs) => xs.filter((x) => x.at > now).sort((a, b) => a.at - b.at);
+  const long = soonest(out.filter((x) => LONG.has(x.data.kind))).slice(0, LONG_SLOTS);
+  const short = soonest(out.filter((x) => !LONG.has(x.data.kind))).slice(0, MAX_BOOKED - long.length);
+  return soonest([...short, ...long]);
 }
 
 let chain = Promise.resolve();

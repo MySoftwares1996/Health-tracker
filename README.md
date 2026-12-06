@@ -14,7 +14,12 @@ counter and notifications around them.
 | **Medicines**: Taken / Skip, missed doses, adherence %, stock and refill, pause, share list | `medicineCore` |
 | **Health Measures**: 18 vitals and labs for you and your family, judged by age and sex, ranges, history | `healthMeasures`, `healthStandards`, `healthRisk` |
 | **Health dashboard**: 12 weeks of steps and water, streaks, weight/BMI, BP, sleep | `healthDashboard` |
-| **Habits**: quit or build, daily check-in, streaks | `habitCore` |
+| **Habits**: quit or build, daily check-in, streaks, warnings on arriving at a place (e.g. the tea shop) | `habitCore` |
+| **Documents**: passport, licence, PUC, Aadhaar…, usual expiry, scans, renew, reminders before expiry | `documentCore` |
+| **Insurance**: health, life, vehicle policies, premiums and renewals, a cover check against your needs | `insuranceCore` |
+| **Health records**: per person and doctor, prescriptions, reports, vaccinations, with photos or PDFs, by month | `healthRecordsCore` |
+| **Lab reports**: enter a report's tests, see what got better or worse since the last one; standard tests go to Health Measures | `labReports`, `healthMeasures` |
+| **Family**: everyone the app knows about across the tools, and a health pack PDF for each person | `familyCore` |
 | **Walking reminders**: quick set-ups, skip if you already walked, stop at goal | `walkCore` |
 | **Emergency card**: blood group, allergies, one-tap calls | `emergencyCore` |
 | **Doctor report**: PDF (English, Telugu, Hindi fonts) and 7/30-day summary, via the share sheet | `doctorReport`, `healthSummary`, `simplePdf` |
@@ -22,12 +27,17 @@ counter and notifications around them.
 | **Profile & goals**: age, sex, height, weight, activity, climate, pregnancy, language (English/Telugu/Hindi) | `dailyGoals`, `i18n` |
 
 **Notifications** (`src/services/reminders.js`) are booked from the logic's own schedules: water reminders, each dose
-plus one follow-up 30 minutes later, the low-stock warning, and walking reminders. Doses get **Taken / Skip** buttons and
+plus one follow-up 30 minutes later, the low-stock warning, walking reminders, and document and policy renewals. Doses get **Taken / Skip** buttons and
 water reminders an **I drank a glass** button. Bookings are refreshed whenever the data changes or the app is opened. iOS
-allows 64 pending notifications per app, so the soonest 60 are booked.
+allows 64 pending notifications per app, so the soonest 60 are booked
+(up to 12 of them kept for renewals, which are far off).
 
 **Steps** (`src/services/steps.js`): on iOS the motion co-processor's count since midnight, hour by hour. On Android the
 step-counter sensor while the app is open. With no step sensor, the accelerometer feeds the bundle's `StepDetector`.
+
+**Habit places** (`src/services/places.js`): the phone's own geofencing watches the places tied to a habit
+(expo-location + expo-task-manager), so the warning comes with the app closed. It needs location "Always" and a
+development build. At most one warning per place every 30 minutes.
 
 **Data** stays on the phone in AsyncStorage, saved with the bundle's own split-key layout (`storeCore`).
 
@@ -63,7 +73,7 @@ tests/           the bundle's tests (paths now point at src/logic) + suites/app-
 
 - Some original suites need files that stayed in the main app (`backup.js`, `medicineNotify.js`, `stepCounter.js`,
   screens...). `npm test` lists them as skipped.
-- Logic that is in the bundle but has no screen here yet: screen time (needs a native usage-access module), habit place
-  alerts (geofencing), health records, lab reports, insurance, family view, documents.
+- Screen time: needs a native usage-access module, so it has no screen yet.
+- Lab reports are typed in by hand. Reading values off a photo (`labOffline.js`) was not in the bundle.
 - Counting steps while the app is closed (on Android this needs a background service), and alarm-style full-screen rings.
   Reminders are normal notifications.

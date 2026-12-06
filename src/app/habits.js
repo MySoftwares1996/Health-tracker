@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Platform, View } from 'react-native';
 import { useSection } from '../state/store';
 import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, useTheme, t } from '../ui/kit';
-import { KINDS, ICONS, makeHabit, mark, statusOn, streak, bestStreak, lastDays, pruneLog, dayKey } from '../logic/habitCore';
+import { KINDS, ICONS, RADII, makeHabit, makePlace, mark, statusOn, streak, bestStreak, lastDays, pruneLog, dayKey, alertsFor } from '../logic/habitCore';
+import { askPlacesPermission, hereNow, readPlaceAlerts } from '../services/places';
 import { weekdayShort } from '../logic/dateText';
 
 export default function Habits() {
@@ -10,6 +11,10 @@ export default function Habits() {
   const c = useTheme();
   const [form, setForm] = useState({ name: '', icon: '🚭', kind: 'quit' });
   const [error, setError] = useState('');
+  const [place, setPlace] = useState(null);          // the place form: { habitId, label, radius, message, lat, lng }
+  const [placeMsg, setPlaceMsg] = useState('');
+  const [alerts, setAlerts] = useState([]);
+  useEffect(() => { readPlaceAlerts().then(setAlerts); }, []);
   const hb = { items: [], places: [], log: {}, ...(habits || {}) };
   const today = dayKey();
 
@@ -25,6 +30,20 @@ export default function Habits() {
     { text: t('Delete'), style: 'destructive', onPress: () => setHabits((x) => { const items = (x.items || []).filter((i) => i.id !== h.id); return { ...x, items, places: (x.places || []).filter((p) => p.habitId !== h.id), log: pruneLog(x.log, items) }; }) },
   ]);
   const DOT = { ok: c.ok, slip: c.danger };
+
+  const locate = async () => {
+    setPlaceMsg(t('Finding where you are…'));
+    try { const here = await hereNow(); if (here) { setPlace((p) => ({ ...p, ...here })); setPlaceMsg(t('Location set to where you are now.')); } else setPlaceMsg(t('Location is off or not allowed.')); }
+    catch { setPlaceMsg(t('Could not get your location. Try again outside or near a window.')); }
+  };
+  const savePlace = async () => {
+    const r = makePlace(place);
+    if (r.error) { setPlaceMsg(t(r.error)); return; }
+    const allowed = await askPlacesPermission();
+    setHabits((x) => ({ ...x, places: [...(x.places || []), r.place] }));
+    setPlace(null);
+    setPlaceMsg(allowed ? '' : t('Saved. To be warned when you arrive, allow location "Always" for this app in the phone settings.'));
+  };
 
   return (
     <Screen edges={[]}>
@@ -46,6 +65,27 @@ export default function Habits() {
                 );
               })}
             </Row>
+            {(hb.places || []).filter((p) => p.habitId === h.id).map((p) => (
+              <ListItem key={p.id} icon="📍" title={p.label} sub={`${p.radius} m · ${alertsFor(alerts, p.id)} ${t('alerts in 7 days')}${p.message ? ` · ${p.message}` : ''}`}
+                right={(
+                  <Row>
+                    <Btn small kind={p.enabled !== false ? 'primary' : 'plain'} title={p.enabled !== false ? 'On' : 'Off'} onPress={() => setHabits((x) => ({ ...x, places: x.places.map((y) => (y.id === p.id ? { ...y, enabled: y.enabled === false } : y)) }))} />
+                    <Btn small kind="plain" title="✕" onPress={() => setHabits((x) => ({ ...x, places: x.places.filter((y) => y.id !== p.id) }))} />
+                  </Row>
+                )} />
+            ))}
+            {place?.habitId === h.id ? (
+              <View style={{ marginTop: 8 }}>
+                <Field label="Place name" value={place.label} onChangeText={(v) => setPlace((p) => ({ ...p, label: v }))} placeholder="e.g. Tea shop" />
+                <Row style={{ marginBottom: 8 }}>
+                  <Btn small kind="plain" title={place.lat ? '📍 Location set ✓' : '📍 Use where I am now'} onPress={locate} />
+                  {RADII.map((r) => <Chip key={r} label={`${r} m`} on={place.radius === r} onPress={() => setPlace((p) => ({ ...p, radius: r }))} />)}
+                </Row>
+                <Field label="Message (optional)" value={place.message} onChangeText={(v) => setPlace((p) => ({ ...p, message: v }))} />
+                <Row><Btn small title="Save place" onPress={savePlace} /><Btn small kind="plain" title="Cancel" onPress={() => { setPlace(null); setPlaceMsg(''); }} /></Row>
+              </View>
+            ) : Platform.OS !== 'web' ? <Btn small kind="plain" title="+ Warn me at a place" onPress={() => { setPlace({ habitId: h.id, label: '', radius: RADII[1], message: '' }); setPlaceMsg(''); }} style={{ alignSelf: 'flex-start', marginBottom: 8 }} /> : null}
+            {placeMsg && (place?.habitId === h.id || !place) ? <T small dim>{placeMsg}</T> : null}
             <Row>
               <Btn style={{ flex: 1 }} kind={st === 'ok' ? 'primary' : 'plain'} title={h.kind === 'quit' ? 'Stayed clean today' : 'Done today'} onPress={() => set('ok')} />
               <Btn style={{ flex: 1 }} kind={st === 'slip' ? 'danger' : 'plain'} title={h.kind === 'quit' ? 'Slipped' : 'Missed'} onPress={() => set('slip')} />

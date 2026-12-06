@@ -7,9 +7,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
+import { syncPlaces } from '../services/places';
 import { useTheme, t } from '../ui/kit';
 
-const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk' };
+const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/documents', policy: '/insurance', habit: '/habits' };
 
 /** Keeps the booked notifications in step with the data, and carries out a notification's buttons. */
 function Reminders() {
@@ -37,11 +38,13 @@ function Reminders() {
     return () => { sub.remove(); clearInterval(tick); app.remove(); };
   }, [update]);
 
+  useEffect(() => { syncPlaces(db.habits); }, [db.habits]);
+
   const lang = db.settings?.language;
   useEffect(() => {
     const h = setTimeout(() => rescheduleAll(latest.current), 2000);
     return () => clearTimeout(h);
-  }, [db.water, db.medicines, db.walk, db.steps?.goal, lang]);
+  }, [db.water, db.medicines, db.walk, db.steps?.goal, db.documents, db.insurance, lang]);
   return null;
 }
 
@@ -62,6 +65,11 @@ function Root() {
         <Stack.Screen name="profile" options={{ title: t('Profile & goals') }} />
         <Stack.Screen name="report" options={{ title: t('Doctor report') }} />
         <Stack.Screen name="guide" options={{ title: t('Health guide') }} />
+        <Stack.Screen name="family" options={{ title: t('Family') }} />
+        <Stack.Screen name="records" options={{ title: t('Health Records') }} />
+        <Stack.Screen name="labs" options={{ title: t('Lab reports') }} />
+        <Stack.Screen name="documents" options={{ title: t('Documents') }} />
+        <Stack.Screen name="insurance" options={{ title: t('Insurance') }} />
         <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal' }} />
       </Stack>
     </StepsProvider>

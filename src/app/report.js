@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
 import { useStore } from '../state/store';
 import { Screen, Card, T, Btn, Chip, Choice, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
 import { ME, peopleOf } from '../logic/healthMeasures';
 import { doctorReport, doctorReportPdf } from '../logic/doctorReport';
 import { shareHealthSummary } from '../logic/healthSummary';
+import { sharePdfBase64 } from '../services/pdf';
 import { alertTr } from '../logic/alertTr';
 import { shortDate } from '../logic/dateText';
 
@@ -23,10 +22,7 @@ export default function Report() {
     setBusy(true);
     try {
       const { base64 } = await doctorReportPdf(db, personId, new Date(), days);
-      const uri = `${FileSystem.cacheDirectory}Doctor-report-${String(r.person.name).replace(/[^A-Za-z0-9]+/g, '-')}.pdf`;
-      await FileSystem.writeAsStringAsync(uri, base64, { encoding: 'base64' });
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: t('Doctor report') });
-      else alertTr('Summary saved', uri);
+      await sharePdfBase64(base64, `Doctor-report-${r.person.name}`, 'Doctor report');
     } catch (e) {
       alertTr('Could not make the summary', e?.message || 'Try again.');
     } finally { setBusy(false); }

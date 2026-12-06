@@ -22,8 +22,7 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -65,7 +64,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Health Tracker attaches photos of prescriptions, reports and documents you choose.",
-          "cameraPermission": "Health Tracker takes photos of prescriptions, reports and documents."
+          "cameraPermission": "Health Tracker takes photos of prescriptions, reports and documents.",
+          "microphonePermission": false
         }
       ]
     ],

@@ -15,7 +15,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="steps" options={{ title: t('Steps'), tabBarIcon: icon('👣') }} />
       <Tabs.Screen name="water" options={{ title: t('Water'), tabBarIcon: icon('💧') }} />
       <Tabs.Screen name="medicines" options={{ title: t('Medicines'), tabBarIcon: icon('💊') }} />
-      <Tabs.Screen name="more" options={{ title: t('More'), tabBarIcon: icon('☰') }} />
+      <Tabs.Screen name="settings" options={{ title: t('Settings'), tabBarIcon: icon('⚙️') }} />
     </Tabs>
   );
 }

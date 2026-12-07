@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
-import { Screen, Card, T, Row, Btn, Pill, useTheme, t } from '../ui/kit';
+import { Card, T, Row, Btn, Pill, useTheme, t } from './kit';
 import { shortDate } from '../logic/dateText';
 
 /** App updates: new versions of the app's screens and logic arrive over the air, with no new APK. */
-export default function AppUpdates() {
+export default function UpdatesCard() {
   const c = useTheme();
   const u = Updates.useUpdates();
   const [msg, setMsg] = useState('');
@@ -27,8 +27,7 @@ export default function AppUpdates() {
   const run = u.currentlyRunning;
   const busy = u.isChecking || u.isDownloading;
   return (
-    <Screen edges={[]}>
-      <Card title="App updates">
+    <Card title="App updates">
         {live ? (
           <>
             <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
@@ -47,7 +46,6 @@ export default function AppUpdates() {
         ) : (
           <T color={c.dim}>{t('Updates work in the installed app only, not in the development preview.')}</T>
         )}
-      </Card>
-    </Screen>
+    </Card>
   );
 }

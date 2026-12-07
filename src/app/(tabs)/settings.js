@@ -1,19 +1,19 @@
 import React from 'react';
 import { router } from 'expo-router';
 import { useStore } from '../../state/store';
-import { Screen, Title, Card, ListItem, T, t } from '../../ui/kit';
+import { Screen, Title, Card, ListItem, T, Choice, Toggle, t } from '../../ui/kit';
 import { flagged } from '../../logic/healthMeasures';
 import { todaySummary } from '../../logic/habitCore';
 import { nextReminderText } from '../../logic/walkCore';
-import { trf } from '../../logic/i18n';
+import { trf, LANGUAGES } from '../../logic/i18n';
 import { normalize as emergencyOf } from '../../logic/emergencyCore';
 import { summary as docSummary, withDefaults as docsOf } from '../../logic/documentCore';
 import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
 import { familyPeople } from '../../logic/familyCore';
-import * as Updates from 'expo-updates';
+import UpdatesCard from '../../ui/UpdatesCard';
 
-export default function More() {
-  const { db, error } = useStore();
+export default function Settings() {
+  const { db, update, error } = useStore();
   const flags = flagged(db).length;
   const hs = todaySummary(db.habits);
   const e = emergencyOf(db.emergency);
@@ -22,12 +22,21 @@ export default function More() {
   const family = familyPeople(db).length;
   const records = (db.healthRecords?.patients || []).reduce((n, p) => n + (p.doctors || []).reduce((m, d) => m + (d.prescriptions?.length || 0) + (d.reports?.length || 0) + (d.vaccinations?.length || 0), 0), 0);
   const labs = (db.healthMeasures?.reports || []).length;
-  const { isUpdatePending } = Updates.useUpdates();
+  const setSetting = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const go = (p) => () => router.push(p);
   return (
     <Screen>
-      <Title>More</Title>
+      <Title>Settings</Title>
       {error ? <Card><T color="#FF3B30">{error}</T></Card> : null}
+      <Card title="Language">
+        <Choice options={LANGUAGES} value={db.settings?.language || 'en'} onChange={(v) => setSetting({ language: v })} />
+      </Card>
+      <Card title="Steps">
+        <Toggle label="Count my steps" value={db.settings?.countSteps !== false} onValueChange={(v) => setSetting({ countSteps: v })} />
+        <ListItem icon="👤" title="Profile & goals" sub="Age, height, weight, daily goals" onPress={go('/profile')} />
+      </Card>
+      <UpdatesCard />
+      <T bold style={{ marginTop: 6, marginBottom: 6 }}>Health tools</T>
       <Card>
         <ListItem icon="🩺" title="Health Measures" sub={flags ? `${flags} ${t('readings to watch')}` : t('Blood pressure, sugar, weight and more')} onPress={go('/measures')} />
         <ListItem icon="📈" title="Health dashboard" sub="Weeks, streaks, weight, blood pressure, sleep" onPress={go('/dashboard')} />
@@ -45,10 +54,6 @@ export default function More() {
         <ListItem icon="🧪" title="Lab reports" sub={labs ? `${labs} ${t('reports')}` : t('Compare two reports')} onPress={go('/labs')} />
         <ListItem icon="🪪" title="Documents" sub={docs.total ? `${docs.total}${docs.expired ? ` · ${docs.expired} ${t('expired')}` : ''}${docs.soon ? ` · ${docs.soon} ${t('expiring soon')}` : ''}` : t('Passport, licence, PUC…')} onPress={go('/documents')} />
         <ListItem icon="🛡️" title="Insurance" sub={policy ? `${[policy.insurer, policy.name].filter(Boolean).join(' ')} · ${t(renewalWords(policy))}` : t('Policies, renewals, cover check')} onPress={go('/insurance')} />
-      </Card>
-      <Card>
-        <ListItem icon="👤" title="Profile & goals" sub="Age, height, weight, language" onPress={go('/profile')} />
-        <ListItem icon="⬇️" title="App updates" sub={isUpdatePending ? t('An update is ready') : t('Check for a new version')} onPress={go('/updates')} />
       </Card>
       <T dim small style={{ textAlign: 'center' }}>Everything stays on this phone. Ranges are general guides, not a diagnosis.</T>
     </Screen>

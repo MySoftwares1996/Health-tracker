@@ -22,7 +22,7 @@ function Section({ title, rows, tone }) {
   return (
     <Card title={`${t(title)} (${rows.length})`}>
       {rows.map((r) => (
-        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/more')}
+        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/settings')}
           right={tone(r) ? <Pill text={tone(r).text} tone={tone(r).tone} /> : null} />
       ))}
     </Card>

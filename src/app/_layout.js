@@ -70,7 +70,6 @@ function Root() {
         <Stack.Screen name="labs" options={{ title: t('Lab reports') }} />
         <Stack.Screen name="documents" options={{ title: t('Documents') }} />
         <Stack.Screen name="insurance" options={{ title: t('Insurance') }} />
-        <Stack.Screen name="updates" options={{ title: t('App updates') }} />
         <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal' }} />
       </Stack>
     </StepsProvider>

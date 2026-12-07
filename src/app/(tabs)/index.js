@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '../../state/store';
 import { useSteps } from '../../services/steps';
+import Logo from '../../ui/Logo';
 import { Screen, Title, Card, T, Row, Btn, Ring, Pill, ListItem, useTheme, fmtNum, t } from '../../ui/kit';
 import { weekdayLong, dayMonth } from '../../logic/dateText';
 import { trf } from '../../logic/i18n';
@@ -34,7 +35,10 @@ export default function Today() {
 
   return (
     <Screen>
-      <Title sub={`${weekdayLong(now)}, ${dayMonth(now)}`}>{name ? `${t('Hello')}, ${name}` : t('Today')}</Title>
+      <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1 }}><Title sub={`${weekdayLong(now)}, ${dayMonth(now)}`}>{name ? `${t('Hello')}, ${name}` : t('Today')}</Title></View>
+        <Logo size={46} />
+      </Row>
 
       <Card>
         <Row style={{ justifyContent: 'space-around' }}>

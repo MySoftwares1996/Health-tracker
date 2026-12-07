@@ -1,8 +1,9 @@
 import React from 'react';
 import { router } from 'expo-router';
 import { useStore } from '../../state/store';
-import { Platform } from 'react-native';
-import { Screen, Title, Card, ListItem, T, Choice, Toggle, t } from '../../ui/kit';
+import { Platform, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Screen, Title, Card, ListItem, T, Row, Choice, Toggle, t } from '../../ui/kit';
 import { flagged } from '../../logic/healthMeasures';
 import { todaySummary } from '../../logic/habitCore';
 import { nextReminderText } from '../../logic/walkCore';
@@ -11,6 +12,7 @@ import { normalize as emergencyOf } from '../../logic/emergencyCore';
 import { summary as docSummary, withDefaults as docsOf } from '../../logic/documentCore';
 import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
 import { familyPeople } from '../../logic/familyCore';
+import Logo from '../../ui/Logo';
 import UpdatesCard from '../../ui/UpdatesCard';
 
 export default function Settings() {
@@ -27,6 +29,12 @@ export default function Settings() {
   const go = (p) => () => router.push(p);
   return (
     <Screen>
+      <Card>
+        <Row style={{ alignItems: 'center' }}>
+          <Logo size={56} />
+          <View style={{ marginLeft: 12 }}><T bold>Health Tracker</T><T small dim>{`${t('Version')} ${Constants.expoConfig?.version || ''}`}</T></View>
+        </Row>
+      </Card>
       <Title>Settings</Title>
       {error ? <Card><T color="#FF3B30">{error}</T></Card> : null}
       <Card title="Language">

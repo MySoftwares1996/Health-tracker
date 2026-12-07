@@ -10,6 +10,7 @@ import { normalize as emergencyOf } from '../../logic/emergencyCore';
 import { summary as docSummary, withDefaults as docsOf } from '../../logic/documentCore';
 import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
 import { familyPeople } from '../../logic/familyCore';
+import * as Updates from 'expo-updates';
 
 export default function More() {
   const { db, error } = useStore();
@@ -21,6 +22,7 @@ export default function More() {
   const family = familyPeople(db).length;
   const records = (db.healthRecords?.patients || []).reduce((n, p) => n + (p.doctors || []).reduce((m, d) => m + (d.prescriptions?.length || 0) + (d.reports?.length || 0) + (d.vaccinations?.length || 0), 0), 0);
   const labs = (db.healthMeasures?.reports || []).length;
+  const { isUpdatePending } = Updates.useUpdates();
   const go = (p) => () => router.push(p);
   return (
     <Screen>
@@ -46,6 +48,7 @@ export default function More() {
       </Card>
       <Card>
         <ListItem icon="👤" title="Profile & goals" sub="Age, height, weight, language" onPress={go('/profile')} />
+        <ListItem icon="⬇️" title="App updates" sub={isUpdatePending ? t('An update is ready') : t('Check for a new version')} onPress={go('/updates')} />
       </Card>
       <T dim small style={{ textAlign: 'center' }}>Everything stays on this phone. Ranges are general guides, not a diagnosis.</T>
     </Screen>

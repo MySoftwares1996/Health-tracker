@@ -39,6 +39,12 @@ step-counter sensor while the app is open. With no step sensor, the acceleromete
 (expo-location + expo-task-manager), so the warning comes with the app closed. It needs location "Always" and a
 development build. At most one warning per place every 30 minutes.
 
+**App updates** (`expo-updates`, EAS Update): the installed app checks for a new version each time it opens and
+applies it on the next start; More → App updates checks by hand. Publish one with the *Publish app update* GitHub
+workflow (or `npx eas-cli update --channel preview --message "..."`). An update reaches APKs with the same app `version`
+(runtime policy `appVersion`) and channel; changing native code, permissions or `version` needs a new APK.
+Builds use the `preview`, `production` and `development` channels.
+
 **Data** stays on the phone in AsyncStorage, saved with the bundle's own split-key layout (`storeCore`).
 
 ## Run it

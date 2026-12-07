@@ -1,0 +1,39 @@
+name: Publish app update
+
+# Sends a new version of the app's screens and logic to installed apps, without a new APK.
+# Only works for APKs built after expo-updates was added, and with the same app version.
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What changed
+        required: true
+        default: App update
+      channel:
+        description: Channel (the APK from the Build Android APK workflow listens on preview)
+        required: true
+        default: preview
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint and test
+        run: |
+          npx expo lint
+          npm test
+      - name: Publish the update
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          MESSAGE: ${{ inputs.message }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "Add an EXPO_TOKEN repository secret first."; exit 1; fi
+          npx eas-cli@latest update --channel "$CHANNEL" --message "$MESSAGE" --environment "$CHANNEL" --non-interactive

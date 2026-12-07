@@ -21,6 +21,7 @@
     "expo-sharing": "~58.0.24",
     "expo-status-bar": "~58.0.5",
     "expo-task-manager": "~58.0.15",
+    "expo-updates": "~58.0.23",
     "pdf-lib": "^1.17.1",
     "qrcode-generator": "^2.0.4",
     "react": "19.3.0",

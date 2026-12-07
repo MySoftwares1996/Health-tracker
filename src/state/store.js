@@ -63,7 +63,7 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
-  if (db) setLanguage(db.settings?.language || 'en');
+  if (db) setLanguage('en');                       // the app is in English only
   const value = useMemo(() => ({ db, update, error }), [db, update, error]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -1,21 +1,28 @@
-import React from 'react';
-import { Text } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { useStore } from '../../state/store';
-import { useTheme, t } from '../../ui/kit';
+import { useTheme } from '../../ui/kit';
 
-const icon = (e) => function TabIcon({ focused }) { return <Text style={{ fontSize: 26, opacity: focused ? 1 : 0.6 }}>{e}</Text>; };
+/** A tab icon: outlined when idle, filled and with a little bounce when chosen. */
+function TabIcon({ name, focused, color }) {
+  const [sc] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (focused) Animated.sequence([Animated.timing(sc, { toValue: 1.28, duration: 120, useNativeDriver: true }), Animated.spring(sc, { toValue: 1, useNativeDriver: true, bounciness: 14 })]).start();
+  }, [focused, sc]);
+  return <Animated.View style={{ transform: [{ scale: sc }] }}><Ionicons name={focused ? name : `${name}-outline`} size={27} color={color} /></Animated.View>;
+}
+const icon = (name) => function Render({ focused, color }) { return <TabIcon name={name} focused={focused} color={color} />; };
 
 export default function TabsLayout() {
   const c = useTheme();
-  useStore();                                   // re-render the tab titles when the language changes
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 13, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 68, paddingTop: 6, paddingBottom: 8 } }}>
-      <Tabs.Screen name="index" options={{ title: t('Home'), tabBarIcon: icon('🏠') }} />
-      <Tabs.Screen name="steps" options={{ title: t('Steps'), tabBarIcon: icon('👣') }} />
-      <Tabs.Screen name="water" options={{ title: t('Water'), tabBarIcon: icon('💧') }} />
-      <Tabs.Screen name="medicines" options={{ title: t('Medicines'), tabBarIcon: icon('💊') }} />
-      <Tabs.Screen name="menu" options={{ title: t('Menu'), tabBarIcon: icon('☰') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />
+      <Tabs.Screen name="water" options={{ title: 'Water', tabBarIcon: icon('water') }} />
+      <Tabs.Screen name="medicines" options={{ title: 'Medicines', tabBarIcon: icon('medical') }} />
+      <Tabs.Screen name="menu" options={{ title: 'Menu', tabBarIcon: icon('grid') }} />
     </Tabs>
   );
 }

@@ -5,7 +5,6 @@ import { useStore } from '../state/store';
 import Logo from '../ui/Logo';
 import UpdatesCard from '../ui/UpdatesCard';
 import { Screen, Card, T, Row, Choice, Toggle, Note, t } from '../ui/kit';
-import { LANGUAGES } from '../logic/i18n';
 
 export default function Settings() {
   const { db, update } = useStore();
@@ -20,10 +19,6 @@ export default function Settings() {
             <T dim small>{`${t('Version')} ${Constants.expoConfig?.version || ''}`}</T>
           </View>
         </Row>
-      </Card>
-
-      <Card title="Language">
-        <Choice options={LANGUAGES} value={db.settings?.language || 'en'} onChange={(v) => set({ language: v })} />
       </Card>
 
       <Card title="Steps">

@@ -2,7 +2,6 @@ import React from 'react';
 import { View } from 'react-native';
 import { useStore } from '../state/store';
 import { Screen, Card, T, Row, Choice, Field, useTheme, fmtNum, t } from '../ui/kit';
-import { LANGUAGES } from '../logic/i18n';
 import { ACTIVITY, CLIMATE, PREGNANCY, sleepNeeds, bodyStandards, dobFromAge } from '../logic/healthStandards';
 import { recommendGoals } from '../logic/dailyGoals';
 import { contextOf, peopleOf, ME } from '../logic/healthMeasures';
@@ -55,9 +54,6 @@ export default function Profile() {
         <T small dim style={{ marginTop: 8 }}>Goals on Auto follow these numbers. Setting a goal by hand on the Steps or Water tab turns Auto off.</T>
       </Card>
 
-      <Card title="Language">
-        <Choice options={LANGUAGES} value={db.settings?.language || 'en'} onChange={(v) => update((d) => ({ ...d, settings: { ...d.settings, language: v } }))} />
-      </Card>
     </Screen>
   );
 }

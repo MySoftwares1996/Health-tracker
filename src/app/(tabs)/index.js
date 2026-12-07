@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useStore } from '../../state/store';
 import { useSteps } from '../../services/steps';
 import Logo from '../../ui/Logo';
-import { Screen, Title, Section, Card, T, Row, Btn, Progress, ListItem, Pill, useTheme, fmtNum, t, tf } from '../../ui/kit';
+import { IconBadge } from '../../ui/icons';
+import { Screen, Title, Section, Card, T, Row, Btn, Progress, ListItem, Pill, Beat, CountUp, useTheme, fmtNum, t, tf } from '../../ui/kit';
 import { weekdayLong, dayMonth } from '../../logic/dateText';
 import { totalOn, goalOn, addDrink, withDefaults as waterDefaults } from '../../logic/water';
 import { todayStatus, markDose, lowStock, daysLeft, dayKey, timeWords } from '../../logic/medicineCore';
@@ -22,7 +23,7 @@ function Task({ icon, title, line, value, goal, color, onOpen, children }) {
     <Card>
       <Pressable accessibilityRole="button" accessibilityLabel={t(title)} onPress={onOpen}>
         <Row style={{ marginBottom: 10 }}>
-          <T style={{ fontSize: 30 }}>{icon}</T>
+          <IconBadge e={icon} size={52} />
           <View style={{ flex: 1 }}>
             <T bold style={{ fontSize: 19 }}>{title}</T>
             <T dim>{line}</T>
@@ -70,13 +71,13 @@ export default function Home() {
         <View style={{ flex: 1 }}>
           <Title sub={`${weekdayLong(now)}, ${dayMonth(now)}`}>{name ? `${t(hello(now.getHours()))}, ${name}` : t(hello(now.getHours()))}</Title>
         </View>
-        <Logo size={52} />
+        <Beat><Logo size={52} /></Beat>
       </Row>
 
       <Section>Today</Section>
 
       <Task icon="👣" title="Steps" line={toGo ? tf('{n} steps to go', { n: fmtNum(toGo) }) : t('Goal reached 🎉')} value={steps.today} goal={steps.goal} onOpen={() => router.navigate('/steps')}>
-        <T bold style={{ fontSize: 26 }}>{`${fmtNum(steps.today)} `}<T dim>{tf('of {goal}', { goal: fmtNum(steps.goal) })}</T></T>
+        <Row gap={6} style={{ alignItems: 'baseline' }}><CountUp value={steps.today} style={{ fontSize: 28, fontWeight: '800', color: c.text }} /><T dim>{tf('of {goal}', { goal: fmtNum(steps.goal) })}</T></Row>
       </Task>
 
       <Task icon="💧" title="Water" line={waterLeft ? tf('{n} ml more to drink', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')} value={ml} goal={waterGoal} color={c.water} onOpen={() => router.navigate('/water')}>

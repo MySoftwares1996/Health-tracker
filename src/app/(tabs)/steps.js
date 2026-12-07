@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useStore } from '../../state/store';
 import { useSteps } from '../../services/steps';
-import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Choice, Field, Toggle, Collapse, Note, useTheme, fmtNum, t, tf } from '../../ui/kit';
+import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Choice, Field, Toggle, Collapse, Note, LiveDot, useTheme, fmtNum, t, tf } from '../../ui/kit';
 import { stepSeries, stepsToKm, stepsToKcal, setDaySteps } from '../../logic/stepAlgo';
 import { goalGrid } from '../../logic/stepPaceCore';
 import { goalDaysThisWeek } from '../../logic/stepMilestoneCore';
@@ -33,6 +33,9 @@ export default function Steps() {
   return (
     <Screen>
       <Title sub={SOURCE[steps.source] || ''}>Steps</Title>
+      {steps.source === 'system' || steps.source === 'sensor' || steps.source === 'motion' ? (
+        <Row gap={2} style={{ marginTop: -8, marginBottom: 10 }}><LiveDot /><T bold color={c.ok}>Counting live</T></Row>
+      ) : null}
 
       {steps.system === 'ask' || steps.system === 'missing' ? (
         <Note icon="📲" tone="warn">{steps.system === 'missing' ? 'Install or update "Health Connect" from the Play Store to show the same steps as your phone.' : 'Allow this app to read your phone step count, so both numbers are the same.'}</Note>
@@ -41,7 +44,7 @@ export default function Steps() {
 
       <Card>
         <View style={{ alignItems: 'center' }}>
-          <Ring size={220} stroke={20} value={steps.today} goal={steps.goal} label={fmtNum(steps.today)} sub="steps today" />
+          <Ring size={220} stroke={20} value={steps.today} goal={steps.goal} count={steps.today} sub="steps today" />
           <T bold style={{ fontSize: 19, marginTop: 14, textAlign: 'center' }}>{toGo ? tf('{n} more steps to reach your goal of {goal}', { n: fmtNum(toGo), goal: fmtNum(steps.goal) }) : tf('You reached your goal of {goal}! 🎉', { goal: fmtNum(steps.goal) })}</T>
         </View>
         <Row style={{ marginTop: 18 }}>

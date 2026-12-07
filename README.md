@@ -22,9 +22,9 @@ counter and notifications around them.
 | **Family**: everyone the app knows about across the tools, and a health pack PDF for each person | `familyCore` |
 | **Walking reminders**: quick set-ups, skip if you already walked, stop at goal | `walkCore` |
 | **Emergency card**: blood group, allergies, one-tap calls | `emergencyCore` |
-| **Doctor report**: PDF (English, Telugu, Hindi fonts) and 7/30-day summary, via the share sheet | `doctorReport`, `healthSummary`, `simplePdf` |
+| **Doctor report**: PDF and 7/30-day summary, via the share sheet | `doctorReport`, `healthSummary`, `simplePdf` |
 | **Health guide**: Indian Diabetes Risk Score, LAI heart risk and LDL target, daily needs | `healthRisk`, `healthStandards` |
-| **Profile & goals**: age, sex, height, weight, activity, climate, pregnancy, language (English/Telugu/Hindi) | `dailyGoals`, `i18n` |
+| **Profile & goals**: age, sex, height, weight, activity, climate, pregnancy | `dailyGoals`, `i18n` |
 
 **Notifications** (`src/services/reminders.js`) are booked from the logic's own schedules: water reminders, each dose
 plus one follow-up 30 minutes later, the low-stock warning, walking reminders, and document and policy renewals. Doses get **Taken / Skip** buttons and
@@ -83,3 +83,11 @@ tests/           the bundle's tests (paths now point at src/logic) + suites/app-
 - Lab reports are typed in by hand. Reading values off a photo (`labOffline.js`) was not in the bundle.
 - Counting steps while the app is closed (on Android this needs a background service), and alarm-style full-screen rings.
   Reminders are normal notifications.
+
+## Look and feel
+
+English only. Big text and buttons, a Home screen that is a short to-do for the day, and a Menu of big tiles in plain words.
+Icons are one vector set (Ionicons) with a colour each: any emoji the logic or the screens name is drawn as its icon
+(`src/ui/icons.js`). Movement uses the built-in `Animated` API (`src/ui/kit.js`): rings and bars fill, numbers count up,
+cards slide in, buttons answer touch, the logo beats, a green dot pulses while steps are counted, and "+250 ml" floats up
+when you drink.

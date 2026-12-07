@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useStore, useSection } from '../../state/store';
 import { useSteps } from '../../services/steps';
-import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, Choice, Field, Toggle, ListItem, Empty, Collapse, Note, useTheme, fmtNum, t } from '../../ui/kit';
+import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, Choice, Field, Toggle, ListItem, Empty, Collapse, Note, FloatUp, useTheme, fmtNum, t } from '../../ui/kit';
 import {
   withDefaults, totalOn, goalOn, addDrink, removeDrink, drinksOn, lastDays, streak, setGoal, waterOf, DRINK_KINDS, GLASSES, INTERVALS,
   topAmounts, paceNow, plantOf, nextReminder, dayBonus, remindDaysOf, toggleRemindDay, ALL_DAYS,
@@ -20,6 +20,7 @@ export default function Water() {
   const c = useTheme();
   const steps = useSteps();
   const [kind, setKind] = useState('water');
+  const [pop, setPop] = useState({ tick: 0, text: '' });
   const now = new Date();
   const w = withDefaults(water);
   const ml = totalOn(w, now);
@@ -33,7 +34,7 @@ export default function Water() {
   const bonus = dayBonus({ steps: steps.today });
   const q = toolQuietOf(w.quiet);
 
-  const drink = (amount) => setWater((x) => addDrink(x, amount, new Date(), undefined, kind));
+  const drink = (amount) => { setWater((x) => addDrink(x, amount, new Date(), undefined, kind)); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); };
   const remind = (patch) => setWater((x) => { const cur = withDefaults(x); return { ...cur, remind: { ...cur.remind, ...patch } }; });
 
   const tail = drinksOn(w, now);
@@ -43,7 +44,8 @@ export default function Water() {
 
       <Card>
         <View style={{ alignItems: 'center', marginBottom: 14 }}>
-          <Ring size={220} stroke={20} value={ml} goal={goal} color={c.water} label={`${fmtNum(ml)} ml`} sub={`${t('of')} ${fmtNum(goal)} ml`} />
+          <FloatUp tick={pop.tick} text={pop.text} color={c.water} />
+          <Ring size={220} stroke={20} value={ml} goal={goal} color={c.water} count={ml} suffix=" ml" sub={`${t('of')} ${fmtNum(goal)} ml`} />
           <T bold style={{ fontSize: 19, marginTop: 14, textAlign: 'center' }}>{ml >= goal ? 'You reached today\'s goal! 🎉' : `${fmtNum(goal - ml)} ml ${t('more to drink today')}`}</T>
           {pace.behind > 0 && ml < goal ? <T dim small style={{ textAlign: 'center', marginTop: 4 }}>{`${t('A little behind for this time of day')}`}</T> : null}
         </View>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { router } from 'expo-router';
 import { useStore } from '../../state/store';
+import { Platform } from 'react-native';
 import { Screen, Title, Card, ListItem, T, Choice, Toggle, t } from '../../ui/kit';
 import { flagged } from '../../logic/healthMeasures';
 import { todaySummary } from '../../logic/habitCore';
@@ -33,6 +34,12 @@ export default function Settings() {
       </Card>
       <Card title="Steps">
         <Toggle label="Count my steps" value={db.settings?.countSteps !== false} onValueChange={(v) => setSetting({ countSteps: v })} />
+        {Platform.OS === 'android' ? (
+          <>
+            <T small dim>Count steps from</T>
+            <Choice options={[{ key: 'system', label: 'Phone (same as phone)' }, { key: 'app', label: 'This app only' }]} value={db.settings?.stepSource === 'app' ? 'app' : 'system'} onChange={(v) => setSetting({ stepSource: v })} />
+          </>
+        ) : null}
         <ListItem icon="👤" title="Profile & goals" sub="Age, height, weight, daily goals" onPress={go('/profile')} />
       </Card>
       <UpdatesCard />

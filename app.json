@@ -23,12 +23,7 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.ACTIVITY_RECOGNITION",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.RECEIVE_BOOT_COMPLETED"
+        "android.permission.health.READ_STEPS"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -72,6 +67,15 @@
           "photosPermission": "Health Tracker attaches photos of prescriptions, reports and documents you choose.",
           "cameraPermission": "Health Tracker takes photos of prescriptions, reports and documents.",
           "microphonePermission": false
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

@@ -14,6 +14,7 @@ import { StepDetector, withSensorDay } from '../logic/stepAlgo';
 import { bankSteps } from '../logic/pendingSteps';
 import { todayKey } from '../logic/storeCore';
 import { useStore } from '../state/store';
+import { systemState, alreadyAsked, systemDay } from './systemSteps';
 
 // Android's own running step total (it keeps counting with the app closed); null in Expo Go.
 const Total = Platform.OS === 'android' ? requireOptionalNativeModule('StepCounter') : null;
@@ -21,6 +22,7 @@ const BASE_KEY = 'HT_STEP_TOTAL';
 const MAX_CATCH_UP = 100000;                                    // more than this at once is not walking
 const BANK_MS = 5000;
 const IOS_POLL_MS = 60000;
+const SYSTEM_POLL_MS = 30000;
 
 async function iosDay(now = new Date()) {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -40,7 +42,12 @@ export function useStepCounter() {
   const enabled = !!db && db.settings?.countSteps !== false;
   const [source, setSource] = useState('starting');
   const [live, setLive] = useState(0);
+  const [system, setSystem] = useState('unknown');           // Health Connect: granted | ask | missing | unsupported
+  const [attempt, setAttempt] = useState(0);
+  const askNow = useRef(false);
   const pending = useRef(0);
+  const wantSystem = db?.settings?.stepSource !== 'app';
+  const reconnect = () => { askNow.current = true; setAttempt((n) => n + 1); };
 
   useEffect(() => {
     if (!enabled || Platform.OS === 'web') return undefined;
@@ -59,6 +66,32 @@ export function useStepCounter() {
     const add = (n) => { pending.current += n; setLive(pending.current); };
 
     (async () => {
+      if (Platform.OS === 'android' && wantSystem) {
+        // The phone's own count (Health Connect): the same number the phone shows.
+        const state = await systemState({ ask: askNow.current || !(await alreadyAsked()) });
+        askNow.current = false;
+        if (stopped) return;
+        setSystem(state);
+        if (state === 'granted') {
+          setSource('system');
+          const pull = async () => {
+            try {
+              const now = new Date();
+              const { total, byHour } = await systemDay(now);
+              update((d) => {
+                const day = todayKey(now);
+                if ((Number(d.steps?.daily?.[day]) || 0) === total && !Object.keys(byHour).length) return d;
+                return { ...d, steps: withSensorDay(d.steps, day, total, byHour) };
+              });
+            } catch { /* keep what is saved */ }
+          };
+          pull();
+          timers.push(setInterval(pull, SYSTEM_POLL_MS));
+          subs.push(AppState.addEventListener('change', (st) => { if (st === 'active') pull(); }));
+          return;
+        }
+      }
+
       let available = false;
       try { available = await Pedometer.isAvailableAsync(); } catch { available = false; }
       let allowed = true;
@@ -145,14 +178,14 @@ export function useStepCounter() {
       timers.forEach(clearInterval);
       subs = []; timers = [];
     };
-  }, [enabled, update]);
+  }, [enabled, update, wantSystem, attempt]);
 
-  if (!enabled) return { source: 'off', live: 0 };
-  if (Platform.OS === 'web') return { source: 'unavailable', live: 0 };
-  return { source, live };
+  if (!enabled) return { source: 'off', live: 0, system, reconnect };
+  if (Platform.OS === 'web') return { source: 'unavailable', live: 0, system, reconnect };
+  return { source, live, system, reconnect };
 }
 
-const StepsContext = createContext({ source: 'starting', live: 0 });
+const StepsContext = createContext({ source: 'starting', live: 0, system: 'unknown', reconnect: () => {} });
 
 /** Runs the counter once for the whole app and shares { source, live } with every screen. */
 export function StepsProvider({ children }) {
@@ -163,7 +196,7 @@ export function StepsProvider({ children }) {
 /** { source, live, today, goal }: today's steps including the ones not banked yet. */
 export function useSteps() {
   const { db } = useStore();
-  const { source, live } = useContext(StepsContext);
+  const { source, live, system, reconnect } = useContext(StepsContext);
   const today = (Number(db?.steps?.daily?.[todayKey()]) || 0) + live;
-  return { source, live, today, goal: Number(db?.steps?.goal) || 0 };
+  return { source, live, today, goal: Number(db?.steps?.goal) || 0, system, reconnect };
 }

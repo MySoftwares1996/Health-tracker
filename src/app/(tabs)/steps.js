@@ -10,7 +10,7 @@ import { todayKey, monthLabel } from '../../logic/storeCore';
 import { recommendGoals } from '../../logic/dailyGoals';
 
 const PERIODS = [{ key: 'week', label: '7 days' }, { key: '10d', label: '10 days' }, { key: 'month', label: '30 days' }, { key: 'year', label: '12 months' }];
-const SOURCE = { sensor: 'Counting with the phone step sensor', motion: 'Counting with the motion sensor', off: 'Step counting is off', unavailable: 'This device has no step sensor', denied: 'Allow "Physical activity" for this app in the phone settings to count steps', starting: 'Starting…' };
+const SOURCE = { system: "Same count as your phone's step counter", sensor: 'Counting with the phone step sensor', motion: 'Counting with the motion sensor', off: 'Step counting is off', unavailable: 'This device has no step sensor', denied: 'Allow "Physical activity" for this app in the phone settings to count steps', starting: 'Starting…' };
 
 export default function Steps() {
   const { db, update } = useStore();
@@ -34,6 +34,12 @@ export default function Steps() {
   return (
     <Screen>
       <Title sub={SOURCE[steps.source] || ''}>Steps</Title>
+      {steps.system === 'ask' || steps.system === 'missing' ? (
+        <Card>
+          <T>{steps.system === 'missing' ? t('Install or update Health Connect from the Play Store to use the phone step count.') : t('Allow the app to read your phone step count so both numbers are the same.')}</T>
+          {steps.system === 'ask' ? <Btn title="Use the phone step count" onPress={steps.reconnect} style={{ marginTop: 8, alignSelf: 'flex-start' }} /> : null}
+        </Card>
+      ) : null}
       <Card>
         <View style={{ alignItems: 'center', marginBottom: 12 }}>
           <Ring size={190} value={steps.today} goal={steps.goal} label={fmtNum(steps.today)} sub={`${t('of')} ${fmtNum(steps.goal)}`} />

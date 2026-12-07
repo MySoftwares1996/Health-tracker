@@ -32,7 +32,8 @@ export default function Settings() {
       <Card>
         <Row style={{ alignItems: 'center' }}>
           <Logo size={56} />
-          <View style={{ marginLeft: 12 }}><T bold>Health Tracker</T><T small dim>{`${t('Version')} ${Constants.expoConfig?.version || ''}`}</T></View>
+          <View style={{ marginLeft: 12 }}><T bold>Health Tracker</T><T small dim>{`${t('Version')} ${Constants.expoConfig?.version || ''}`}</T>
+            <T small dim>Update test: this line arrived over the air ✓</T></View>
         </Row>
       </Card>
       <Title>Settings</Title>

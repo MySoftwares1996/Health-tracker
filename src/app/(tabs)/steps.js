@@ -10,7 +10,7 @@ import { todayKey, monthLabel } from '../../logic/storeCore';
 import { recommendGoals } from '../../logic/dailyGoals';
 
 const PERIODS = [{ key: 'week', label: '7 days' }, { key: '10d', label: '10 days' }, { key: 'month', label: '30 days' }, { key: 'year', label: '12 months' }];
-const SOURCE = { sensor: 'Counting with the phone step sensor', motion: 'Counting with the motion sensor', off: 'Step counting is off', unavailable: 'This device has no step sensor', starting: 'Starting…' };
+const SOURCE = { sensor: 'Counting with the phone step sensor', motion: 'Counting with the motion sensor', off: 'Step counting is off', unavailable: 'This device has no step sensor', denied: 'Allow "Physical activity" for this app in the phone settings to count steps', starting: 'Starting…' };
 
 export default function Steps() {
   const { db, update } = useStore();

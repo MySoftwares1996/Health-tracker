@@ -7,12 +7,18 @@
  */
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Accelerometer, Pedometer } from 'expo-sensors';
 import { StepDetector, withSensorDay } from '../logic/stepAlgo';
 import { bankSteps } from '../logic/pendingSteps';
 import { todayKey } from '../logic/storeCore';
 import { useStore } from '../state/store';
 
+// Android's own running step total (it keeps counting with the app closed); null in Expo Go.
+const Total = Platform.OS === 'android' ? requireOptionalNativeModule('StepCounter') : null;
+const BASE_KEY = 'HT_STEP_TOTAL';
+const MAX_CATCH_UP = 100000;                                    // more than this at once is not walking
 const BANK_MS = 5000;
 const IOS_POLL_MS = 60000;
 
@@ -55,10 +61,35 @@ export function useStepCounter() {
     (async () => {
       let available = false;
       try { available = await Pedometer.isAvailableAsync(); } catch { available = false; }
+      let allowed = true;
       if (available) {
-        try { await Pedometer.requestPermissionsAsync(); } catch { /* the watcher will just stay silent */ }
+        try { allowed = !!(await Pedometer.requestPermissionsAsync()).granted; } catch { allowed = true; }
       }
       if (stopped) return;
+      if (available && !allowed) { setSource('denied'); return; }
+
+      if (available && Platform.OS === 'android' && Total) {
+        // Steps taken while the app was closed are the difference from the last total this app saw.
+        setSource('sensor');
+        let busy = false;
+        const catchUp = async () => {
+          if (busy) return;
+          busy = true;
+          try {
+            const total = await Total.readTotalAsync();
+            if (total == null || stopped) return;
+            const last = JSON.parse((await AsyncStorage.getItem(BASE_KEY)) || 'null');
+            await AsyncStorage.setItem(BASE_KEY, JSON.stringify({ total, at: Date.now() }));
+            if (!last || typeof last.total !== 'number') return;      // first read: nothing to compare with
+            const gained = total >= last.total ? total - last.total : total;   // lower = the phone restarted
+            if (gained > 0 && gained <= MAX_CATCH_UP) { add(gained); bank(); }
+          } catch { /* the next read tries again */ } finally { busy = false; }
+        };
+        catchUp();
+        timers.push(setInterval(catchUp, BANK_MS));
+        subs.push(AppState.addEventListener('change', (st) => { if (st === 'active') catchUp(); }));
+        return;
+      }
 
       if (available && Platform.OS === 'ios') {
         setSource('sensor');

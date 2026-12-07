@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
 import { syncPlaces } from '../services/places';
+import Welcome from '../ui/Welcome';
 import { useTheme, t } from '../ui/kit';
 
 const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/documents', policy: '/insurance', habit: '/habits' };
@@ -52,23 +53,26 @@ function Root() {
   const { db } = useStore();
   const c = useTheme();
   if (!db) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator /></View>;
+  // The first time: a short welcome before anything asks for permissions. People who already have a name skip it.
+  if (!db.settings?.welcomed && !db.profile?.displayName) return <Welcome />;
   return (
     <StepsProvider>
       <Reminders />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="measures" options={{ title: t('Health Measures') }} />
+        <Stack.Screen name="settings" options={{ title: t('Settings') }} />
+        <Stack.Screen name="measures" options={{ title: t('Body readings') }} />
         <Stack.Screen name="habits" options={{ title: t('Habits') }} />
-        <Stack.Screen name="dashboard" options={{ title: t('Health dashboard') }} />
+        <Stack.Screen name="dashboard" options={{ title: t('Health charts') }} />
         <Stack.Screen name="walk" options={{ title: t('Walking reminders') }} />
-        <Stack.Screen name="emergency" options={{ title: t('Emergency card') }} />
-        <Stack.Screen name="profile" options={{ title: t('Profile & goals') }} />
-        <Stack.Screen name="report" options={{ title: t('Doctor report') }} />
-        <Stack.Screen name="guide" options={{ title: t('Health guide') }} />
+        <Stack.Screen name="emergency" options={{ title: t('Emergency info') }} />
+        <Stack.Screen name="profile" options={{ title: t('About me') }} />
+        <Stack.Screen name="report" options={{ title: t('Share with my doctor') }} />
+        <Stack.Screen name="guide" options={{ title: t('What is normal for me') }} />
         <Stack.Screen name="family" options={{ title: t('Family') }} />
-        <Stack.Screen name="records" options={{ title: t('Health Records') }} />
-        <Stack.Screen name="labs" options={{ title: t('Lab reports') }} />
-        <Stack.Screen name="documents" options={{ title: t('Documents') }} />
+        <Stack.Screen name="records" options={{ title: t('Doctor visits') }} />
+        <Stack.Screen name="labs" options={{ title: t('Blood test results') }} />
+        <Stack.Screen name="documents" options={{ title: t('Important papers') }} />
         <Stack.Screen name="insurance" options={{ title: t('Insurance') }} />
         <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal' }} />
       </Stack>

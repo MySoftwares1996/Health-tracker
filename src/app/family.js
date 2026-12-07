@@ -22,7 +22,7 @@ function Section({ title, rows, tone }) {
   return (
     <Card title={`${t(title)} (${rows.length})`}>
       {rows.map((r) => (
-        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/settings')}
+        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/menu')}
           right={tone(r) ? <Pill text={tone(r).text} tone={tone(r).tone} /> : null} />
       ))}
     </Card>
@@ -61,7 +61,7 @@ export default function Family() {
 
   return (
     <Screen edges={[]}>
-      <T dim small style={{ marginBottom: 10 }}>Everyone the app knows from Health Measures, Health Records, Medicines, Documents and Insurance, matched by name.</T>
+      <T dim small style={{ marginBottom: 10 }}>Everyone the app knows about from Body readings, Doctor visits, Medicines, Important papers and Insurance, matched by name.</T>
       <Card>
         {people.length ? people.map((p) => (
           <ListItem key={p.key} icon={undefined} title={`${p.name}${p.relation && !p.self ? ` · ${t(p.relation)}` : ''}`} sub={countsLine(p, t, trf)} onPress={() => setKey(p.key)}

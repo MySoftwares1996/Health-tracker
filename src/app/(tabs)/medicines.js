@@ -2,15 +2,14 @@ import React from 'react';
 import { Alert, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSection } from '../../state/store';
-import { Screen, Title, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, useTheme, t } from '../../ui/kit';
+import { Screen, Title, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, t } from '../../ui/kit';
 import {
   todayStatus, markDose, dayKey, byPerson, adherence, missedCount, daysLeft, lowStock, runsOutText, setActive, refillStock,
-  suggestedRefill, timeWords, foodHint, medicineListText, refillTimeOf,
+  suggestedRefill, timeWords, foodHint, medicineListText,
 } from '../../logic/medicineCore';
 
 export default function Medicines() {
   const [meds, setMeds] = useSection('medicines');
-  const c = useTheme();
   const now = new Date();
   const day = dayKey(now);
   const status = todayStatus(meds, day, now);
@@ -20,7 +19,7 @@ export default function Medicines() {
   const markIt = (d, st) => setMeds((m) => markDose(m, day, d.item.id, d.time, st));
   const refill = (item) => {
     const qty = suggestedRefill(item);
-    Alert.alert(t('Refilled'), `${t('Add')} ${qty} ${t('to the stock of')} ${item.name}?`, [
+    Alert.alert(t('Bought more?'), `${t('Add')} ${qty} ${t('to the stock of')} ${item.name}?`, [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Add'), onPress: () => setMeds((m) => { const r = refillStock(m, item.id, qty); return r.state || m; }) },
     ]);
@@ -28,51 +27,66 @@ export default function Medicines() {
 
   return (
     <Screen>
-      <Title sub={status.total ? `${status.taken} ${t('taken')} · ${status.pending} ${t('to go')}${status.missed ? ` · ${status.missed} ${t('missed')}` : ''}` : undefined}>Medicines</Title>
+      <Title sub={status.total ? `${status.taken} ${t('taken')} · ${status.pending} ${t('still to take')}${status.missed ? ` · ${status.missed} ${t('missed')}` : ''}` : 'Add your medicines and the app will remind you.'}>Medicines</Title>
 
-      <Card title="Today">
-        {status.doses.length ? status.doses.map((d) => (
-          <ListItem key={`${d.item.id}${d.time}`} title={`${timeWords(d.time)} · ${d.item.name}`}
-            sub={[d.item.dose, d.item.person, foodHint(d.item.food)].filter(Boolean).join(' · ')}
-            right={(
-              <Row gap={6}>
+      <Btn title="Add a medicine" icon="+" onPress={() => router.push('/medicine-edit')} style={{ marginBottom: 16 }} />
+
+      {status.total && status.pending === 0 ? <Note tone="ok" icon="✓">You have taken everything for today. Well done!</Note> : null}
+
+      {status.doses.length ? (
+        <Card title="Take today">
+          {status.doses.map((d) => (
+            <View key={`${d.item.id}${d.time}`} style={{ marginBottom: 16, opacity: d.status ? 0.75 : 1 }}>
+              <Row style={{ marginBottom: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T bold style={{ fontSize: 19 }}>{d.item.name}</T>
+                  <T dim>{[timeWords(d.time), d.item.dose, foodHint(d.item.food)].filter(Boolean).join(' · ')}</T>
+                  {d.item.person ? <T small dim>{d.item.person}</T> : null}
+                </View>
                 {d.missed ? <Pill text="Missed" tone="danger" /> : null}
-                <Btn small kind={d.status === 'taken' ? 'primary' : 'plain'} title={d.status === 'taken' ? '✓ Taken' : 'Taken'} onPress={() => markIt(d, 'taken')} />
-                <Btn small kind={d.status === 'skipped' ? 'danger' : 'plain'} title="Skip" onPress={() => markIt(d, 'skipped')} />
               </Row>
-            )} />
-        )) : <Empty>No doses today.</Empty>}
-      </Card>
-
-      {low.length ? (
-        <Card title="⚠️ Running low" right={<T dim small>{`${t('Reminder at')} ${refillTimeOf(meds)}`}</T>}>
-          {low.map((m) => <ListItem key={m.id} title={runsOutText(m, now) || m.name} sub={`${m.stock} ${t('left')}`} right={<Btn small title="Refilled" onPress={() => refill(m)} />} />)}
+              <Row>
+                <Btn style={{ flex: 1 }} kind={d.status === 'taken' ? 'good' : 'primary'} title={d.status === 'taken' ? 'Taken' : 'I took it'} icon="✓" onPress={() => markIt(d, 'taken')} />
+                <Btn style={{ flex: 1 }} kind={d.status === 'skipped' ? 'danger' : 'plain'} title={d.status === 'skipped' ? 'Skipped' : 'Skip'} onPress={() => markIt(d, 'skipped')} />
+              </Row>
+            </View>
+          ))}
         </Card>
       ) : null}
 
-      <Card title="All medicines" right={<Btn small title="+ Add" onPress={() => router.push('/medicine-edit')} />}>
+      {low.length ? (
+        <Card title="⚠️ Running low">
+          {low.map((m) => <ListItem key={m.id} title={runsOutText(m, now) || m.name} sub={`${m.stock} ${t('left')}`} right={<Btn small title="Bought more" onPress={() => refill(m)} />} />)}
+        </Card>
+      ) : null}
+
+      <Card title="My medicines">
         {groups.length ? groups.map((g) => (
           <View key={g.person || '-'} style={{ marginBottom: 6 }}>
-            {groups.length > 1 || g.person ? <T dim small bold style={{ marginTop: 6 }}>{g.person || t('No name')}</T> : null}
+            {groups.length > 1 || g.person ? <T dim bold style={{ marginTop: 6 }}>{g.person || t('No name')}</T> : null}
             {g.items.map((m) => {
               const pct = adherence(meds, m.id, 7, now);
               const missed = missedCount(meds, m.id, 7, now);
               const left = daysLeft(m);
               return (
-                <View key={m.id} style={{ opacity: m.active === false ? 0.5 : 1 }}>
+                <View key={m.id} style={{ opacity: m.active === false ? 0.55 : 1 }}>
                   <ListItem title={`${m.name}${m.dose ? ` · ${m.dose}` : ''}`} onPress={() => router.push({ pathname: '/medicine-edit', params: { id: m.id } })}
                     sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${m.endDate}` : ''].filter(Boolean).join(' · ')}
-                    right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : null} />
+                    right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <T dim style={{ fontSize: 22 }}>›</T>} />
                   <Toggle label="Taking it now" value={m.active !== false} onValueChange={(on) => setMeds((s) => ({ ...s, items: s.items.map((x) => (x.id === m.id ? setActive(x, on) : x)) }))} />
                 </View>
               );
             })}
           </View>
-        )) : <Empty>No medicines yet. Tap + Add to set one up with its times and reminders.</Empty>}
+        )) : <Empty>No medicines yet. Tap the blue button above to add one.</Empty>}
       </Card>
 
-      {groups.length ? <Btn kind="plain" title="Share the medicine list" onPress={() => Share.share({ message: medicineListText(meds, { say: t, now }) })} /> : null}
-      <T dim small style={{ marginTop: 10, textAlign: 'center', color: c.dim }}>Reminders come at each dose time, with one follow-up 30 minutes later if it is not marked.</T>
+      {groups.length ? (
+        <Collapse title="More">
+          <Btn kind="plain" title="Share my medicine list" onPress={() => Share.share({ message: medicineListText(meds, { say: t, now }) })} />
+          <T dim small style={{ marginTop: 12 }}>You get a reminder at each dose time, and one more 30 minutes later if you have not marked it.</T>
+        </Collapse>
+      ) : null}
     </Screen>
   );
 }

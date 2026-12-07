@@ -41,7 +41,7 @@ function PolicyEditor({ start, onSave, onCancel, onDelete }) {
       <Field label="People covered" value={p.insured} onChangeText={(v) => set({ insured: v })} placeholder="e.g. Me, Ravi, Mother" />
       <Row>
         <View style={{ flex: 1 }}><Field label="Cover (₹)" value={p.sumInsured} onChangeText={(v) => set({ sumInsured: moneyText(v) })} keyboardType="decimal-pad" /></View>
-        <View style={{ flex: 1 }}><Field label="Premium (₹)" value={p.premium} onChangeText={(v) => set({ premium: moneyText(v) })} keyboardType="decimal-pad" /></View>
+        <View style={{ flex: 1 }}><Field label="Amount you pay (₹)" value={p.premium} onChangeText={(v) => set({ premium: moneyText(v) })} keyboardType="decimal-pad" /></View>
       </Row>
       <Choice options={FREQUENCIES} value={p.frequency} onChange={(v) => set({ frequency: v })} />
       <Row>
@@ -126,13 +126,13 @@ export default function Insurance() {
 
   return (
     <Screen edges={[]}>
-      <Choice options={[{ key: 'policies', label: 'Policies' }, { key: 'check', label: `Cover check${gaps.length ? ` (${gaps.length})` : ''}` }]} value={tab} onChange={setTab} />
+      <Choice options={[{ key: 'policies', label: 'Policies' }, { key: 'check', label: `Is my cover enough?${gaps.length ? ` (${gaps.length})` : ''}` }]} value={tab} onChange={setTab} />
       {tab === 'policies' ? (
         <>
           <Card>
             <Row>
-              <Stat label="Policies in force" value={String(tot.active)} />
-              <Stat label="Premium a year" value={inr(tot.premium)} />
+              <Stat label="Active policies" value={String(tot.active)} />
+              <Stat label="You pay each year" value={inr(tot.premium)} />
               <Stat label="Health cover" value={inr(tot.byType.health?.cover || 0)} />
             </Row>
             {next ? <T small dim style={{ marginTop: 8 }}>{`${t('Next renewal')}: ${[next.insurer, next.name].filter(Boolean).join(' ')} · ${t(renewalWords(next))}`}</T> : null}

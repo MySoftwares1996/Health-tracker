@@ -37,7 +37,7 @@ export default function Dashboard() {
           <Stat label="BMI" value={d.weight.bmi != null ? String(d.weight.bmi) : '–'} />
         </Row>
         {d.weight.points.length > 1 ? <Bars values={d.weight.points.map((p) => p.value)} height={80} color={c.ok} /> : null}
-        {d.weight.fromSettings ? <T dim small>From your profile. Add weight readings in Health Measures to see a trend.</T> : null}
+        {d.weight.fromSettings ? <T dim small>From your profile. Add weight readings in Body readings to see a trend.</T> : null}
       </Card>
       <Card title="🫀 Blood pressure">
         <Row>

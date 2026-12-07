@@ -21,7 +21,7 @@ export default function Guide() {
   return (
     <Screen edges={[]}>
       <Card title="Diabetes risk (IDRS)" right={<Pill text={idrs.score != null ? `${idrs.score} · ${idrs.label}` : idrs.label} tone={LEVELS[idrs.level]?.tone} />}>
-        <T small dim>Indian Diabetes Risk Score: age, waist (from Health Measures), parents with diabetes and exercise.</T>
+        <T small dim>Indian Diabetes Risk Score: age, waist (from Body readings), parents with diabetes and exercise.</T>
         <T small dim style={{ marginTop: 8 }}>Parents with diabetes</T>
         <Choice options={FAMILY_DIABETES} value={me.familyDiabetes} onChange={(v) => setMe({ familyDiabetes: v })} />
         <T small dim>Regular exercise / hard physical work</T>

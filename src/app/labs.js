@@ -86,7 +86,7 @@ export default function Labs() {
     setH((x) => ({ ...x, reports: [...x.reports, report], readings: [...x.readings.filter((r) => !readings.some((n) => n.id === r.id)), ...readings] }));
     setAdding(false); setPair(null);
   };
-  const remove = (r) => Alert.alert(t('Delete this report?'), `${r.lab || t('Lab report')} · ${shortDate(r.date)}`, [
+  const remove = (r) => Alert.alert(t('Delete this report?'), `${r.lab || t('Blood test')} · ${shortDate(r.date)}`, [
     { text: t('Cancel'), style: 'cancel' },
     { text: t('Delete'), style: 'destructive', onPress: () => { setH((x) => ({ ...x, reports: x.reports.filter((y) => y.id !== r.id), readings: x.readings.filter((y) => y.reportId !== r.id) })); setOpen(null); setPair(null); } },
   ]);
@@ -118,7 +118,7 @@ export default function Labs() {
           const chosen = pair ? pair.includes(r.id) : r.id === nowId || r.id === prevId;
           return (
             <View key={r.id}>
-              <ListItem icon={chosen && reports.length > 1 ? '🔵' : '🧪'} title={`${r.lab || t('Lab report')} · ${shortDate(r.date)}`} sub={`${r.tests.length} ${t('tests')}${out ? ` · ${out} ${t('outside the range')}` : ''}`}
+              <ListItem icon={chosen && reports.length > 1 ? '🔵' : '🧪'} title={`${r.lab || t('Blood test')} · ${shortDate(r.date)}`} sub={`${r.tests.length} ${t('tests')}${out ? ` · ${out} ${t('outside the range')}` : ''}`}
                 onPress={() => (reports.length > 2 ? pick(r.id) : setOpen(open === r.id ? null : r.id))}
                 right={<Btn small kind="plain" title={open === r.id ? '▲' : '▼'} onPress={() => setOpen(open === r.id ? null : r.id)} />} />
               {open === r.id ? (
@@ -136,7 +136,7 @@ export default function Labs() {
           );
         }) : <Empty>Add two reports to see what changed between them.</Empty>}
       </Card>
-      <T dim small style={{ textAlign: 'center' }}>Standard tests also appear in Health Measures. A guide, not a diagnosis.</T>
+      <T dim small style={{ textAlign: 'center' }}>Common tests also appear in Body readings. A guide, not a diagnosis.</T>
     </Screen>
   );
 }

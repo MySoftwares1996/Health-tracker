@@ -1,20 +1,42 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '../../state/store';
 import { useSteps } from '../../services/steps';
 import Logo from '../../ui/Logo';
-import { Screen, Title, Card, T, Row, Btn, Ring, Pill, ListItem, useTheme, fmtNum, t } from '../../ui/kit';
+import { Screen, Title, Section, Card, T, Row, Btn, Progress, ListItem, Pill, useTheme, fmtNum, t, tf } from '../../ui/kit';
 import { weekdayLong, dayMonth } from '../../logic/dateText';
-import { trf } from '../../logic/i18n';
-import { message as checkinMessage } from '../../logic/healthCheckinCore';
-import { paceCard } from '../../logic/stepPaceCore';
 import { totalOn, goalOn, addDrink, withDefaults as waterDefaults } from '../../logic/water';
-import { todayStatus, markDose, lowStock, daysLeft, dayKey } from '../../logic/medicineCore';
+import { todayStatus, markDose, lowStock, daysLeft, dayKey, timeWords } from '../../logic/medicineCore';
 import { todaySummary, statusOn, mark, dayKey as habitDay } from '../../logic/habitCore';
-import { flagged, formatReading, measureOf } from '../../logic/healthMeasures';
+import { flagged } from '../../logic/healthMeasures';
+import { summary as docSummary, withDefaults as docsOf } from '../../logic/documentCore';
+import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
 
-export default function Today() {
+const hello = (h) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
+
+/** One thing to do today: a big card with a title, a progress bar and one clear button. */
+function Task({ icon, title, line, value, goal, color, onOpen, children }) {
+  const c = useTheme();
+  return (
+    <Card>
+      <Pressable accessibilityRole="button" accessibilityLabel={t(title)} onPress={onOpen}>
+        <Row style={{ marginBottom: 10 }}>
+          <T style={{ fontSize: 30 }}>{icon}</T>
+          <View style={{ flex: 1 }}>
+            <T bold style={{ fontSize: 19 }}>{title}</T>
+            <T dim>{line}</T>
+          </View>
+          <T color={c.dim} style={{ fontSize: 22 }}>›</T>
+        </Row>
+        {goal > 0 ? <Progress value={value} goal={goal} color={color} /> : null}
+      </Pressable>
+      {children ? <View style={{ marginTop: 14 }}>{children}</View> : null}
+    </Card>
+  );
+}
+
+export default function Home() {
   const { db, update } = useStore();
   const c = useTheme();
   const steps = useSteps();
@@ -23,84 +45,81 @@ export default function Today() {
   const w = waterDefaults(db.water);
   const ml = totalOn(w, now);
   const waterGoal = goalOn(w, now);
-  const checkin = checkinMessage({ steps: { total: steps.today, goal: steps.goal }, water: { ml, goal: waterGoal }, trf });
-  const pace = paceCard({ steps: steps.today, goal: steps.goal, hourly: db.steps.hourly, daily: db.steps.daily, day, hour: now.getHours(), settings: db.settings });
   const meds = todayStatus(db.medicines, day, now);
   const due = meds.doses.filter((d) => !d.status);
   const low = lowStock(db.medicines, day);
   const habits = db.habits || { items: [], log: {} };
   const hs = todaySummary(habits, habitDay(now));
-  const flags = flagged(db, now);
+  const flags = flagged(db, now).length;
+  const docs = docSummary(docsOf(db.documents).items);
+  const policy = nextRenewal(db.insurance?.policies || []);
   const name = db.profile?.displayName ? db.profile.displayName.split(' ')[0] : '';
+  const toGo = Math.max(0, steps.goal - steps.today);
+  const waterLeft = Math.max(0, waterGoal - ml);
+  const hasItems = meds.total > 0;
+
+  const attention = [];
+  low.forEach((m) => attention.push({ key: `low${m.id}`, icon: '💊', title: `${m.name} ${t('is running low')}`, sub: `${m.stock} ${t('left')}${daysLeft(m) != null ? ` · ${daysLeft(m)} ${t('days')}` : ''}`, to: '/medicines' }));
+  if (flags) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} body readings to look at', { n: flags }), sub: t('Tap to see them'), to: '/measures' });
+  if (docs.expired || docs.soon) attention.push({ key: 'docs', icon: '🪪', title: docs.expired ? tf('{n} papers have expired', { n: docs.expired }) : tf('{n} papers expire soon', { n: docs.soon }), sub: t('Tap to renew'), to: '/documents' });
+  if (policy && /^(Ends|Expired)/.test(renewalWords(policy))) attention.push({ key: 'policy', icon: '🛡️', title: `${[policy.insurer, policy.name].filter(Boolean).join(' ')}`, sub: t(renewalWords(policy)), to: '/insurance' });
 
   return (
     <Screen>
-      <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}><Title sub={`${weekdayLong(now)}, ${dayMonth(now)}`}>{name ? `${t('Hello')}, ${name}` : t('Today')}</Title></View>
-        <Logo size={46} />
+      <Row style={{ justifyContent: 'space-between' }}>
+        <View style={{ flex: 1 }}>
+          <Title sub={`${weekdayLong(now)}, ${dayMonth(now)}`}>{name ? `${t(hello(now.getHours()))}, ${name}` : t(hello(now.getHours()))}</Title>
+        </View>
+        <Logo size={52} />
       </Row>
 
-      <Card>
-        <Row style={{ justifyContent: 'space-around' }}>
-          <View style={{ alignItems: 'center' }}>
-            <Ring size={130} value={steps.today} goal={steps.goal} label={fmtNum(steps.today)} sub={`/ ${fmtNum(steps.goal)} ${t('steps')}`} />
-            <Btn small kind="plain" title="Steps" onPress={() => router.navigate('/steps')} style={{ marginTop: 8 }} />
+      <Section>Today</Section>
+
+      <Task icon="👣" title="Steps" line={toGo ? tf('{n} steps to go', { n: fmtNum(toGo) }) : t('Goal reached 🎉')} value={steps.today} goal={steps.goal} onOpen={() => router.navigate('/steps')}>
+        <T bold style={{ fontSize: 26 }}>{`${fmtNum(steps.today)} `}<T dim>{tf('of {goal}', { goal: fmtNum(steps.goal) })}</T></T>
+      </Task>
+
+      <Task icon="💧" title="Water" line={waterLeft ? tf('{n} ml more to drink', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')} value={ml} goal={waterGoal} color={c.water} onOpen={() => router.navigate('/water')}>
+        <Btn title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} />
+      </Task>
+
+      <Task icon="💊" title="Medicines" line={!hasItems ? t('No medicines added yet') : due.length ? tf('{n} to take', { n: due.length }) : t('All taken for today ✓')} onOpen={() => router.navigate('/medicines')}>
+        {!hasItems ? <Btn kind="plain" title="Add a medicine" onPress={() => router.push('/medicine-edit')} /> : null}
+        {due.slice(0, 3).map((d) => (
+          <View key={`${d.item.id}${d.time}`} style={{ marginBottom: 10 }}>
+            <Row style={{ marginBottom: 8 }}>
+              <View style={{ flex: 1 }}>
+                <T bold>{d.item.name}</T>
+                <T small dim>{[timeWords(d.time), d.item.dose].filter(Boolean).join(' · ')}</T>
+              </View>
+              {d.missed ? <Pill text="Missed" tone="danger" /> : null}
+            </Row>
+            <Btn kind="good" title="I took it" icon="✓" onPress={() => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') }))} />
           </View>
-          <View style={{ alignItems: 'center' }}>
-            <Ring size={130} value={ml} goal={waterGoal} color={c.water} label={`${fmtNum(ml)}`} sub={`/ ${fmtNum(waterGoal)} ml`} />
-            <Btn small title={`+ ${w.glassMl} ml`} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} style={{ marginTop: 8 }} />
-          </View>
-        </Row>
-      </Card>
-
-      {checkin ? (
-        <Card title={checkin.title}>
-          <T>{checkin.body}</T>
-        </Card>
-      ) : null}
-
-      {pace ? (
-        <Card title="👣 Behind your usual pace">
-          <T>{trf('{steps} steps so far. By now you usually have {usual}.', { steps: fmtNum(pace.steps), usual: fmtNum(pace.usual) })}</T>
-          <Row style={{ marginTop: 8 }}>
-            <Btn small kind="plain" title="Hide for today" onPress={() => update((d) => ({ ...d, settings: { ...d.settings, stepPaceOff: day } }))} />
-          </Row>
-        </Card>
-      ) : null}
-
-      <Card title="💊 Medicines today" right={<T dim small>{meds.total ? `${meds.taken}/${meds.total}` : ''}</T>}>
-        {!meds.total ? <T dim>No doses today. Add medicines in the Medicines tab.</T> : null}
-        {due.slice(0, 5).map((d) => (
-          <ListItem key={`${d.item.id}${d.time}`} title={`${d.time}  ${d.item.name}`} sub={[d.item.dose, d.item.person].filter(Boolean).join(' · ')}
-            right={<Row>{d.missed ? <Pill text="Missed" tone="danger" /> : null}<Btn small title="Taken" onPress={() => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') }))} /></Row>} />
         ))}
-        {meds.total && !due.length ? <T color={c.ok}>{"All of today's doses are marked. ✓"}</T> : null}
-        {low.map((m) => <T key={m.id} color={c.warn} small>{`⚠️ ${m.name}: ${m.stock} ${t('left')}${daysLeft(m) != null ? ` (~${daysLeft(m)} ${t('days')})` : ''}`}</T>)}
-      </Card>
+      </Task>
 
       {hs ? (
-        <Card title="🎯 Habits" right={<T dim small>{`${hs.done}/${hs.total}`}</T>}>
+        <Card title="🎯 Habits" right={<T dim>{`${hs.done}/${hs.total}`}</T>}>
           {habits.items.map((h) => {
             const st = statusOn(habits.log, h.id, habitDay(now));
             const set = (v) => update((x) => ({ ...x, habits: { ...x.habits, log: mark(x.habits.log, h.id, habitDay(now), v) } }));
             return (
               <ListItem key={h.id} icon={h.icon} title={h.name}
-                right={<Row><Btn small kind={st === 'ok' ? 'primary' : 'plain'} title="✓" onPress={() => set('ok')} /><Btn small kind={st === 'slip' ? 'danger' : 'plain'} title="✗" onPress={() => set('slip')} /></Row>} />
+                right={<Row><Btn small kind={st === 'ok' ? 'good' : 'plain'} title="Yes" onPress={() => set('ok')} /><Btn small kind={st === 'slip' ? 'danger' : 'plain'} title="No" onPress={() => set('slip')} /></Row>} />
             );
           })}
         </Card>
       ) : null}
 
-      {flags.length ? (
-        <Card title="🩺 Readings to watch">
-          {flags.slice(0, 6).map((f) => (
-            <ListItem key={f.reading.id} icon={measureOf(f.reading.kind)?.icon} title={`${f.person.name}: ${t(measureOf(f.reading.kind)?.label)}`}
-              sub={formatReading(f.reading.kind, f.reading.v)} right={<Pill text={f.result.label} tone={f.result.tone} />} onPress={() => router.push('/measures')} />
-          ))}
-        </Card>
+      {attention.length ? (
+        <>
+          <Section>Needs your attention</Section>
+          <Card>{attention.map((a) => <ListItem key={a.key} icon={a.icon} title={a.title} sub={a.sub} onPress={() => router.push(a.to)} right={<T dim style={{ fontSize: 22 }}>›</T>} />)}</Card>
+        </>
       ) : null}
 
-      <T dim small style={{ textAlign: 'center', marginTop: 8 }}>Ranges are general guides, not a diagnosis.</T>
+      <T dim small style={{ textAlign: 'center', marginTop: 8 }}>These are general guides, not medical advice.</T>
     </Screen>
   );
 }

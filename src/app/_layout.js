@@ -62,7 +62,6 @@ function Root() {
       <ScreenUsageSync />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="screen-time" options={{ title: t('Screen time') }} />
         <Stack.Screen name="body" options={{ title: t('Body health') }} />
         <Stack.Screen name="medical" options={{ title: t('Medical records') }} />
         <Stack.Screen name="people" options={{ title: t('Family and emergency') }} />

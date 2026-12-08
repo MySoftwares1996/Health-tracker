@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, View, Pressable } from 'react-native';
-import { useStore } from '../state/store';
-import { Screen, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../ui/kit';
-import { Glyph } from '../ui/icons';
-import { usageSupported, hasUsageAccess, openUsageSettings, syncScreenTime } from '../services/screenUsage';
-import { shortDate, dateYear } from '../logic/dateText';
+import { useStore } from '../../state/store';
+import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../../ui/kit';
+import { Glyph } from '../../ui/icons';
+import { usageSupported, hasUsageAccess, openUsageSettings, syncScreenTime } from '../../services/screenUsage';
+import { shortDate, dateYear } from '../../logic/dateText';
 import {
   GOAL_CHOICES, withDefaults, series, weekCompare, byCategory, limitRows, goalStatus, duration, shortDuration, suggestions, parseKey, dayKeyOf,
-} from '../logic/screenTimeCore';
+} from '../../logic/screenTimeCore';
 
 /** Time on the phone, by day: the days saved in the app (for example from a backup), newest first. */
 export default function ScreenTime() {
@@ -36,7 +36,8 @@ export default function ScreenTime() {
 
   if (!keys.length) {
     return (
-      <Screen edges={[]}>
+      <Screen>
+      <Title>Screen time</Title>
         {allow}
         <Card><Empty>No screen time saved yet. {usageSupported() ? 'Turn on usage access above and it will fill in.' : 'Import a backup in Settings → Backup to see your days here.'}</Empty></Card>
       </Screen>
@@ -61,7 +62,8 @@ export default function ScreenTime() {
   const when = parseKey(key);
 
   return (
-    <Screen edges={[]}>
+    <Screen>
+      <Title>Screen time</Title>
       {allow}
       <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
         <Pressable accessibilityLabel="Earlier day" disabled={idx === 0} onPress={() => step(-1)} hitSlop={10} style={{ padding: 10, opacity: idx === 0 ? 0.3 : 1 }}><Glyph name="chevron-back" size={26} color={c.accent} /></Pressable>

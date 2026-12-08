@@ -3,18 +3,19 @@
  * Emoji in any text are shown as vector icons (see icons.js). The app is in English only.
  */
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useColorScheme } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
 
 const NATIVE = Platform.OS !== 'web';
+const IOS = { red: '#FF3B30', green: '#34C759' };
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
 
 // Calm colours, strong contrast: dark text on a light card, one blue for "do this", green for done.
-const LIGHT = { bg: '#F3F6FB', card: '#FFFFFF', text: '#14213D', dim: '#55607A', line: '#E2E8F2', accent: '#0A6CF0', soft: '#E8F1FE', water: '#1E9BE8', ok: '#1E9E4A', warn: '#B86E00', danger: '#D62F2F', chip: '#E8EDF6', track: '#DDE5F0' };
-const DARK = { bg: '#0B1220', card: '#16203A', text: '#F2F5FB', dim: '#A5B0C6', line: '#2A3656', accent: '#4C9AFF', soft: '#1B2A4A', water: '#47B8FF', ok: '#3DD16F', warn: '#FFC247', danger: '#FF6B6B', chip: '#222F50', track: '#2A3656' };
+const LIGHT = { bg: '#F3F6FB', card: '#FFFFFF', text: '#14213D', dim: '#55607A', line: '#E2E8F2', accent: '#007AFF', soft: '#E5F0FF', water: '#1E9BE8', ok: '#1E9E4A', warn: '#B86E00', danger: '#D62F2F', chip: '#E8EDF6', track: '#DDE5F0' };
+const DARK = { bg: '#0B1220', card: '#16203A', text: '#F2F5FB', dim: '#A5B0C6', line: '#2A3656', accent: '#0A84FF', soft: '#1B2A4A', water: '#47B8FF', ok: '#3DD16F', warn: '#FFC247', danger: '#FF6B6B', chip: '#222F50', track: '#2A3656' };
 
 export function useTheme() {
   return useColorScheme() === 'dark' ? DARK : LIGHT;
@@ -38,13 +39,13 @@ function Enter({ children, style, delay = 0 }) {
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-/** Shrinks a little under the finger and springs back: every button and tile answers the touch. */
+/** The iOS touch: a button fades while the finger is on it and fades back when let go. */
 function Press({ children, onPress, disabled, style, inner, label, role = 'button', state }) {
-  const [sc] = useState(() => new Animated.Value(1));
-  const to = (v) => Animated.spring(sc, { toValue: v, useNativeDriver: NATIVE, speed: 50, bounciness: 8 }).start();
+  const [op] = useState(() => new Animated.Value(1));
+  const to = (v, d) => Animated.timing(op, { toValue: v, duration: d, useNativeDriver: NATIVE }).start();
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} onPressIn={() => to(0.95)} onPressOut={() => to(1)} style={style}>
-      <Animated.View style={[inner, { transform: [{ scale: sc }] }]}>{children}</Animated.View>
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} onPressIn={() => to(0.55, 60)} onPressOut={() => to(1, 220)} style={style}>
+      <Animated.View style={[inner, { opacity: op }]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -162,29 +163,49 @@ export function Row({ children, style, gap = 10 }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
+/** iOS buttons: filled rounded buttons, capsule-shaped small ones, and tinted blue for the quiet kind. */
 export function Btn({ title, onPress, kind = 'primary', small, disabled, style, icon }) {
   const c = useTheme();
-  const bg = kind === 'primary' ? c.accent : kind === 'danger' ? c.danger : kind === 'good' ? c.ok : c.chip;
-  const fg = kind === 'plain' ? c.text : '#fff';
+  const filled = kind !== 'plain';
+  const bg = kind === 'primary' ? c.accent : kind === 'danger' ? IOS.red : kind === 'good' ? IOS.green : c.soft;
+  const fg = filled ? '#fff' : c.accent;
   const glyph = { '✓': 'checkmark', '+': 'add' }[icon];
   return (
     <Press label={title} disabled={disabled} onPress={onPress} style={style}
       inner={[s.btn, small && s.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 6 }]}>
       {glyph ? <Glyph name={glyph} size={small ? 18 : 22} color={fg} /> : icon ? <Icon e={icon} size={small ? 18 : 22} color={fg} /> : null}
-      <Text style={{ color: fg, fontWeight: '700', fontSize: small ? 15 : 17 }}>{title}</Text>
+      <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 15 : 17 }}>{title}</Text>
     </Press>
   );
 }
 export function Chip({ label, on, onPress }) {
   const c = useTheme();
   return (
-    <Press label={label} state={{ selected: !!on }} onPress={onPress} inner={[s.chip, { backgroundColor: on ? c.accent : c.chip, flexDirection: 'row', alignItems: 'center' }]}>
-      <Text style={{ color: on ? '#fff' : c.text, fontSize: 15, fontWeight: '600' }}>{rich(label, 18, on ? '#fff' : undefined)}</Text>
+    <Press label={label} state={{ selected: !!on }} onPress={onPress} inner={[s.chip, { backgroundColor: on ? c.accent : c.soft, flexDirection: 'row', alignItems: 'center' }]}>
+      <Text style={{ color: on ? '#fff' : c.accent, fontSize: 15, fontWeight: '600' }}>{rich(label, 18, on ? '#fff' : c.accent)}</Text>
     </Press>
   );
 }
 /** One choice out of a few: options [{ key, label }]. */
 export function Choice({ options, value, onChange }) {
+  const c = useTheme();
+  const short = options.length <= 4 && options.every((o) => String(o.label).length <= 12) && options.reduce((n, o) => n + String(o.label).length, 0) <= 30;
+  if (short) {
+    // iOS segmented control: a grey track with a white thumb under the chosen option.
+    return (
+      <View style={[s.seg, { backgroundColor: c.chip }]}>
+        {options.map((o) => {
+          const on = o.key === value;
+          return (
+            <Pressable key={String(o.key)} accessibilityRole="button" accessibilityLabel={String(o.label)} accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
+              style={[s.segItem, on && { backgroundColor: c.card, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }]}>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{rich(String(o.label), 16)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <View style={s.wrap}>
       {options.map((o) => <Chip key={String(o.key)} label={o.label} on={o.key === value} onPress={() => onChange(o.key)} />)}
@@ -206,6 +227,20 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, m
   );
 }
 
+/** The iOS switch: a green pill with a white round knob that slides. Looks the same on every phone. */
+function IosSwitch({ value, onValueChange, label }) {
+  const c = useTheme();
+  const [x] = useState(() => new Animated.Value(value ? 1 : 0));
+  useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 200, useNativeDriver: false }).start(); }, [value, x]);
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onValueChange && onValueChange(!value)} hitSlop={8}>
+      <Animated.View style={{ width: 51, height: 31, borderRadius: 16, justifyContent: 'center', backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.track, IOS.green] }) }}>
+        <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 2, shadowOffset: { width: 0, height: 2 }, elevation: 3, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [2, 22] }) }] }} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function Toggle({ label, value, onValueChange, hint }) {
   const c = useTheme();
   return (
@@ -214,7 +249,7 @@ export function Toggle({ label, value, onValueChange, hint }) {
         <T>{label}</T>
         {hint ? <T small dim>{hint}</T> : null}
       </View>
-      <Switch value={!!value} onValueChange={onValueChange} accessibilityLabel={t(label)} />
+      <IosSwitch value={!!value} onValueChange={onValueChange} label={t(label)} />
     </View>
   );
 }
@@ -356,9 +391,11 @@ export const s = StyleSheet.create({
   card: { borderRadius: 20, padding: 18, marginBottom: 14, shadowColor: '#14213D', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   cardTitle: { fontSize: 20, fontWeight: '700', flexShrink: 1 },
-  btn: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12 },
+  btn: { minHeight: 50, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 22 },
   chip: { minHeight: 44, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
+  seg: { flexDirection: 'row', borderRadius: 10, padding: 2, marginBottom: 12 },
+  segItem: { flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, minHeight: 54 },
   toggle: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth },

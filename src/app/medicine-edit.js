@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSection } from '../state/store';
 import { Screen, Card, T, Row, Btn, Chip, Choice, Field, useTheme, t } from '../ui/kit';
 import { makeMedicine, FOODS, nextFreeTime, timesList, withoutTime, similarMedicines, normalize } from '../logic/medicineCore';
+import { DateField, TimeField } from '../ui/Pickers';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/medicines'));
 
@@ -48,7 +49,7 @@ export default function MedicineEdit() {
           {times.map((tm, i) => <Chip key={tm} label={`${tm}  ✕`} on onPress={() => set({ times: withoutTime(times, i) })} />)}
         </View>
         <Row>
-          <View style={{ flex: 1 }}><Field placeholder="HH:MM" value={form.timesText} onChangeText={(v) => set({ timesText: v })} /></View>
+          <View style={{ flex: 1 }}><TimeField placeholder="Pick a time" value={form.timesText} onChange={(v) => set({ timesText: v })} /></View>
           <Btn kind="plain" title="Add time" style={{ marginBottom: 10 }}
             onPress={() => { const x = String(form.timesText || '').trim() || nextFreeTime(times); const next = timesList([...times, x]); if (next.length > times.length) set({ times: next, timesText: '' }); else setError(t('Times must be like 08:00, 21:00.')); }} />
         </Row>
@@ -57,8 +58,8 @@ export default function MedicineEdit() {
 
       <Card title="Dates and stock">
         <Row>
-          <View style={{ flex: 1 }}><Field label="Start (YYYY-MM-DD)" value={form.startDate} onChangeText={(v) => set({ startDate: v })} placeholder="Today" /></View>
-          <View style={{ flex: 1 }}><Field label="End (optional)" value={form.endDate} onChangeText={(v) => set({ endDate: v })} placeholder="Ongoing" /></View>
+          <View style={{ flex: 1 }}><DateField label="Start" value={form.startDate} onChange={(v) => set({ startDate: v })} placeholder="Today" /></View>
+          <View style={{ flex: 1 }}><DateField label="End (optional)" value={form.endDate} onChange={(v) => set({ endDate: v })} placeholder="Ongoing" /></View>
         </Row>
         <Row>
           <View style={{ flex: 1 }}><Field label="Tablets in stock" value={String(form.stock ?? '')} onChangeText={(v) => set({ stock: v })} keyboardType="decimal-pad" placeholder="Not tracked" /></View>

@@ -3,7 +3,7 @@
  * Emoji in any text are shown as vector icons (see icons.js). The app is in English only.
  */
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
@@ -121,7 +121,11 @@ export function Screen({ children, scroll = true, edges = ['top'] }) {
   const body = scroll
     ? <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     : <View style={[s.screen, { flex: 1 }]}>{children}</View>;
-  return <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>{body}</SafeAreaView>;
+  return (
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
+      {Platform.OS === 'ios' ? <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{body}</KeyboardAvoidingView> : body}
+    </SafeAreaView>
+  );
 }
 
 export function Title({ children, sub, right }) {
@@ -206,7 +210,7 @@ export function Choice({ options, value, onChange }) {
           return (
             <Pressable key={String(o.key)} accessibilityRole="button" accessibilityLabel={String(o.label)} accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
               style={[s.segItem, on && { backgroundColor: c.card, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }]}>
-              <Text style={{ color: c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{rich(String(o.label), 16)}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{rich(String(o.label), 16)}</Text>
             </Pressable>
           );
         })}

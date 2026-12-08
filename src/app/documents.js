@@ -8,6 +8,7 @@ import {
   TYPES, typeOf, REMIND_CHOICES, withDefaults, blankDocument, makeDocument, statusWords, status, groupByHolder, summary,
   suggestExpiry, suggestRenewal, renew, maskNumber, searchDocuments, fmtDay,
 } from '../logic/documentCore';
+import { DateField } from '../ui/Pickers';
 
 const TONE = { expired: 'danger', soon: 'warn', ok: 'ok', none: 'textDim' };
 
@@ -29,8 +30,8 @@ function Editor({ start, onSave, onCancel, onDelete }) {
         <View style={{ flex: 1 }}><Field label="Holder" value={d.holder} onChangeText={(v) => set({ holder: v })} placeholder="Me" /></View>
       </Row>
       <Row>
-        <View style={{ flex: 1 }}><Field label="Issued (YYYY-MM-DD)" value={d.issuedOn} onChangeText={(v) => set({ issuedOn: v })} /></View>
-        <View style={{ flex: 1 }}><Field label="Expires (YYYY-MM-DD)" value={d.expiresOn || ''} onChangeText={(v) => set({ expiresOn: v })} placeholder={typeOf(d.type).years ? '' : 'Does not expire'} /></View>
+        <View style={{ flex: 1 }}><DateField label="Issued on" value={d.issuedOn} onChange={(v) => set({ issuedOn: v })} /></View>
+        <View style={{ flex: 1 }}><DateField label="Expires on" value={d.expiresOn || ''} onChange={(v) => set({ expiresOn: v })} placeholder={typeOf(d.type).years ? 'Choose a date' : 'Does not expire'} /></View>
       </Row>
       {suggested && !d.expiresOn ? <Btn small kind="plain" title={`${t('Usual expiry')}: ${fmtDay(suggested)}`} onPress={() => set({ expiresOn: suggested })} style={{ alignSelf: 'flex-start', marginBottom: 8 }} /> : null}
       <T small dim>Remind me before it expires</T>

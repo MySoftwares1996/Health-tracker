@@ -8,6 +8,7 @@ import {
 } from '../logic/walkCore';
 import { trf } from '../logic/i18n';
 import { weekdayShort } from '../logic/dateText';
+import { TimeField } from '../ui/Pickers';
 
 export default function Walk() {
   const [walk, setWalk] = useSection('walk');
@@ -47,7 +48,7 @@ export default function Walk() {
 
       {edit ? (
         <Card title="Reminder">
-          <Field label="Time (HH:MM)" value={edit.time} onChangeText={(v) => setEdit((e) => ({ ...e, time: v }))} />
+          <TimeField label="Time" value={edit.time} onChange={(v) => setEdit((e) => ({ ...e, time: v }))} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
             {ALL_DAYS.map((d) => <Chip key={d} label={weekdayShort(d)} on={edit.days.includes(d)} onPress={() => setEdit((e) => ({ ...e, days: toggleDay(e.days, d) }))} />)}
           </View>

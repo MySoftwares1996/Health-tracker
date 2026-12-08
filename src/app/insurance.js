@@ -8,6 +8,7 @@ import {
   POLICY_TYPES, typeOf, FREQUENCIES, blankPolicy, inr, renewalInfo, renewalWords, totals, nextRenewal, REMIND_CHOICES, cleanRemindDays, leadWords,
   normaliseDate, normaliseNeeds, CITY_TIERS, GOALS, gapAnalysis, policyChecks, moneyText, healthGuide, termGuide, yearlyPremium,
 } from '../logic/insuranceCore';
+import { DateField } from '../ui/Pickers';
 
 const TONE = { expired: 'danger', soon: 'warn', active: 'ok', unknown: 'textDim' };
 const SEV = { high: 'danger', medium: 'warn', low: 'textDim' };
@@ -45,8 +46,8 @@ function PolicyEditor({ start, onSave, onCancel, onDelete }) {
       </Row>
       <Choice options={FREQUENCIES} value={p.frequency} onChange={(v) => set({ frequency: v })} />
       <Row>
-        <View style={{ flex: 1 }}><Field label="Start date" value={p.startDate} onChangeText={(v) => set({ startDate: v })} placeholder="YYYY-MM-DD" /></View>
-        <View style={{ flex: 1 }}><Field label="End / renewal date" value={p.endDate} onChangeText={(v) => set({ endDate: v })} placeholder="YYYY-MM-DD" /></View>
+        <View style={{ flex: 1 }}><DateField label="Start date" value={p.startDate} onChange={(v) => set({ startDate: v })} /></View>
+        <View style={{ flex: 1 }}><DateField label="End / renewal date" value={p.endDate} onChange={(v) => set({ endDate: v })} /></View>
       </Row>
       <Row>
         <View style={{ flex: 1 }}><Field label="Nominee" value={p.nominee} onChangeText={(v) => set({ nominee: v })} /></View>

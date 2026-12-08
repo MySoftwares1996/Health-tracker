@@ -19,7 +19,7 @@ const MAP = {
   '🔵': ['ellipse', BLUE], '🔒': ['lock-closed', SLATE], '💉': ['eyedrop', RED], '📲': ['phone-portrait', SLATE], '📱': ['phone-portrait', SLATE], '🗂': ['folder-open', AMBER], '📚': ['book', VIOLET],
   '📖': ['book', VIOLET], '👨‍👩‍👧': ['people', BLUE], '⚙': ['settings', SLATE], '💡': ['bulb', AMBER], '☰': ['menu', SLATE], '🎊': ['sparkles', AMBER], '✨': ['sparkles', AMBER], '🎉': ['sparkles', AMBER],
   '⭐': ['star', AMBER], '🫁': ['body', RED], '🌬': ['cloud', SKY], '💨': ['cloud', SKY], '🌡': ['thermometer', RED], '📏': ['resize', SLATE], '🍽': ['restaurant', SLATE], '🎲': ['dice', SLATE],
-  '🩸': ['water', RED], '🧈': ['cube', AMBER], '🔻': ['caret-down', RED], '🔺': ['caret-up', GREEN], '🛢': ['cube', SLATE], '🫘': ['ellipse', BROWN], '🍺': ['beer', AMBER], '📵': ['ban', RED],
+  '🩸': ['water', RED], '🧈': ['cube', AMBER], '🔻': ['caret-down', RED], '🔺': ['caret-up', GREEN], '🛢': ['cube', SLATE], '🫘': ['ellipse', BROWN], '🍺': ['beer', AMBER], '📵': ['phone-portrait', RED],
   '🍟': ['fast-food', ORANGE], '🧘': ['body', TEAL], '🥗': ['nutrition', GREEN], '🎮': ['game-controller', VIOLET], '🎧': ['headset', VIOLET], '🎬': ['film', VIOLET], '💬': ['chatbubble', BLUE],
   '📰': ['newspaper', SLATE], '🗺': ['map', GREEN], '🧰': ['briefcase', SLATE], '♿': ['accessibility', BLUE], '🚧': ['construct', AMBER], '🖐': ['hand-left', AMBER], '💼': ['briefcase', SLATE],
   '💳': ['card', BLUE], '🗳': ['checkbox', BLUE], '🆘': ['alert-circle', RED], '⏳': ['hourglass', AMBER], '❤‍🩹': ['heart', RED],

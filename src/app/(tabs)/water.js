@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useStore, useSection } from '../../state/store';
 import { useSteps } from '../../services/steps';
-import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, Choice, Field, Toggle, ListItem, Empty, Collapse, Note, FloatUp, useTheme, fmtNum, t } from '../../ui/kit';
+import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, Choice, Toggle, ListItem, Empty, Collapse, Note, FloatUp, useTheme, fmtNum, t } from '../../ui/kit';
 import {
   withDefaults, totalOn, goalOn, addDrink, removeDrink, drinksOn, lastDays, streak, setGoal, waterOf, DRINK_KINDS, GLASSES, INTERVALS,
   topAmounts, paceNow, plantOf, nextReminder, dayBonus, remindDaysOf, toggleRemindDay, ALL_DAYS,
@@ -11,6 +11,7 @@ import { hourLabel, hydrationTip, hourPattern } from '../../logic/waterLiveCore'
 import { withQuiet, toolQuietOf } from '../../logic/toolQuietCore';
 import { recommendGoals } from '../../logic/dailyGoals';
 import { weekdayShort } from '../../logic/dateText';
+import { TimeField } from '../../ui/Pickers';
 
 const timeText = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
@@ -104,8 +105,8 @@ export default function Water() {
         <Card title="Reminder times">
           <Toggle label="Stop reminders once I reach my goal" value={w.remind.stopAtGoal} onValueChange={(v) => remind({ stopAtGoal: v })} />
           <Row style={{ marginTop: 12 }}>
-            <View style={{ flex: 1 }}><Field label="From" value={w.remind.from} onChangeText={(v) => remind({ from: v })} placeholder="08:00" /></View>
-            <View style={{ flex: 1 }}><Field label="Until" value={w.remind.to} onChangeText={(v) => remind({ to: v })} placeholder="21:00" /></View>
+            <View style={{ flex: 1 }}><TimeField label="From" value={w.remind.from} onChange={(v) => remind({ from: v })} /></View>
+            <View style={{ flex: 1 }}><TimeField label="Until" value={w.remind.to} onChange={(v) => remind({ to: v })} /></View>
           </Row>
           <T bold style={{ marginBottom: 8 }}>On which days?</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>

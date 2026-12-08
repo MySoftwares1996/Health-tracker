@@ -7,6 +7,7 @@ import { openAttachment, deleteAttachment } from '../services/files';
 import { recordsOf, groupByMonth, placeRecord, ageFrom, initialsOf } from '../logic/healthRecordsCore';
 import { uid } from '../logic/storeCore';
 import { shortDate } from '../logic/dateText';
+import { DateField } from '../ui/Pickers';
 
 const TYPES = [{ key: 'prescriptions', label: 'Prescription', icon: '💊' }, { key: 'reports', label: 'Report', icon: '🧪' }, { key: 'vaccinations', label: 'Vaccination', icon: '💉' }];
 const iconOf = (k) => TYPES.find((x) => x.key === k)?.icon || '📄';
@@ -19,7 +20,7 @@ function PatientForm({ onSave, onCancel }) {
       <Field label="Name" value={p.name} onChangeText={(v) => setP((x) => ({ ...x, name: v }))} />
       <Row>
         <View style={{ flex: 1 }}><Field label="Relation" value={p.relation} onChangeText={(v) => setP((x) => ({ ...x, relation: v }))} placeholder="Self, Mother…" /></View>
-        <View style={{ flex: 1 }}><Field label="Date of birth" value={p.dob} onChangeText={(v) => setP((x) => ({ ...x, dob: v }))} placeholder="YYYY-MM-DD" /></View>
+        <View style={{ flex: 1 }}><DateField label="Date of birth" value={p.dob} onChange={(v) => setP((x) => ({ ...x, dob: v }))} /></View>
       </Row>
       <Row><Btn title="Save" disabled={!p.name.trim()} onPress={() => onSave({ ...p, id: uid(), name: p.name.trim(), doctors: [] })} /><Btn kind="plain" title="Cancel" onPress={onCancel} /></Row>
     </Card>
@@ -57,7 +58,7 @@ function RecordForm({ patient, start, onSave, onCancel, onDelete }) {
         {(patient.doctors || []).map((d) => <Chip key={d.id} label={d.name} on={r.doctorId === d.id} onPress={() => set({ doctorId: d.id })} />)}
       </View>
       <Field label="Title" value={r.title} onChangeText={(v) => set({ title: v })} placeholder="e.g. Blood test, Fever visit" />
-      <Field label="Date (YYYY-MM-DD)" value={r.date} onChangeText={(v) => set({ date: v })} />
+      <DateField label="Date" value={r.date} onChange={(v) => set({ date: v })} />
       <Field label="Notes" value={r.notes} onChangeText={(v) => set({ notes: v })} multiline />
       {(r.attachments || []).map((a, i) => (
         <Row key={a.id || a.uri}><Btn small kind="plain" title={`${a.kind === 'pdf' ? '📄' : '🖼️'} ${a.name}`} onPress={() => openAttachment(a)} /><Btn small kind="plain" title="✕" onPress={() => set({ attachments: r.attachments.filter((_, j) => j !== i) })} /></Row>

@@ -5,6 +5,7 @@ import { Screen, Card, T, Row, Btn, Chip, Field, ListItem, Pill, Empty, useTheme
 import { ME, peopleOf, withDefaults, measureOf } from '../logic/healthMeasures';
 import { toReport, readingsFromReport, compareReports, overallVerdict, simpleGroups, labLevel, levelWord } from '../logic/labReports';
 import { shortDate } from '../logic/dateText';
+import { DateField } from '../ui/Pickers';
 
 const STANDARD = ['sugarFasting', 'sugarPP', 'hba1c', 'cholTotal', 'ldl', 'hdl', 'tg', 'hb', 'creatinine'];
 const LEVEL_TONE = { low: 'warn', high: 'danger', normal: 'ok', info: 'textDim' };
@@ -26,7 +27,7 @@ function ReportForm({ onSave, onCancel }) {
   return (
     <Card title="New lab report">
       <Row>
-        <View style={{ flex: 1 }}><Field label="Date (YYYY-MM-DD)" value={head.date} onChangeText={(v) => setHead((h) => ({ ...h, date: v }))} /></View>
+        <View style={{ flex: 1 }}><DateField label="Date" value={head.date} onChange={(v) => setHead((h) => ({ ...h, date: v }))} /></View>
         <View style={{ flex: 1 }}><Field label="Lab" value={head.lab} onChangeText={(v) => setHead((h) => ({ ...h, lab: v }))} /></View>
       </Row>
       <T small dim>Add the tests on the report</T>

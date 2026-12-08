@@ -89,7 +89,7 @@ tests/           the bundle's tests (paths now point at src/logic) + suites/app-
 
 ## Look and feel
 
-English only. Big text and buttons, a Home screen that is a short to-do for the day, and a Menu of big tiles in plain words.
+English only. Big text and buttons, a Home screen that is a short to-do for the day, and an Others tab of big tiles for the remaining tools, and a Settings tab with every setting.
 Icons are one vector set (Ionicons) with a colour each: any emoji the logic or the screens name is drawn as its icon
 (`src/ui/icons.js`). Movement uses the built-in `Animated` API (`src/ui/kit.js`): rings and bars fill, numbers count up,
 cards slide in, buttons answer touch, the logo beats, a green dot pulses while steps are counted, and "+250 ml" floats up

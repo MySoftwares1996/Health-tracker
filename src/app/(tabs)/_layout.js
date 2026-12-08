@@ -17,12 +17,13 @@ const icon = (name) => function Render({ focused, color }) { return <TabIcon nam
 export default function TabsLayout() {
   const c = useTheme();
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 13, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 68, paddingTop: 6, paddingBottom: 8 } }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 11, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 68, paddingTop: 6, paddingBottom: 8 } }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />
       <Tabs.Screen name="water" options={{ title: 'Water', tabBarIcon: icon('water') }} />
-      <Tabs.Screen name="medicines" options={{ title: 'Medicines', tabBarIcon: icon('medical') }} />
-      <Tabs.Screen name="menu" options={{ title: 'Menu', tabBarIcon: icon('grid') }} />
+      <Tabs.Screen name="medicines" options={{ title: 'Medicine', tabBarIcon: icon('medical') }} />
+      <Tabs.Screen name="menu" options={{ title: 'Others', tabBarIcon: icon('grid') }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings') }} />
     </Tabs>
   );
 }

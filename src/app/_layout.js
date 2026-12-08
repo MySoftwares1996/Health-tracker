@@ -60,7 +60,6 @@ function Root() {
       <Reminders />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ title: t('Settings') }} />
         <Stack.Screen name="measures" options={{ title: t('Body readings') }} />
         <Stack.Screen name="habits" options={{ title: t('Habits') }} />
         <Stack.Screen name="dashboard" options={{ title: t('Health charts') }} />

@@ -7,10 +7,10 @@ const go = (path) => () => router.push(path);
 const Grid = ({ children }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>{children}</View>;
 
 /** Everything the app can do, in plain words, in big buttons. */
-export default function Menu() {
+export default function Others() {
   return (
     <Screen>
-      <Title sub="Tap what you need">Menu</Title>
+      <Title sub="Tap what you need">Others</Title>
 
       <Section>Every day</Section>
       <Grid>
@@ -34,12 +34,6 @@ export default function Menu() {
         <Tile icon="🆘" title="Emergency info" sub="Blood group, allergies, who to call" onPress={go('/emergency')} />
         <Tile icon="🪪" title="Important papers" sub="Passport, licence… with reminders" onPress={go('/documents')} />
         <Tile icon="🛡️" title="Insurance" sub="Policies and renewal dates" onPress={go('/insurance')} />
-      </Grid>
-
-      <Section>App</Section>
-      <Grid>
-        <Tile icon="👤" title="About me" sub="Age, height, weight, goals" onPress={go('/profile')} />
-        <Tile icon="⚙️" title="Settings" sub="Language, steps, updates" onPress={go('/settings')} />
       </Grid>
     </Screen>
   );

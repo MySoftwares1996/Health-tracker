@@ -1,3 +1,3 @@
 // Written by scripts/bump-version.js. Bundled with every update, so it shows the version you really run.
-export const APP_VERSION = '1.2.3';
+export const APP_VERSION = '1.2.4';
 export const RUNTIME_VERSION = '1.2.0';

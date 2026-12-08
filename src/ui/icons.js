@@ -41,6 +41,8 @@ export function Icon({ e, size = 22, color }) {
 }
 
 /** An icon on a soft coloured square: for lists, tiles and cards. */
+export const colorOf = (e) => (MAP[keyOf(e)] ? MAP[keyOf(e)][1] : '#5B6B8C');
+
 export function IconBadge({ e, size = 46 }) {
   const hit = MAP[keyOf(e)];
   const col = hit ? hit[1] : '#5B6B8C';

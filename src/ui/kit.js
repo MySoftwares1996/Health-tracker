@@ -239,7 +239,7 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, m
 }
 
 /** The iOS switch: a green pill with a white round knob that slides. Looks the same on every phone. */
-function IosSwitch({ value, onValueChange, label }) {
+export function IosSwitch({ value, onValueChange, label }) {
   const c = useTheme();
   const [x] = useState(() => new Animated.Value(value ? 1 : 0));
   useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 200, useNativeDriver: false }).start(); }, [value, x]);

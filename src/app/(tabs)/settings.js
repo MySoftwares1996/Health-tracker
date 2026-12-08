@@ -1,91 +1,80 @@
-import React from 'react';
-import { Platform, View } from 'react-native';
+import React, { useState } from 'react';
+import { Platform, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { APP_VERSION } from '../../version';
 import { useStore, useSection } from '../../state/store';
 import Logo from '../../ui/Logo';
-import UpdatesCard from '../../ui/UpdatesCard';
-import BackupCard from '../../ui/BackupCard';
-import { Screen, Title, Card, T, Row, Choice, Toggle, Note, ListItem, fmtNum, t } from '../../ui/kit';
+import UpdateRow from '../../ui/UpdatesCard';
+import BackupRows from '../../ui/BackupCard';
+import { Group, SettingRow, SwitchRow, PickRow } from '../../ui/Rows';
+import { Screen, Title, fmtNum, useTheme, t } from '../../ui/kit';
 import { withDefaults, setGoal, GLASSES, INTERVALS } from '../../logic/water';
 import { recommendGoals } from '../../logic/dailyGoals';
 
-const STEP_GOALS = [4000, 6000, 8000, 10000, 12000];
+const STEP_GOALS = [4000, 5000, 6000, 8000, 10000, 12000, 15000];
+const WATER_GOALS = [1500, 2000, 2500, 3000, 3500, 4000];
+const every = (m) => (m < 60 ? `${m} min` : `${m / 60} h`);
 
-/** Every setting of the app in one place. */
+/** Every setting in one place: short rows with the chosen value on the right. Tap a row to change it. */
 export default function Settings() {
   const { db, update } = useStore();
+  const c = useTheme();
   const [water, setWater] = useSection('water');
+  const [note, setNote] = useState('');
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
   const w = withDefaults(water);
   const remind = (patch) => setWater((x) => { const cur = withDefaults(x); return { ...cur, remind: { ...cur.remind, ...patch } }; });
   const rec = recommendGoals(db, new Date());
-  const stepGoal = db.steps?.goal || 8000;
+  const stepAuto = db.steps?.autoGoal !== false;
+  const stepGoal = rec.steps && stepAuto ? rec.steps.goal : db.steps?.goal || 8000;
+  const waterAuto = w.autoGoal !== false;
+  const waterGoal = rec.water && waterAuto ? rec.water.goalMl : w.goalMl;
+  const name = db.profile?.displayName;
 
   return (
     <Screen>
-      <Title sub={`${t('Version')} ${APP_VERSION}`}>Settings</Title>
+      <Title>Settings</Title>
 
-      <Card>
-        <Row style={{ gap: 14 }}>
-          <Logo size={56} />
-          <View style={{ flex: 1 }}>
-            <T bold style={{ fontSize: 20 }}>{db.profile?.displayName || 'Health Tracker'}</T>
-            <T dim small>Your name, age, height and weight</T>
-          </View>
-        </Row>
-        <ListItem icon="👤" title="About me" sub="Age, height, weight, goals" onPress={() => router.push('/profile')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
-      </Card>
+      <Group>
+        <SettingRow title={name || 'About me'} sub="Name, age, height and weight" onPress={() => router.push('/profile')}
+          right={<View style={{ marginRight: 12 }}><Logo size={40} /></View>} />
+      </Group>
 
-      <Card title="Steps">
-        <Toggle label="Count my steps" value={db.settings?.countSteps !== false} onValueChange={(v) => set({ countSteps: v })} />
+      <Group title="Daily goals">
+        <PickRow icon="👣" title="Steps goal" sheetTitle="Steps goal per day" value={stepAuto ? 'auto' : stepGoal} display={`${fmtNum(stepGoal)}${stepAuto ? ' · auto' : ''}`}
+          options={[{ key: 'auto', label: 'Choose for me', sub: rec.steps ? `${fmtNum(rec.steps.goal)} steps, from your age` : 'Add your age in About me' }, ...STEP_GOALS.map((g) => ({ key: g, label: `${fmtNum(g)} steps` }))]}
+          onSelect={(k) => (k === 'auto' ? setSteps({ autoGoal: true }) : setSteps({ goal: k, autoGoal: false }))} />
+        <PickRow icon="💧" title="Water goal" sheetTitle="Water goal per day" value={waterAuto ? 'auto' : w.goalMl} display={`${fmtNum(waterGoal)} ml${waterAuto ? ' · auto' : ''}`}
+          options={[{ key: 'auto', label: 'Choose for me', sub: rec.water ? `${fmtNum(rec.water.goalMl)} ml, from your weight and age` : 'Add your weight and age in About me' }, ...WATER_GOALS.map((g) => ({ key: g, label: `${g / 1000} L` }))]}
+          onSelect={(k) => (k === 'auto' ? setWater((x) => ({ ...withDefaults(x), autoGoal: true })) : setWater((x) => ({ ...setGoal(x, k), autoGoal: false })))} />
+        <PickRow icon="🥛" title="Glass size" value={w.glassMl} display={`${w.glassMl} ml`} options={GLASSES.map((g) => ({ key: g, label: `${g} ml` }))}
+          onSelect={(g) => setWater((x) => ({ ...withDefaults(x), glassMl: g }))} />
+      </Group>
+
+      <Group title="Steps" footer={Platform.OS === 'android' ? 'Phone shows the same number as your phone’s own step counter.' : undefined}>
+        <SwitchRow icon="🚶" title="Count my steps" value={db.settings?.countSteps !== false} onChange={(v) => set({ countSteps: v })} />
         {Platform.OS === 'android' ? (
-          <View style={{ marginTop: 12 }}>
-            <T bold>Where should steps come from?</T>
-            <T small dim style={{ marginBottom: 8 }}>Pick Phone to show the same number as your phone.</T>
-            <Choice options={[{ key: 'system', label: 'Phone' }, { key: 'app', label: 'This app only' }]} value={db.settings?.stepSource === 'app' ? 'app' : 'system'} onChange={(v) => set({ stepSource: v })} />
-          </View>
+          <PickRow icon="📲" title="Steps come from" value={db.settings?.stepSource === 'app' ? 'app' : 'system'} options={[{ key: 'system', label: 'Phone' }, { key: 'app', label: 'This app only' }]}
+            onSelect={(v) => set({ stepSource: v })} />
         ) : null}
-        <Toggle label="Choose my step goal for me" value={db.steps?.autoGoal !== false} onValueChange={(v) => setSteps({ autoGoal: v })}
-          hint={rec.steps ? `${fmtNum(rec.steps.goal)} ${t('steps')}` : 'Add your age in "About me" and the app will suggest a goal.'} />
-        {db.steps?.autoGoal === false ? (
-          <View style={{ marginTop: 12 }}>
-            <T bold style={{ marginBottom: 8 }}>My step goal</T>
-            <Choice options={STEP_GOALS.map((g) => ({ key: g, label: fmtNum(g) }))} value={stepGoal} onChange={(g) => setSteps({ goal: g, autoGoal: false })} />
-          </View>
-        ) : null}
-      </Card>
+      </Group>
 
-      <Card title="Water">
-        <Toggle label="Choose my water goal for me" value={w.autoGoal !== false} onValueChange={(v) => setWater((x) => ({ ...withDefaults(x), autoGoal: v }))}
-          hint={rec.water ? `${fmtNum(rec.water.goalMl)} ml` : 'Add your weight and age in "About me" and the app will suggest a goal.'} />
-        {w.autoGoal === false ? (
-          <View style={{ marginTop: 12 }}>
-            <T bold style={{ marginBottom: 8 }}>My water goal</T>
-            <Choice options={[1500, 2000, 2500, 3000, 3500, 4000].map((g) => ({ key: g, label: `${g / 1000} L` }))} value={w.goalMl} onChange={(g) => setWater((x) => ({ ...setGoal(x, g), autoGoal: false }))} />
-          </View>
-        ) : null}
-        <T bold style={{ marginTop: 12, marginBottom: 8 }}>My glass size</T>
-        <Choice options={GLASSES.map((g) => ({ key: g, label: `${g} ml` }))} value={w.glassMl} onChange={(g) => setWater((x) => ({ ...withDefaults(x), glassMl: g }))} />
-        <View style={{ marginTop: 12 }}>
-          <Toggle label="Remind me to drink" value={w.remind.enabled} onValueChange={(v) => remind({ enabled: v })} />
-        </View>
-        {w.remind.enabled ? (
-          <View style={{ marginTop: 12 }}>
-            <T bold style={{ marginBottom: 8 }}>How often?</T>
-            <Choice options={INTERVALS.map((m) => ({ key: m, label: m < 60 ? `${m} min` : `${m / 60} h` }))} value={w.remind.everyMin} onChange={(m) => remind({ everyMin: m })} />
-          </View>
-        ) : null}
-      </Card>
+      <Group title="Reminders">
+        <SwitchRow icon="🔔" title="Remind me to drink" value={w.remind.enabled} onChange={(v) => remind({ enabled: v })} />
+        {w.remind.enabled ? <PickRow icon="⏰" title="How often" value={w.remind.everyMin} display={every(w.remind.everyMin)} options={INTERVALS.map((m) => ({ key: m, label: every(m) }))} onSelect={(m) => remind({ everyMin: m })} /> : null}
+        <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
+      </Group>
 
-      <Card title="Reminders">
-        <ListItem icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
-      </Card>
+      <Group title="Your data" footer={note || 'Everything you enter stays on this phone.'}>
+        <BackupRows onMessage={setNote} />
+      </Group>
 
-      <BackupCard />
-      <UpdatesCard />
-      <Note icon="🔒">Everything you enter stays on this phone.</Note>
+      <Group title="App">
+        <SettingRow icon="❤️" title="Health Tracker" value={`Version ${APP_VERSION}`} chevron={false} />
+        <UpdateRow onMessage={setNote} />
+      </Group>
+      <View><Text style={{ color: c.dim, fontSize: 13, textAlign: 'center' }}>{t('These are general guides, not medical advice.')}</Text></View>
     </Screen>
   );
 }

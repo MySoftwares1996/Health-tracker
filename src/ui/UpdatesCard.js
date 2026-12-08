@@ -1,51 +1,29 @@
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
-import { Card, T, Row, Btn, Pill, useTheme, t } from './kit';
-import { shortDate } from '../logic/dateText';
+import { SettingRow } from './Rows';
+import { t } from './kit';
 
-/** App updates: new versions of the app's screens and logic arrive over the air, with no new APK. */
-export default function UpdatesCard() {
-  const c = useTheme();
+/** One row for app updates: shows the state, and a tap checks (or restarts when an update is ready). `onMessage` gets a sentence to show. */
+export default function UpdateRow({ onMessage }) {
   const u = Updates.useUpdates();
-  const [msg, setMsg] = useState('');
+  const [working, setWorking] = useState(false);
   const live = Updates.isEnabled && Platform.OS !== 'web';
+  const busy = working || u.isChecking || u.isDownloading;
 
   const check = async () => {
-    setMsg('');
+    onMessage('');
+    setWorking(true);
     try {
       const r = await Updates.checkForUpdateAsync();
-      if (!r.isAvailable) { setMsg(t('You have the latest version.')); return; }
-      await Updates.fetchUpdateAsync();
-      setMsg(t('Update downloaded. Restart to use it.'));
-    } catch {
-      setMsg(t('Could not check for updates. Check your internet and try again.'));
-    }
+      if (!r.isAvailable) onMessage(t('You have the latest version.'));
+      else { await Updates.fetchUpdateAsync(); onMessage(t('Update downloaded. Restart to use it.')); }
+    } catch { onMessage(t('Could not check for updates. Check your internet and try again.')); }
+    setWorking(false);
   };
-  const restart = () => Updates.reloadAsync().catch(() => setMsg(t('Could not restart. Close and open the app.')));
+  const restart = () => Updates.reloadAsync().catch(() => onMessage(t('Could not restart. Close and open the app.')));
 
-  const run = u.currentlyRunning;
-  const busy = u.isChecking || u.isDownloading;
-  return (
-    <Card title="App updates">
-        {live ? (
-          <>
-            <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <T>{u.isUpdatePending ? t('An update is ready') : t('Up to date')}</T>
-              <Pill text={u.isUpdatePending ? 'Ready' : 'OK'} tone={u.isUpdatePending ? 'warn' : 'ok'} />
-            </Row>
-            <T small dim>{run.isEmbeddedLaunch ? t('Running the version installed from the APK.') : `${t('Update from')} ${run.createdAt ? shortDate(run.createdAt.toISOString().slice(0, 10)) : ''}`}</T>
-            <T small dim>{`${t('Channel')}: ${Updates.channel || '-'} · ${t('Runtime')}: ${Updates.runtimeVersion || '-'}`}</T>
-            {u.isDownloading && u.downloadProgress != null ? <T small>{`${t('Downloading')} ${Math.round(u.downloadProgress * 100)}%`}</T> : null}
-            {msg ? <T style={{ marginTop: 8 }}>{msg}</T> : null}
-            <Row style={{ marginTop: 10 }}>
-              {u.isUpdatePending ? <Btn title="Restart now" onPress={restart} /> : <Btn title={busy ? 'Checking…' : 'Check for updates'} disabled={busy} onPress={check} />}
-            </Row>
-            <T small dim style={{ marginTop: 10 }}>The app also checks by itself each time it opens. A downloaded update starts the next time you open the app.</T>
-          </>
-        ) : (
-          <T color={c.dim}>{t('Updates work in the installed app only, not in the development preview.')}</T>
-        )}
-    </Card>
-  );
+  if (!live) return <SettingRow icon="🔄" title="App updates" sub="Work in the installed app only" chevron={false} />;
+  if (u.isUpdatePending) return <SettingRow icon="🔄" title="Update ready" sub="Tap to restart and use it" value="Restart" onPress={restart} />;
+  return <SettingRow icon="🔄" title="App updates" sub={`Channel ${Updates.channel || '-'} · runtime ${Updates.runtimeVersion || '-'}`} value={busy ? (u.isDownloading && u.downloadProgress != null ? `${Math.round(u.downloadProgress * 100)}%` : 'Checking…') : 'Check now'} disabled={busy} onPress={check} />;
 }

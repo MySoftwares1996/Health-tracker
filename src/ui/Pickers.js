@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { Btn, Chip, Row, T, useTheme } from './kit';
 import { Glyph } from './icons';
 import { dayMonth } from '../logic/dateText';
@@ -7,6 +7,7 @@ import { dayMonth } from '../logic/dateText';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+const native = () => (Platform.OS === 'android' ? require('@react-native-community/datetimepicker').DateTimePickerAndroid : null);
 const parse = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; };
 
 /** The look of a field that opens a picker. */
@@ -48,13 +49,27 @@ const Stepper = ({ text, onPrev, onNext }) => {
 };
 
 /** Pick a date from a calendar. value and onChange use 'YYYY-MM-DD' ('' when empty). */
-export function DateField({ label, value, onChange, placeholder = 'Choose a date', hint, clearable = true }) {
+export function DateField({ label, value, onChange, placeholder = 'Choose a date', hint, clearable = true, maximumDate }) {
   const c = useTheme();
   const [open, setOpen] = useState(false);
   const cur = parse(value);
   const today = new Date();
   const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() });
-  const show = () => { const p = parse(value); setView(p ? { y: p.y, m: p.m } : { y: today.getFullYear(), m: today.getMonth() }); setOpen(true); };
+  const show = () => {
+    const na = native();
+    if (na) {
+      const p = parse(value);
+      na.open({
+        mode: 'date', display: 'spinner', value: p ? new Date(p.y, p.m, p.d) : new Date(), maximumDate,
+        neutralButton: clearable && value ? { label: 'Clear' } : undefined,
+        onChange: (e, d) => {
+          if (e.type === 'set' && d) onChange(iso(d.getFullYear(), d.getMonth(), d.getDate()));
+          else if (e.type === 'neutralButtonPressed') onChange('');
+        },
+      });
+      return;
+    }
+    const p = parse(value); setView(p ? { y: p.y, m: p.m } : { y: today.getFullYear(), m: today.getMonth() }); setOpen(true); };
   const move = (dm) => setView((v) => { const n = v.y * 12 + v.m + dm; return { y: Math.floor(n / 12), m: ((n % 12) + 12) % 12 }; });
   const lead = new Date(view.y, view.m, 1).getDay();
   const days = new Date(view.y, view.m + 1, 0).getDate();
@@ -101,10 +116,17 @@ export function TimeField({ label, value, onChange, placeholder = 'Choose a time
   const [open, setOpen] = useState(false);
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(value || ''));
   const h = m ? +m[1] : null; const mi = m ? +m[2] : null;
+  const openNative = () => {
+    const na = native();
+    if (!na) return false;
+    const d = new Date(); d.setHours(h ?? 8, mi ?? 0, 0, 0);
+    na.open({ mode: 'time', display: 'clock', is24Hour: true, value: d, onChange: (e, nd) => { if (e.type === 'set' && nd) onChange(`${pad(nd.getHours())}:${pad(nd.getMinutes())}`); } });
+    return true;
+  };
   const set = (nh, nm) => onChange(`${pad(nh ?? h ?? 8)}:${pad(nm ?? mi ?? 0)}`);
   return (
     <>
-      <PickerField label={label} text={m ? `${pad(h)}:${pad(mi)}` : ''} placeholder={placeholder} onOpen={() => setOpen(true)} hint={hint} />
+      <PickerField label={label} text={m ? `${pad(h)}:${pad(mi)}` : ''} placeholder={placeholder} onOpen={() => { if (!openNative()) setOpen(true); }} hint={hint} />
       <Sheet open={open} onClose={() => setOpen(false)}>
         <T bold style={{ marginBottom: 8 }}>Hour</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>

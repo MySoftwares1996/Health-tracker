@@ -29,7 +29,7 @@ export default function Profile() {
       <Card title="About you">
         <Field label="Name" value={p.displayName} onChangeText={(v) => setProfile({ displayName: v })} />
         <Row>
-          <View style={{ flex: 2 }}><DateField label="Date of birth" value={p.dob || ''} onChange={(v) => setProfile({ dob: v || null })} /></View>
+          <View style={{ flex: 2 }}><DateField label="Date of birth" maximumDate={new Date()} value={p.dob || ''} onChange={(v) => setProfile({ dob: v || null })} /></View>
           <View style={{ flex: 1 }}><Field label="or age" value={age != null ? String(age) : ''} keyboardType="number-pad"
             onChangeText={(v) => { const d = Number(v) > 0 ? dobFromAge(Number(v), 'years') : null; if (d) setProfile({ dob: d.slice(0, 10) }); }} /></View>
         </Row>

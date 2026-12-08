@@ -23,7 +23,7 @@ function PersonForm({ onSave, onCancel }) {
     <Card title="Add a family member">
       <Field label="Name" value={p.name} onChangeText={(v) => set({ name: v })} />
       <Field label="Relation" value={p.relation} onChangeText={(v) => set({ relation: v })} placeholder="e.g. Mother" />
-      <DateField label="Date of birth" value={p.dob} onChange={(v) => set({ dob: v })} hint="Ranges depend on age; adult ranges are used without it." />
+      <DateField label="Date of birth" maximumDate={new Date()} value={p.dob} onChange={(v) => set({ dob: v })} hint="Ranges depend on age; adult ranges are used without it." />
       <Choice options={GENDERS} value={p.gender} onChange={(v) => set({ gender: v })} />
       <Field label="Height (cm)" value={p.heightCm} onChangeText={(v) => set({ heightCm: v })} keyboardType="decimal-pad" />
       <Row>

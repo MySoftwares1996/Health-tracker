@@ -22,7 +22,7 @@ function PatientForm({ onSave, onCancel }) {
       <Field label="Name" value={p.name} onChangeText={(v) => setP((x) => ({ ...x, name: v }))} />
       <Row>
         <View style={{ flex: 1 }}><Field label="Relation" value={p.relation} onChangeText={(v) => setP((x) => ({ ...x, relation: v }))} placeholder="Self, Mother…" /></View>
-        <View style={{ flex: 1 }}><DateField label="Date of birth" value={p.dob} onChange={(v) => setP((x) => ({ ...x, dob: v }))} /></View>
+        <View style={{ flex: 1 }}><DateField label="Date of birth" maximumDate={new Date()} value={p.dob} onChange={(v) => setP((x) => ({ ...x, dob: v }))} /></View>
       </Row>
       <Row><Btn title="Save" disabled={!p.name.trim()} onPress={() => onSave({ ...p, id: uid(), name: p.name.trim(), doctors: [] })} /><Btn kind="plain" title="Cancel" onPress={onCancel} /></Row>
     </Card>

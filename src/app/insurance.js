@@ -9,6 +9,8 @@ import {
   normaliseDate, normaliseNeeds, CITY_TIERS, GOALS, gapAnalysis, policyChecks, moneyText, healthGuide, termGuide, yearlyPremium,
 } from '../logic/insuranceCore';
 import { DateField } from '../ui/Pickers';
+import Detail from '../ui/Detail';
+import { Glyph } from '../ui/icons';
 
 const TONE = { expired: 'danger', soon: 'warn', active: 'ok', unknown: 'textDim' };
 const SEV = { high: 'danger', medium: 'warn', low: 'textDim' };
@@ -112,6 +114,7 @@ export default function Insurance() {
   const [ins, setIns] = useSection('insurance');
   const c = useTheme();
   const [edit, setEdit] = useState(null);
+  const [view, setView] = useState(null);
   const [tab, setTab] = useState('policies');
   const policies = ins?.policies || [];
   const tot = totals(policies);
@@ -139,14 +142,13 @@ export default function Insurance() {
             {next ? <T small dim style={{ marginTop: 8 }}>{`${t('Next renewal')}: ${[next.insurer, next.name].filter(Boolean).join(' ')} · ${t(renewalWords(next))}`}</T> : null}
             <Btn small title="+ Add policy" onPress={() => setEdit(blankPolicy('health'))} style={{ alignSelf: 'flex-start', marginTop: 8 }} />
           </Card>
-          {edit ? <PolicyEditor key={edit.id} start={edit} onCancel={() => setEdit(null)} onSave={(p) => { put(p); setEdit(null); }} onDelete={policies.some((x) => x.id === edit.id) ? () => remove(edit) : null} /> : null}
           <Card title="Policies">
             {policies.length ? policies.map((p) => {
               const r = renewalInfo(p);
               return (
-                <ListItem key={p.id} icon={typeOf(p.type).icon} title={[p.insurer, p.name].filter(Boolean).join(' · ') || t(typeOf(p.type).label)} onPress={() => setEdit(p)}
+                <ListItem key={p.id} icon={typeOf(p.type).icon} title={[p.insurer, p.name].filter(Boolean).join(' · ') || t(typeOf(p.type).label)} onPress={() => setView(p)}
                   sub={[p.sumInsured ? `${t('Cover')} ${inr(p.sumInsured)}` : '', p.premium ? `${inr(yearlyPremium(p))}/${t('yr')}` : '', p.insured].filter(Boolean).join(' · ')}
-                  right={<Pill text={renewalWords(p)} tone={TONE[r.state]} />} />
+                  right={<Row gap={6}><Pill text={renewalWords(p)} tone={TONE[r.state]} /><Glyph name="chevron-forward" size={16} color={c.dim} /></Row>} />
               );
             }) : <Empty>No policies yet.</Empty>}
           </Card>
@@ -170,6 +172,25 @@ export default function Insurance() {
           <T dim small style={{ textAlign: 'center' }}>A guide from common rules of thumb, not financial advice.</T>
         </>
       )}
+      <Detail open={!!edit} title={edit && policies.some((x) => x.id === edit.id) ? 'Edit policy' : 'New policy'} onClose={() => setEdit(null)}>
+        {edit ? <PolicyEditor key={edit.id} start={edit} onCancel={() => setEdit(null)} onSave={(p) => { put(p); setEdit(null); }} onDelete={policies.some((x) => x.id === edit.id) ? () => remove(edit) : null} /> : null}
+      </Detail>
+      <Detail open={!!view} title={view ? t(typeOf(view.type).label) : ''} onClose={() => setView(null)}>
+        {view ? (
+          <>
+            <Card>
+              <Row style={{ marginBottom: 10 }}><Pill text={renewalWords(view)} tone={TONE[renewalInfo(view).state]} /></Row>
+              <T bold style={{ fontSize: 24, marginBottom: 14 }}>{[view.insurer, view.name].filter(Boolean).join(' · ') || t(typeOf(view.type).label)}</T>
+              {[['Policy number', view.policyNo], ['Policy holder', view.holder], ['Who is covered', view.insured], ['Cover', view.sumInsured ? inr(view.sumInsured) : ''], ['Premium', view.premium ? `${inr(view.premium)} (${view.frequency}) · ${inr(yearlyPremium(view))} a year` : ''], ['Starts', view.startDate], ['Ends / renews', view.endDate], ['Nominee', view.nominee], ['Claims helper (TPA)', view.tpa], ['Notes', view.notes]].filter(([, v]) => v).map(([k, v]) => (
+                <View key={k} style={{ marginBottom: 14 }}><T small dim>{k}</T><T bold style={{ fontSize: 18 }}>{v}</T></View>
+              ))}
+            </Card>
+            {(view.attachments || []).map((a) => <Btn key={a.id || a.uri} kind="plain" title={`Open ${a.name}`} icon="📄" onPress={() => openAttachment(a)} style={{ marginBottom: 10 }} />)}
+            <Btn title="Edit" icon="✏️" onPress={() => { const p = view; setView(null); setEdit(p); }} style={{ marginBottom: 10 }} />
+            <Btn kind="danger" title="Delete" onPress={() => { const p = view; setView(null); remove(p); }} />
+          </>
+        ) : null}
+      </Detail>
     </Screen>
   );
 }

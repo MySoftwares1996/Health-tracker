@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, Stat, Pill, useTheme, t } from '../ui/kit';
+import Detail from '../ui/Detail';
+import { Glyph } from '../ui/icons';
 import { KINDS, ICONS, RADII, makeHabit, makePlace, mark, statusOn, streak, bestStreak, lastDays, pruneLog, dayKey, alertsFor } from '../logic/habitCore';
 import { askPlacesPermission, hereNow, readPlaceAlerts } from '../services/places';
 import { weekdayShort } from '../logic/dateText';
@@ -9,6 +11,7 @@ import { weekdayShort } from '../logic/dateText';
 export default function Habits() {
   const [habits, setHabits] = useSection('habits');
   const c = useTheme();
+  const [view, setView] = useState(null);
   const [form, setForm] = useState({ name: '', icon: '🚭', kind: 'quit' });
   const [error, setError] = useState('');
   const [place, setPlace] = useState(null);          // the place form: { habitId, label, radius, message, lat, lng }
@@ -53,7 +56,7 @@ export default function Habits() {
         return (
           <Card key={h.id}>
             <ListItem icon={h.icon} title={h.name} sub={`${t(h.kind === 'quit' ? 'Quitting' : 'Building')} · 🔥 ${streak(h.id, hb.log, today)} ${t('days')} · ${t('best')} ${bestStreak(h.id, hb.log)}`}
-              right={<Btn small kind="plain" title="✕" onPress={() => remove(h)} />} />
+              onPress={() => setView(h)} right={<Glyph name="chevron-forward" size={18} color={c.dim} />} />
             <Row style={{ justifyContent: 'space-between', marginVertical: 8 }}>
               {lastDays(h.id, hb.log, today, 7).map((d) => {
                 const [y, m, dd] = d.key.split('-').map(Number);
@@ -103,6 +106,31 @@ export default function Habits() {
         {error ? <T color={c.danger}>{error}</T> : null}
         <Btn title="Add habit" onPress={add} />
       </Card>
+      <Detail open={!!view} title={view?.name || 'Habit'} onClose={() => setView(null)}>
+        {view ? (() => {
+          const h = hb.items.find((x) => x.id === view.id) || view;
+          const days = lastDays(h.id, hb.log, today, 28);
+          const okDays = days.filter((d) => d.status === 'ok').length;
+          const slips = days.filter((d) => d.status === 'slip').length;
+          const places = (hb.places || []).filter((p) => p.habitId === h.id);
+          return (
+            <>
+              <Card>
+                <Row style={{ marginBottom: 12 }}><Pill text={h.kind === 'quit' ? 'Quitting' : 'Building'} tone="info" /></Row>
+                <Row><Stat label="Days in a row" value={String(streak(h.id, hb.log, today))} /><Stat label="Best run" value={String(bestStreak(h.id, hb.log))} /></Row>
+              </Card>
+              <Card title="Last 4 weeks">
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {days.map((d) => <View key={d.key} accessibilityLabel={`${d.key}: ${d.status || 'not marked'}`} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: d.status === 'ok' ? c.ok : d.status === 'slip' ? c.danger : c.chip, alignItems: 'center', justifyContent: 'center' }}><T small color={d.status ? '#fff' : c.dim}>{Number(d.key.slice(8))}</T></View>)}
+                </View>
+                <T dim small style={{ marginTop: 10 }}>{`${okDays} good days · ${slips} ${h.kind === 'quit' ? 'slips' : 'missed'} in the last 4 weeks. Green is good, red is a slip, grey is not marked.`}</T>
+              </Card>
+              {places.length ? <Card title="Places that warn you">{places.map((p) => <ListItem key={p.id} icon="📍" title={p.label} sub={`${p.radius} m · ${p.enabled !== false ? 'On' : 'Off'}`} />)}</Card> : null}
+              <Btn kind="danger" title="Delete this habit" onPress={() => { setView(null); remove(h); }} />
+            </>
+          );
+        })() : null}
+      </Detail>
     </Screen>
   );
 }

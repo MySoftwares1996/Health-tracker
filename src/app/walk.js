@@ -9,6 +9,7 @@ import {
 import { trf } from '../logic/i18n';
 import { weekdayShort } from '../logic/dateText';
 import { TimeField } from '../ui/Pickers';
+import Detail from '../ui/Detail';
 
 export default function Walk() {
   const [walk, setWalk] = useSection('walk');
@@ -46,6 +47,7 @@ export default function Walk() {
         )) : <Empty>No walking reminders yet.</Empty>}
       </Card>
 
+      <Detail open={!!edit} title={w.reminders.some((r) => r.id === edit?.id) ? 'Edit reminder' : 'New reminder'} onClose={() => { setEdit(null); setError(''); }}>
       {edit ? (
         <Card title="Reminder">
           <TimeField label="Time" value={edit.time} onChange={(v) => setEdit((e) => ({ ...e, time: v }))} />
@@ -59,6 +61,7 @@ export default function Walk() {
           <Row><Btn title="Save" onPress={save} /><Btn kind="plain" title="Cancel" onPress={() => { setEdit(null); setError(''); }} /></Row>
         </Card>
       ) : null}
+      </Detail>
       <T dim small style={{ textAlign: 'center' }}>Skip and stop rules are checked when reminders are booked, which happens whenever the app is opened.</T>
     </Screen>
   );

@@ -184,7 +184,6 @@ export default function Records() {
         {patients.map((p) => <Chip key={p.id} label={p.name} on={patient?.id === p.id} onPress={() => { setPid(p.id); setMode(null); }} />)}
         <Chip label="+ Person" onPress={() => setMode('person')} />
       </ScrollView>
-      {mode === 'person' ? <PatientForm onCancel={() => setMode(null)} onSave={(p) => { setPatients((list) => [...list, p]); setPid(p.id); setMode(null); }} /> : null}
       {!patient && mode !== 'person' ? <Card><Empty>Keep prescriptions, lab reports and vaccinations for each person in the family, with photos or PDFs.</Empty></Card> : null}
 
       {patient ? (
@@ -198,8 +197,6 @@ export default function Records() {
                 onPress={() => setMode({ record: { docType: 'prescriptions', doctorId: patient.doctors?.[0]?.id, title: '', date: today(), notes: '', attachments: [] } })} />
             </Row>
           </Card>
-          {mode === 'doctor' ? <DoctorForm onCancel={() => setMode(null)} onSave={(d) => { setPatients((list) => list.map((p) => (p.id === patient.id ? { ...p, doctors: [...(p.doctors || []), d] } : p))); setMode(null); }} /> : null}
-          {mode?.record ? <RecordForm key={mode.record.id || 'new'} patient={patient} start={mode.record} onCancel={() => setMode(null)} onSave={saveRecord} onDelete={mode.record.id ? () => deleteRecord(mode.record) : null} /> : null}
           {groups.length ? groups.map((g) => (
             <Card key={g.key} title={g.label}>
               {g.rows.map(({ doc, doctor, docType }) => (
@@ -213,6 +210,11 @@ export default function Records() {
       ) : null}
       <T dim small style={{ textAlign: 'center', color: c.dim, marginTop: 10 }}>Files are kept on this phone only.</T>
 
+      <Detail open={!!mode} title={mode === 'person' ? 'Add a person' : mode === 'doctor' ? 'Add a doctor' : mode?.record?.id ? 'Edit record' : 'New record'} onClose={() => setMode(null)}>
+        {mode === 'person' ? <PatientForm onCancel={() => setMode(null)} onSave={(p) => { setPatients((list) => [...list, p]); setPid(p.id); setMode(null); }} /> : null}
+        {mode === 'doctor' && patient ? <DoctorForm onCancel={() => setMode(null)} onSave={(d) => { setPatients((list) => list.map((p) => (p.id === patient.id ? { ...p, doctors: [...(p.doctors || []), d] } : p))); setMode(null); }} /> : null}
+        {mode?.record && patient ? <RecordForm key={mode.record.id || 'new'} patient={patient} start={mode.record} onCancel={() => setMode(null)} onSave={saveRecord} onDelete={mode.record.id ? () => deleteRecord(mode.record) : null} /> : null}
+      </Detail>
       <Detail open={!!view} title={view?.rec ? typeOf(view.rec.docType).label : 'Doctor'} onClose={() => setView(null)}>
         {view?.rec && patient ? (
           <RecordView rec={view.rec} onImage={setImg}

@@ -372,7 +372,7 @@ export function Ring({ value, goal, size = 160, stroke = 16, color, label, sub, 
   );
 }
 /** A bar chart: values with labels; bars at or over `goal` are drawn in the full colour. */
-export function Bars({ values, labels = [], goal = 0, height = 130, color }) {
+export function Bars({ values, labels = [], goal = 0, height = 130, color, selected = null, onSelect }) {
   const c = useTheme();
   const [w, setW] = React.useState(0);
   const max = Math.max(goal || 0, ...values, 1);
@@ -387,8 +387,9 @@ export function Bars({ values, labels = [], goal = 0, height = 130, color }) {
           {goal > 0 ? <Rect x={0} y={chartH - (goal / max) * chartH} width={w} height={1.5} fill={c.dim} opacity={0.6} /> : null}
           {values.map((v, i) => {
             const h = v > 0 ? Math.max(3, (v / max) * chartH) : 0;
-            return <Rect key={i} x={i * (bw + gap)} y={chartH - h} width={bw} height={h} rx={Math.min(5, bw / 2)} fill={color || c.accent} opacity={goal > 0 && v < goal ? 0.45 : 1} />;
+            return <Rect key={i} x={i * (bw + gap)} y={chartH - h} width={bw} height={h} rx={Math.min(5, bw / 2)} fill={color || c.accent} opacity={selected != null ? (i === selected ? 1 : 0.4) : goal > 0 && v < goal ? 0.45 : 1} />;
           })}
+          {onSelect ? values.map((v, i) => <Rect key={`t${i}`} x={i * (bw + gap) - gap / 2} y={0} width={bw + gap} height={height} fill="#000" opacity={0.001} onPress={() => onSelect(i)} />) : null}
           {labels.map((l, i) => (l ? <SvgText key={`l${i}`} x={i * (bw + gap) + bw / 2} y={height - 3} fontSize={12} fill={c.dim} textAnchor="middle">{String(l)}</SvgText> : null))}
         </Svg>
       ) : null}

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, ScrollView, View, Modal } from 'react-native';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, Collapse, Pill, useTheme, t } from '../ui/kit';
 import AttachButtons from '../ui/AttachButtons';
+import Detail from '../ui/Detail';
+import { Glyph } from '../ui/icons';
 import { openAttachment, deleteAttachment } from '../services/files';
-import { recordsOf, groupByMonth, placeRecord, ageFrom, initialsOf } from '../logic/healthRecordsCore';
+import { recordsOf, groupByMonth, placeRecord, ageFrom } from '../logic/healthRecordsCore';
 import { uid } from '../logic/storeCore';
 import { shortDate } from '../logic/dateText';
 import { DateField } from '../ui/Pickers';
@@ -74,12 +76,87 @@ function RecordForm({ patient, start, onSave, onCancel, onDelete }) {
   );
 }
 
+const typeOf = (k) => TYPES.find((x) => x.key === k) || TYPES[0];
+const longDate = (iso) => { const d = new Date(`${iso}T00:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+/** A line of the viewer: a small grey label above the value. */
+function Fact({ label, value, onPress }) {
+  const c = useTheme();
+  if (!value) return null;
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} style={{ marginBottom: 14 }}>
+      <T small dim>{label}</T>
+      <T bold color={onPress ? c.accent : undefined} style={{ fontSize: 18 }}>{value}</T>
+    </Pressable>
+  );
+}
+
+/** One record, read-only: what it is, when, who saw you, the notes, and the photos and PDFs, which open when tapped. */
+function RecordView({ rec, onDoctor, onEdit, onDelete, onImage }) {
+  const { doc, doctor, docType } = rec;
+  const type = typeOf(docType);
+  return (
+    <>
+      <Card>
+        <Row style={{ marginBottom: 10 }}><Pill text={t(type.label)} tone="info" /></Row>
+        <T bold style={{ fontSize: 24, marginBottom: 14 }}>{doc.title}</T>
+        <Fact label="Date" value={doc.date ? longDate(doc.date) : ''} />
+        <Fact label="Doctor" value={[doctor.name, doctor.speciality].filter(Boolean).join(' · ')} onPress={() => onDoctor(doctor)} />
+        <Fact label="Hospital or clinic" value={doctor.hospital} />
+        <Fact label="Notes" value={doc.notes} />
+      </Card>
+      <Card title={`Photos and PDFs${doc.attachments?.length ? ` (${doc.attachments.length})` : ''}`}>
+        {doc.attachments?.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {doc.attachments.map((a) => (a.kind === 'pdf' ? (
+              <Pressable key={a.id || a.uri} accessibilityRole="button" accessibilityLabel={`Open ${a.name}`} onPress={() => openAttachment(a)}
+                style={({ pressed }) => ({ width: 104, height: 104, borderRadius: 14, backgroundColor: '#FF3B3014', alignItems: 'center', justifyContent: 'center', padding: 6, opacity: pressed ? 0.55 : 1 })}>
+                <Glyph name="document-text" size={34} color="#FF3B30" />
+                <T small numberOfLines={2} style={{ textAlign: 'center', marginTop: 4 }}>PDF · tap to open</T>
+              </Pressable>
+            ) : (
+              <Pressable key={a.id || a.uri} accessibilityRole="button" accessibilityLabel={`View ${a.name}`} onPress={() => onImage(a)} style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}>
+                <Image source={{ uri: a.uri }} style={{ width: 104, height: 104, borderRadius: 14, backgroundColor: '#8E8E9320' }} resizeMode="cover" />
+              </Pressable>
+            )))}
+          </View>
+        ) : <Empty>No files on this record.</Empty>}
+      </Card>
+      <Btn title="Edit this record" icon="✏️" onPress={onEdit} style={{ marginBottom: 10 }} />
+      <Btn kind="danger" title="Delete this record" onPress={onDelete} />
+    </>
+  );
+}
+
+/** One doctor: the details, a Call button, and every record from that doctor. */
+function DoctorView({ doctor, patient, onRecord }) {
+  const rows = recordsOf(patient).filter((r) => r.doctor.id === doctor.id);
+  return (
+    <>
+      <Card>
+        <T bold style={{ fontSize: 24, marginBottom: 14 }}>{doctor.name}</T>
+        <Fact label="Speciality" value={doctor.speciality} />
+        <Fact label="Hospital or clinic" value={doctor.hospital} />
+        <Fact label="Phone" value={doctor.phone} />
+        {doctor.phone ? <Btn title="Call" icon="📞" onPress={() => Linking.openURL(`tel:${String(doctor.phone).replace(/[^0-9+]/g, '')}`)} /> : null}
+      </Card>
+      <Card title={`Records (${rows.length})`}>
+        {rows.length ? rows.map((r) => (
+          <ListItem key={r.doc.id} icon={iconOf(r.docType)} title={r.doc.title} sub={[shortDate(r.doc.date), r.doc.attachments?.length ? `📎 ${r.doc.attachments.length}` : ''].filter(Boolean).join(' · ')} onPress={() => onRecord(r)} right={<Glyph name="chevron-forward" size={18} color="#8E8E93" />} />
+        )) : <Empty>No records from this doctor yet.</Empty>}
+      </Card>
+    </>
+  );
+}
+
 export default function Records() {
   const [hr, setHr] = useSection('healthRecords');
   const c = useTheme();
   const patients = hr?.patients || [];
   const [pid, setPid] = useState(patients[0]?.id || null);
   const [mode, setMode] = useState(null);          // 'person' | 'doctor' | { record }
+  const [view, setView] = useState(null);          // { rec } | { doctor } : what is open in the viewer
+  const [img, setImg] = useState(null);
   const patient = patients.find((p) => p.id === pid) || patients[0] || null;
   const setPatients = (fn) => setHr((s) => ({ ...(s || {}), patients: fn(s?.patients || []) }));
 
@@ -103,10 +180,10 @@ export default function Records() {
   const groups = patient ? groupByMonth(recordsOf(patient)) : [];
   return (
     <Screen edges={[]}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-        {patients.map((p) => <Chip key={p.id} label={`${initialsOf(p.name)} · ${p.name}`} on={patient?.id === p.id} onPress={() => { setPid(p.id); setMode(null); }} />)}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        {patients.map((p) => <Chip key={p.id} label={p.name} on={patient?.id === p.id} onPress={() => { setPid(p.id); setMode(null); }} />)}
         <Chip label="+ Person" onPress={() => setMode('person')} />
-      </View>
+      </ScrollView>
       {mode === 'person' ? <PatientForm onCancel={() => setMode(null)} onSave={(p) => { setPatients((list) => [...list, p]); setPid(p.id); setMode(null); }} /> : null}
       {!patient && mode !== 'person' ? <Card><Empty>Keep prescriptions, lab reports and vaccinations for each person in the family, with photos or PDFs.</Empty></Card> : null}
 
@@ -114,7 +191,7 @@ export default function Records() {
         <>
           <Card title={patient.name} right={<T small dim>{[patient.relation, ageFrom(patient.dob) != null ? `${ageFrom(patient.dob)} ${t('years')}` : ''].filter(Boolean).join(' · ')}</T>}>
             <T small dim>Doctors</T>
-            {(patient.doctors || []).map((d) => <ListItem key={d.id} icon="🩺" title={d.name} sub={[d.speciality, d.hospital, d.phone].filter(Boolean).join(' · ')} />)}
+            {(patient.doctors || []).map((d) => <ListItem key={d.id} icon="🩺" title={d.name} sub={[d.speciality, d.hospital].filter(Boolean).join(' · ')} onPress={() => setView({ doctor: d })} right={<Glyph name="chevron-forward" size={18} color={c.dim} />} />)}
             <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
               <Btn small kind="plain" title="+ Doctor" onPress={() => setMode('doctor')} />
               <Btn small title="+ Record" disabled={!(patient.doctors || []).length}
@@ -126,15 +203,31 @@ export default function Records() {
           {groups.length ? groups.map((g) => (
             <Card key={g.key} title={g.label}>
               {g.rows.map(({ doc, doctor, docType }) => (
-                <ListItem key={doc.id} icon={iconOf(docType)} title={doc.title} onPress={() => setMode({ record: { ...doc, doctorId: doctor.id, docType } })}
+                <ListItem key={doc.id} icon={iconOf(docType)} title={doc.title} onPress={() => setView({ rec: { doc, doctor, docType } })} right={<Glyph name="chevron-forward" size={18} color={c.dim} />}
                   sub={[shortDate(doc.date), doctor.name, doc.attachments?.length ? `📎 ${doc.attachments.length}` : ''].filter(Boolean).join(' · ')} />
               ))}
             </Card>
           )) : <Card><Empty>No records yet.</Empty></Card>}
-          <Btn kind="danger" title={`${t('Delete')} ${patient.name}`} onPress={deletePerson} style={{ marginTop: 6 }} />
+          <Collapse title="Manage this person"><Btn kind="danger" title={`${t('Delete')} ${patient.name}`} onPress={deletePerson} /></Collapse>
         </>
       ) : null}
       <T dim small style={{ textAlign: 'center', color: c.dim, marginTop: 10 }}>Files are kept on this phone only.</T>
+
+      <Detail open={!!view} title={view?.rec ? typeOf(view.rec.docType).label : 'Doctor'} onClose={() => setView(null)}>
+        {view?.rec && patient ? (
+          <RecordView rec={view.rec} onImage={setImg}
+            onDoctor={(d) => setView({ doctor: d })}
+            onEdit={() => { const { doc, doctor, docType } = view.rec; setView(null); setMode({ record: { ...doc, doctorId: doctor.id, docType } }); }}
+            onDelete={() => { const { doc, docType } = view.rec; setView(null); deleteRecord({ ...doc, docType }); }} />
+        ) : null}
+        {view?.doctor && patient ? <DoctorView doctor={view.doctor} patient={patient} onRecord={(r) => setView({ rec: r })} /> : null}
+      </Detail>
+      <Modal visible={!!img} transparent animationType="fade" onRequestClose={() => setImg(null)}>
+        <Pressable accessibilityLabel="Close picture" onPress={() => setImg(null)} style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center' }}>
+          {img ? <Image source={{ uri: img.uri }} style={{ flex: 1 }} resizeMode="contain" /> : null}
+          <T color="#fff" style={{ position: 'absolute', top: 50, right: 20, fontSize: 18, fontWeight: '700' }}>Close</T>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }

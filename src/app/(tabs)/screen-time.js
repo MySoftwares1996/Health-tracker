@@ -3,10 +3,11 @@ import { AppState, View, Pressable } from 'react-native';
 import { useStore } from '../../state/store';
 import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../../ui/kit';
 import { Glyph } from '../../ui/icons';
+import Detail from '../../ui/Detail';
 import { usageSupported, hasUsageAccess, openUsageSettings, syncScreenTime } from '../../services/screenUsage';
 import { shortDate, dateYear } from '../../logic/dateText';
 import {
-  GOAL_CHOICES, withDefaults, series, weekCompare, byCategory, limitRows, goalStatus, duration, shortDuration, suggestions, parseKey, dayKeyOf,
+  GOAL_CHOICES, withDefaults, series, weekCompare, byCategory, limitRows, goalStatus, duration, shortDuration, suggestions, parseKey, dayKeyOf, appHistory, setLimit,
 } from '../../logic/screenTimeCore';
 
 /** Time on the phone, by day: the days saved in the app (for example from a backup), newest first. */
@@ -16,6 +17,8 @@ export default function ScreenTime() {
   const st = withDefaults(db.screenTime);
   const keys = Object.keys(st.days).sort();
   const [pick, setPick] = useState(null);
+  const [appKey, setAppKey] = useState(null);
+  const [selKey, setSelKey] = useState(null);
   const [access, setAccess] = useState(() => hasUsageAccess());
   // Coming back from the phone's settings: check again and read the days at once.
   useEffect(() => {
@@ -45,21 +48,23 @@ export default function ScreenTime() {
   }
 
   const idx = pick != null && keys.includes(pick) ? keys.indexOf(pick) : keys.length - 1;
-  const key = keys[idx];
+  const anchor = keys[idx];                          // the last day of the week shown in the bars
+  const week = series(st, anchor, 7);
+  const key = selKey && week.some((x) => x.key === selKey && x.known) ? selKey : anchor;   // the day shown above
   const day = st.days[key];
   const g = goalStatus(day.screenMs, st.goalMin);
-  const week = series(st, key, 7);
-  const cmp = weekCompare(st, key);
+  const cmp = weekCompare(st, anchor);
   const cats = byCategory(day);
   const apps = day.apps.filter((a) => a.pkg !== '*other').slice(0, 8);
   const limits = limitRows(st, day);
-  const tips = suggestions(st, parseKey(key), 4);
+  const tips = suggestions(st, parseKey(anchor), 4);
   const hours = day.hours.map((ms) => Math.round(ms / 60000));
   const peak = hours.indexOf(Math.max(...hours));
-  const step = (n) => setPick(keys[Math.min(keys.length - 1, Math.max(0, idx + n))]);
+  const step = (n) => { setSelKey(null); setPick(keys[Math.min(keys.length - 1, Math.max(0, idx + n))]); };
   const todayKey = dayKeyOf(new Date());
   const tone = g.state === 'over' ? c.danger : g.state === 'near' ? c.warn : c.ok;
   const when = parseKey(key);
+  const app = appKey ? appHistory(st, appKey, anchor, 7) : null;
 
   return (
     <Screen>
@@ -89,7 +94,9 @@ export default function ScreenTime() {
       </Card>
 
       <Card title="That week">
-        <Bars values={week.map((x) => Math.round(x.ms / 60000))} labels={week.map((x) => x.weekday)} goal={st.goalMin} color={c.accent} />
+        <Bars values={week.map((x) => Math.round(x.ms / 60000))} labels={week.map((x) => x.weekday)} goal={st.goalMin} color={c.accent} selected={week.findIndex((x) => x.key === key)}
+          onSelect={(i) => { if (week[i].known) setSelKey(week[i].key); }} />
+        <T dim small style={{ marginTop: 8 }}>Tap a day to see it.</T>
         <Row style={{ marginTop: 12 }}>
           <Stat label="Average a day" value={cmp.avgMs ? shortDuration(cmp.avgMs) : '–'} />
           <Stat label="Heaviest day" value={cmp.worst ? shortDuration(cmp.worst.ms) : '–'} />
@@ -99,13 +106,14 @@ export default function ScreenTime() {
 
       <Card title="Most used apps">
         {apps.length ? apps.map((a) => (
-          <View key={a.pkg} style={{ marginBottom: 12 }}>
+          <Pressable key={a.pkg} accessibilityRole="button" accessibilityLabel={`${a.label}, ${duration(a.ms)}`} onPress={() => setAppKey(a.pkg)} style={({ pressed }) => ({ marginBottom: 14, opacity: pressed ? 0.55 : 1 })}>
             <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
               <T bold style={{ flex: 1 }}>{a.label}</T>
               <T dim>{duration(a.ms)}</T>
+              <Glyph name="chevron-forward" size={16} color={c.dim} />
             </Row>
             <Progress value={a.ms} goal={day.screenMs || a.ms} color={c.accent} />
-          </View>
+          </Pressable>
         )) : <Empty>No app details for this day.</Empty>}
       </Card>
 
@@ -126,6 +134,30 @@ export default function ScreenTime() {
           {tips.map((tip) => <ListItem key={tip.id} icon={tip.icon} title={tip.title} sub={`${tip.stat}. ${tip.body}`} />)}
         </Card>
       ) : null}
+
+      <Detail open={!!app} title={app?.label || 'App'} onClose={() => setAppKey(null)}>
+        {app ? (
+          <>
+            <Card>
+              <T dim small>Last 7 days</T>
+              <T bold style={{ fontSize: 30, marginBottom: 4 }}>{duration(app.totalMs)}</T>
+              <T dim>{`${duration(app.avgMs)} a day on average · used on ${app.daysUsed} of 7 days`}</T>
+              {app.shareOfScreen ? <T dim>{`${Math.round(app.shareOfScreen * 100)}% of all your phone time`}</T> : null}
+              {app.changePct != null ? <T dim>{`${app.changePct > 0 ? 'Up' : 'Down'} ${Math.abs(app.changePct)}% compared with the week before`}</T> : null}
+            </Card>
+            <Card title="Each day">
+              <Bars values={app.daily.map((x) => Math.round(x.ms / 60000))} labels={app.daily.map((x) => x.weekday)} goal={app.limitMin} color={c.accent} />
+              {app.peakDay ? <T dim small style={{ marginTop: 10 }}>{`Most time: ${shortDate(parseKey(app.peakDay.key))} (${duration(app.peakDay.ms)})`}</T> : null}
+              {app.peakHour != null ? <T dim small>{`Busiest hour of your phone on those days: ${String(app.peakHour).padStart(2, '0')}:00`}</T> : null}
+            </Card>
+            <Card title="Daily limit">
+              <T dim small style={{ marginBottom: 10 }}>{app.limitMin ? `Limit: ${duration(app.limitMin * 60000)} a day.` : 'No limit. Pick one and the app will show when you are close to it.'}</T>
+              <Choice options={[{ key: 0, label: 'None' }, { key: 30, label: '30 min' }, { key: 60, label: '1 h' }, { key: 120, label: '2 h' }]} value={[0, 30, 60, 120].includes(app.limitMin) ? app.limitMin : -1}
+                onChange={(m) => update((d) => ({ ...d, screenTime: setLimit(d.screenTime, app.pkg, app.label, m) }))} />
+            </Card>
+          </>
+        ) : null}
+      </Detail>
 
       <Collapse title="More details">
         <Card title="Hour by hour (minutes)">

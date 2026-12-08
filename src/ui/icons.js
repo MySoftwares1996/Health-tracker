@@ -11,7 +11,7 @@ const BLUE = '#0A6CF0', SKY = '#1E9BE8', RED = '#E5484D', GREEN = '#1E9E4A', AMB
 const MAP = {
   '💧': ['water', SKY], '👣': ['footsteps', BLUE], '👟': ['footsteps', BLUE], '💊': ['medical', RED], '📄': ['document-text', SLATE], '🛡': ['shield-checkmark', GREEN],
   '😴': ['moon', VIOLET], '🌙': ['moon', VIOLET], '🎯': ['flag', VIOLET], '🖼': ['image', VIOLET], '📎': ['attach', SLATE], '⚠': ['warning', AMBER],
-  '🧪': ['flask', TEAL], '⚖': ['scale', VIOLET], '🚭': ['ban', RED], '📍': ['location', RED], '🩺': ['pulse', RED], '🪪': ['id-card', BLUE], '🔔': ['notifications', AMBER],
+  '🧪': ['flask', TEAL], '📤': ['share-outline', BLUE], '📥': ['download-outline', BLUE], '⚖': ['scale', VIOLET], '🚭': ['ban', RED], '📍': ['location', RED], '🩺': ['pulse', RED], '🪪': ['id-card', BLUE], '🔔': ['notifications', AMBER],
   '⏰': ['alarm', AMBER], '🚶': ['walk', GREEN], '🏥': ['medkit', RED], '🫀': ['heart', RED], '❤': ['heart', RED], '💓': ['heart', RED], '🔥': ['flame', ORANGE],
   '📞': ['call', GREEN], '📈': ['trending-up', BLUE], '📊': ['bar-chart', BLUE], '👤': ['person', BLUE], '🏠': ['home', BLUE], '⏱': ['timer', SLATE], '✅': ['checkmark-circle', GREEN],
   '🍬': ['ice-cream', PINK], '☕': ['cafe', BROWN], '🍵': ['cafe', GREEN], '🏃': ['barbell', BLUE], '🌱': ['leaf', GREEN], '🌿': ['leaf', GREEN], '🌳': ['leaf', GREEN], '🪴': ['flower', GREEN],

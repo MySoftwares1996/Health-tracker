@@ -5,6 +5,7 @@ import { APP_VERSION } from '../../version';
 import { useStore, useSection } from '../../state/store';
 import Logo from '../../ui/Logo';
 import UpdatesCard from '../../ui/UpdatesCard';
+import BackupCard from '../../ui/BackupCard';
 import { Screen, Title, Card, T, Row, Choice, Toggle, Note, ListItem, fmtNum, t } from '../../ui/kit';
 import { withDefaults, setGoal, GLASSES, INTERVALS } from '../../logic/water';
 import { recommendGoals } from '../../logic/dailyGoals';
@@ -82,6 +83,7 @@ export default function Settings() {
         <ListItem icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
       </Card>
 
+      <BackupCard />
       <UpdatesCard />
       <Note icon="🔒">Everything you enter stays on this phone.</Note>
     </Screen>

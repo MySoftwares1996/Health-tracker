@@ -1,0 +1,120 @@
+import React, { useState } from 'react';
+import { View, Pressable } from 'react-native';
+import { useStore } from '../state/store';
+import { Screen, Card, T, Row, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../ui/kit';
+import { Glyph } from '../ui/icons';
+import { shortDate, dateYear } from '../logic/dateText';
+import {
+  GOAL_CHOICES, withDefaults, series, weekCompare, byCategory, limitRows, goalStatus, duration, shortDuration, suggestions, parseKey, dayKeyOf,
+} from '../logic/screenTimeCore';
+
+/** Time on the phone, by day: the days saved in the app (for example from a backup), newest first. */
+export default function ScreenTime() {
+  const { db, update } = useStore();
+  const c = useTheme();
+  const st = withDefaults(db.screenTime);
+  const keys = Object.keys(st.days).sort();
+  const [pick, setPick] = useState(null);
+
+  if (!keys.length) {
+    return (
+      <Screen edges={[]}>
+        <Card><Empty>No screen time saved yet. Import a backup in Settings → Backup to see your days here.</Empty></Card>
+      </Screen>
+    );
+  }
+
+  const idx = pick != null && keys.includes(pick) ? keys.indexOf(pick) : keys.length - 1;
+  const key = keys[idx];
+  const day = st.days[key];
+  const g = goalStatus(day.screenMs, st.goalMin);
+  const week = series(st, key, 7);
+  const cmp = weekCompare(st, key);
+  const cats = byCategory(day);
+  const apps = day.apps.filter((a) => a.pkg !== '*other').slice(0, 8);
+  const limits = limitRows(st, day);
+  const tips = suggestions(st, parseKey(key), 4);
+  const hours = day.hours.map((ms) => Math.round(ms / 60000));
+  const peak = hours.indexOf(Math.max(...hours));
+  const step = (n) => setPick(keys[Math.min(keys.length - 1, Math.max(0, idx + n))]);
+  const todayKey = dayKeyOf(new Date());
+  const tone = g.state === 'over' ? c.danger : g.state === 'near' ? c.warn : c.ok;
+  const when = parseKey(key);
+
+  return (
+    <Screen edges={[]}>
+      <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+        <Pressable accessibilityLabel="Earlier day" disabled={idx === 0} onPress={() => step(-1)} hitSlop={10} style={{ padding: 10, opacity: idx === 0 ? 0.3 : 1 }}><Glyph name="chevron-back" size={26} color={c.accent} /></Pressable>
+        <View style={{ alignItems: 'center' }}>
+          <T bold style={{ fontSize: 19 }}>{key === todayKey ? 'Today' : dateYear(when)}</T>
+          <T dim small>{`${keys.length} days saved`}</T>
+        </View>
+        <Pressable accessibilityLabel="Later day" disabled={idx === keys.length - 1} onPress={() => step(1)} hitSlop={10} style={{ padding: 10, opacity: idx === keys.length - 1 ? 0.3 : 1 }}><Glyph name="chevron-forward" size={26} color={c.accent} /></Pressable>
+      </Row>
+
+      <Card>
+        <View style={{ alignItems: 'center' }}>
+          <Ring size={200} stroke={18} value={day.screenMs} goal={st.goalMin * 60000} color={tone} label={duration(day.screenMs)} sub={`of ${duration(st.goalMin * 60000)} goal`} />
+          <T bold color={tone} style={{ fontSize: 18, marginTop: 12, textAlign: 'center' }}>
+            {g.state === 'over' ? `${duration(g.over)} over your goal` : `${duration(g.left)} left in your goal`}
+          </T>
+        </View>
+        <Row style={{ marginTop: 16 }}>
+          <Stat label="Phone unlocks" value={fmtNum(day.unlocks)} />
+          <Stat label="Pickups" value={fmtNum(day.pickups)} />
+          <Stat label="Busiest hour" value={hours[peak] ? `${String(peak).padStart(2, '0')}:00` : '–'} />
+        </Row>
+      </Card>
+
+      <Card title="That week">
+        <Bars values={week.map((x) => Math.round(x.ms / 60000))} labels={week.map((x) => x.weekday)} goal={st.goalMin} color={c.accent} />
+        <Row style={{ marginTop: 12 }}>
+          <Stat label="Average a day" value={cmp.avgMs ? shortDuration(cmp.avgMs) : '–'} />
+          <Stat label="Heaviest day" value={cmp.worst ? shortDuration(cmp.worst.ms) : '–'} />
+        </Row>
+        {cmp.changePct != null ? <T dim small style={{ marginTop: 10 }}>{`${cmp.changePct > 0 ? 'Up' : 'Down'} ${Math.abs(cmp.changePct)}% compared with the week before.`}</T> : null}
+      </Card>
+
+      <Card title="Most used apps">
+        {apps.length ? apps.map((a) => (
+          <View key={a.pkg} style={{ marginBottom: 12 }}>
+            <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+              <T bold style={{ flex: 1 }}>{a.label}</T>
+              <T dim>{duration(a.ms)}</T>
+            </Row>
+            <Progress value={a.ms} goal={day.screenMs || a.ms} color={c.accent} />
+          </View>
+        )) : <Empty>No app details for this day.</Empty>}
+      </Card>
+
+      {cats.length ? (
+        <Card title="What you used it for">
+          {cats.map((x) => <ListItem key={x.key} icon={x.icon} title={x.label} sub={duration(x.ms)} right={<Pill text={`${Math.round(x.pct * 100)}%`} tone="info" />} />)}
+        </Card>
+      ) : null}
+
+      {limits.length ? (
+        <Card title="App limits">
+          {limits.map((l) => <ListItem key={l.pkg} title={l.label} sub={`${duration(l.ms)} of ${duration(l.limitMin * 60000)}`} right={<Pill text={l.state === 'over' ? 'Over' : l.state === 'near' ? 'Close' : 'OK'} tone={l.state === 'over' ? 'danger' : l.state === 'near' ? 'warn' : 'ok'} />} />)}
+        </Card>
+      ) : null}
+
+      {tips.length ? (
+        <Card title="Ways to cut down">
+          {tips.map((tip) => <ListItem key={tip.id} icon={tip.icon} title={tip.title} sub={`${tip.stat}. ${tip.body}`} />)}
+        </Card>
+      ) : null}
+
+      <Collapse title="More details">
+        <Card title="Hour by hour (minutes)">
+          <Bars values={hours} labels={hours.map((_, h) => (h % 6 === 0 ? String(h) : ''))} height={100} color={c.accent} />
+        </Card>
+        <Card title="Your daily goal">
+          <Choice options={GOAL_CHOICES.map((m) => ({ key: m, label: `${m / 60} h` }))} value={st.goalMin} onChange={(m) => update((d) => ({ ...d, screenTime: { ...withDefaults(d.screenTime), goalMin: m } }))} />
+        </Card>
+        <Note icon="ℹ️">These are the days saved in this app, for example from a backup. This app does not record new days from the phone yet.</Note>
+        <T dim small style={{ textAlign: 'center', marginTop: 8 }}>{`First day saved: ${shortDate(parseKey(keys[0]))} · last: ${shortDate(parseKey(keys[keys.length - 1]))}`}</T>
+      </Collapse>
+    </Screen>
+  );
+}

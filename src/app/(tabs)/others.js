@@ -14,6 +14,7 @@ export default function Others() {
 
       <Grid>
         <Tile icon="🎯" title="Habits" sub="Build good habits, quit bad ones" onPress={go('/habits')} />
+        <Tile icon="📱" title="Screen time" sub="Time on your phone, by day and app" onPress={go('/screen-time')} />
         <Tile icon="🩺" title="Body health" sub="Readings, charts, what is normal" onPress={go('/body')} />
         <Tile icon="🗂️" title="Medical records" sub="Visits, blood tests, doctor summary" onPress={go('/medical')} />
         <Tile icon="👨‍👩‍👧" title="Family and emergency" sub="Everyone in one place, who to call" onPress={go('/people')} />

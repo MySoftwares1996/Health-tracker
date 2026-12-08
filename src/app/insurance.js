@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, Toggle, ListItem, Pill, Empty, Stat, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, Toggle, ListItem, Pill, Empty, Stat, Collapse, useTheme, t } from '../ui/kit';
 import AttachButtons from '../ui/AttachButtons';
 import { openAttachment, deleteAttachment } from '../services/files';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../logic/insuranceCore';
 import { DateField } from '../ui/Pickers';
 import Detail from '../ui/Detail';
+import { PickRow } from '../ui/Rows';
 import { Glyph } from '../ui/icons';
 
 const TONE = { expired: 'danger', soon: 'warn', active: 'ok', unknown: 'textDim' };
@@ -29,43 +30,48 @@ function PolicyEditor({ start, onSave, onCancel, onDelete }) {
   };
   const checks = policyChecks(p);
   return (
-    <Card title={start.insurer || start.name ? 'Edit policy' : 'New policy'}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-        {POLICY_TYPES.map((x) => <Chip key={x.key} label={`${x.icon} ${t(x.label)}`} on={p.type === x.key} onPress={() => set({ type: x.key })} />)}
-      </View>
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Insurer" value={p.insurer} onChangeText={(v) => set({ insurer: v })} /></View>
-        <View style={{ flex: 1 }}><Field label="Plan name" value={p.name} onChangeText={(v) => set({ name: v })} /></View>
-      </Row>
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Policy no." value={p.policyNo} onChangeText={(v) => set({ policyNo: v })} /></View>
-        <View style={{ flex: 1 }}><Field label="Holder" value={p.holder} onChangeText={(v) => set({ holder: v })} /></View>
-      </Row>
-      <Field label="People covered" value={p.insured} onChangeText={(v) => set({ insured: v })} placeholder="e.g. Me, Ravi, Mother" />
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Cover (₹)" value={p.sumInsured} onChangeText={(v) => set({ sumInsured: moneyText(v) })} keyboardType="decimal-pad" /></View>
-        <View style={{ flex: 1 }}><Field label="Amount you pay (₹)" value={p.premium} onChangeText={(v) => set({ premium: moneyText(v) })} keyboardType="decimal-pad" /></View>
-      </Row>
-      <Choice options={FREQUENCIES} value={p.frequency} onChange={(v) => set({ frequency: v })} />
-      <Row>
-        <View style={{ flex: 1 }}><DateField label="Start date" value={p.startDate} onChange={(v) => set({ startDate: v })} /></View>
-        <View style={{ flex: 1 }}><DateField label="End / renewal date" value={p.endDate} onChange={(v) => set({ endDate: v })} /></View>
-      </Row>
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Nominee" value={p.nominee} onChangeText={(v) => set({ nominee: v })} /></View>
-        <View style={{ flex: 1 }}><Field label="TPA" value={p.tpa} onChangeText={(v) => set({ tpa: v })} /></View>
-      </Row>
-      <T small dim>Remind me before it ends</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 6 }}>
-        {REMIND_CHOICES.map((n) => <Chip key={n} label={t(leadWords(n))} on={(p.remindDays || []).includes(n)}
-          onPress={() => set({ remindDays: (p.remindDays || []).includes(n) ? p.remindDays.filter((x) => x !== n) : [...(p.remindDays || []), n] })} />)}
-      </View>
-      <T small dim>Policy papers</T>
-      {(p.attachments || []).map((a, i) => (
-        <Row key={a.uri}><Btn small kind="plain" title={`📄 ${a.name}`} onPress={() => openAttachment(a)} /><Btn small kind="plain" title="✕" onPress={() => set({ attachments: p.attachments.filter((_, j) => j !== i) })} /></Row>
-      ))}
-      <AttachButtons onPicked={(a) => set({ attachments: [...(p.attachments || []), a] })} />
-      <Field label="Notes" value={p.notes} onChangeText={(v) => set({ notes: v })} multiline />
+    <>
+      <Card>
+        <PickRow title="Kind of policy" value={p.type} options={POLICY_TYPES.map((x) => ({ key: x.key, label: t(x.label) }))} onSelect={(v) => set({ type: v })} />
+        <View style={{ height: 12 }} />
+        <Row>
+          <View style={{ flex: 1 }}><Field label="Insurer" value={p.insurer} onChangeText={(v) => set({ insurer: v })} /></View>
+          <View style={{ flex: 1 }}><Field label="Plan name" value={p.name} onChangeText={(v) => set({ name: v })} /></View>
+        </Row>
+        <Row>
+          <View style={{ flex: 1 }}><Field label="Cover (₹)" value={p.sumInsured} onChangeText={(v) => set({ sumInsured: moneyText(v) })} keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label="You pay (₹)" value={p.premium} onChangeText={(v) => set({ premium: moneyText(v) })} keyboardType="decimal-pad" /></View>
+        </Row>
+        <DateField label="Ends / renews on" value={p.endDate} onChange={(v) => set({ endDate: v })} />
+      </Card>
+      <Collapse title="More details">
+        <Card>
+          <Row>
+            <View style={{ flex: 1 }}><Field label="Policy no." value={p.policyNo} onChangeText={(v) => set({ policyNo: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="Holder" value={p.holder} onChangeText={(v) => set({ holder: v })} /></View>
+          </Row>
+          <Field label="People covered" value={p.insured} onChangeText={(v) => set({ insured: v })} placeholder="e.g. Me, Ravi, Mother" />
+          <T small dim style={{ marginBottom: 6 }}>How often you pay</T>
+          <Choice options={FREQUENCIES} value={p.frequency} onChange={(v) => set({ frequency: v })} />
+          <DateField label="Starts on" value={p.startDate} onChange={(v) => set({ startDate: v })} />
+          <Row>
+            <View style={{ flex: 1 }}><Field label="Nominee" value={p.nominee} onChangeText={(v) => set({ nominee: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="TPA" value={p.tpa} onChangeText={(v) => set({ tpa: v })} /></View>
+          </Row>
+          <T small dim>Remind me before it ends</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 6 }}>
+            {REMIND_CHOICES.map((n) => <Chip key={n} label={t(leadWords(n))} on={(p.remindDays || []).includes(n)}
+              onPress={() => set({ remindDays: (p.remindDays || []).includes(n) ? p.remindDays.filter((x) => x !== n) : [...(p.remindDays || []), n] })} />)}
+          </View>
+          <T small dim>Policy papers</T>
+          {(p.attachments || []).map((a, i) => (
+            <Row key={a.uri}><Btn small kind="plain" title={`📄 ${a.name}`} onPress={() => openAttachment(a)} /><Btn small kind="plain" title="✕" onPress={() => set({ attachments: p.attachments.filter((_, j) => j !== i) })} /></Row>
+          ))}
+          <AttachButtons onPicked={(a) => set({ attachments: [...(p.attachments || []), a] })} />
+          <Field label="Notes" value={p.notes} onChangeText={(v) => set({ notes: v })} multiline />
+        </Card>
+      </Collapse>
+      <Card>
       {checks.map((x, i) => <T key={i} small color={x.severity === 'high' ? c.danger : x.severity === 'medium' ? c.warn : c.dim}>{`• ${t(x.text)}`}</T>)}
       {error ? <T color={c.danger}>{error}</T> : null}
       <Row style={{ flexWrap: 'wrap', marginTop: 8 }}>
@@ -74,6 +80,7 @@ function PolicyEditor({ start, onSave, onCancel, onDelete }) {
         {onDelete ? <Btn kind="danger" title="Delete" onPress={onDelete} /> : null}
       </Row>
     </Card>
+    </>
   );
 }
 
@@ -168,7 +175,7 @@ export default function Insurance() {
               </View>
             )) : <T color={c.ok}>No gaps found for what you entered.</T>}
           </Card>
-          <NeedsEditor needs={ins?.needs} onChange={(needs) => setIns((s) => ({ ...(s || {}), needs }))} />
+          <Collapse title="My details (change them to refine this)"><NeedsEditor needs={ins?.needs} onChange={(needs) => setIns((s) => ({ ...(s || {}), needs }))} /></Collapse>
           <T dim small style={{ textAlign: 'center' }}>A guide from common rules of thumb, not financial advice.</T>
         </>
       )}

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Field, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Field, ListItem, Pill, Empty, Collapse, useTheme, t } from '../ui/kit';
 import Detail from '../ui/Detail';
+import { PickRow } from '../ui/Rows';
 import { Glyph } from '../ui/icons';
 import AttachButtons from '../ui/AttachButtons';
 import { openAttachment, deleteAttachment } from '../services/files';
@@ -22,33 +23,37 @@ function Editor({ start, onSave, onCancel, onDelete }) {
   const save = () => { const r = makeDocument(d); if (r.error) setError(t(r.error)); else onSave(r.doc); };
   const suggested = d.issuedOn ? suggestExpiry(d.type, d.issuedOn) : null;
   return (
-    <Card title={start.id ? 'Edit document' : 'New document'}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-        {TYPES.map((x) => <Chip key={x.key} label={`${x.icon} ${t(x.key)}`} on={d.type === x.key} onPress={() => set({ type: x.key })} />)}
-      </View>
-      <Field label="Name" value={d.title} onChangeText={(v) => set({ title: v })} placeholder={d.type} />
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Number" value={d.number} onChangeText={(v) => set({ number: v })} /></View>
-        <View style={{ flex: 1 }}><Field label="Holder" value={d.holder} onChangeText={(v) => set({ holder: v })} placeholder="Me" /></View>
-      </Row>
-      <Row>
-        <View style={{ flex: 1 }}><DateField label="Issued on" value={d.issuedOn} onChange={(v) => set({ issuedOn: v })} /></View>
-        <View style={{ flex: 1 }}><DateField label="Expires on" value={d.expiresOn || ''} onChange={(v) => set({ expiresOn: v })} placeholder={typeOf(d.type).years ? 'Choose a date' : 'Does not expire'} /></View>
-      </Row>
-      {suggested && !d.expiresOn ? <Btn small kind="plain" title={`${t('Usual expiry')}: ${fmtDay(suggested)}`} onPress={() => set({ expiresOn: suggested })} style={{ alignSelf: 'flex-start', marginBottom: 8 }} /> : null}
-      <T small dim>Remind me before it expires</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 6 }}>
-        {REMIND_CHOICES.map((n) => <Chip key={n} label={`${n} ${t(n === 1 ? 'day' : 'days')}`} on={(d.remindDays || []).includes(n)}
-          onPress={() => set({ remindDays: (d.remindDays || []).includes(n) ? d.remindDays.filter((x) => x !== n) : [...(d.remindDays || []), n] })} />)}
-      </View>
-      <T small dim>Scan</T>
-      {d.scan?.uri ? (
-        <Row style={{ marginVertical: 6 }}>
-          <Btn small kind="plain" title={`📄 ${d.scan.name}`} onPress={() => openAttachment(d.scan)} />
-          <Btn small kind="plain" title="✕" onPress={() => set({ scan: null })} />
-        </Row>
-      ) : <AttachButtons onPicked={(scan) => set({ scan })} />}
-      <Field label="Note" value={d.note} onChangeText={(v) => set({ note: v })} />
+    <>
+      <Card>
+        <PickRow title="Kind of paper" value={d.type} options={TYPES.map((x) => ({ key: x.key, label: `${t(x.key)}` }))} onSelect={(v) => set({ type: v })} />
+        <View style={{ height: 12 }} />
+        <Field label="Name" value={d.title} onChangeText={(v) => set({ title: v })} placeholder={d.type} />
+        <DateField label="Expires on" value={d.expiresOn || ''} onChange={(v) => set({ expiresOn: v })} placeholder={typeOf(d.type).years ? 'Choose a date' : 'Does not expire'} />
+        {suggested && !d.expiresOn ? <Btn small kind="plain" title={`${t('Usual expiry')}: ${fmtDay(suggested)}`} onPress={() => set({ expiresOn: suggested })} style={{ alignSelf: 'flex-start' }} /> : null}
+      </Card>
+      <Collapse title="More details">
+        <Card>
+          <Row>
+            <View style={{ flex: 1 }}><Field label="Number" value={d.number} onChangeText={(v) => set({ number: v })} /></View>
+            <View style={{ flex: 1 }}><Field label="Holder" value={d.holder} onChangeText={(v) => set({ holder: v })} placeholder="Me" /></View>
+          </Row>
+          <DateField label="Issued on" value={d.issuedOn} onChange={(v) => set({ issuedOn: v })} />
+          <T small dim>Remind me before it expires</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 6 }}>
+            {REMIND_CHOICES.map((n) => <Chip key={n} label={`${n} ${t(n === 1 ? 'day' : 'days')}`} on={(d.remindDays || []).includes(n)}
+              onPress={() => set({ remindDays: (d.remindDays || []).includes(n) ? d.remindDays.filter((x) => x !== n) : [...(d.remindDays || []), n] })} />)}
+          </View>
+          <T small dim>Scan</T>
+          {d.scan?.uri ? (
+            <Row style={{ marginVertical: 6 }}>
+              <Btn small kind="plain" title={`📄 ${d.scan.name}`} onPress={() => openAttachment(d.scan)} />
+              <Btn small kind="plain" title="✕" onPress={() => set({ scan: null })} />
+            </Row>
+          ) : <AttachButtons onPicked={(scan) => set({ scan })} />}
+          <Field label="Note" value={d.note} onChangeText={(v) => set({ note: v })} />
+        </Card>
+      </Collapse>
+      <Card>
       {error ? <T color={c.danger}>{error}</T> : null}
       <Row style={{ flexWrap: 'wrap' }}>
         <Btn title="Save" onPress={save} />
@@ -56,6 +61,7 @@ function Editor({ start, onSave, onCancel, onDelete }) {
         {start.id ? <Btn kind="danger" title="Delete" onPress={onDelete} /> : null}
       </Row>
     </Card>
+    </>
   );
 }
 

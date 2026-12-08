@@ -94,3 +94,9 @@ Icons are one vector set (Ionicons) with a colour each: any emoji the logic or t
 (`src/ui/icons.js`). Movement uses the built-in `Animated` API (`src/ui/kit.js`): rings and bars fill, numbers count up,
 cards slide in, buttons answer touch, the logo beats, a green dot pulses while steps are counted, and "+250 ml" floats up
 when you drink.
+
+## Screen time
+
+`modules/screen-usage` (Kotlin, autolinked) reads Android's usage statistics: time per app, unlocks, pickups, hours.
+The person switches on *Usage access* for the app once (the screen has a button); `src/services/screenUsage.js` then keeps
+`db.screenTime` up to date. Needs a new APK (permissions `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`).

@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
 import { syncPlaces } from '../services/places';
+import ScreenUsageSync from '../services/screenUsage';
 import Welcome from '../ui/Welcome';
 import { useTheme, t } from '../ui/kit';
 
@@ -58,6 +59,7 @@ function Root() {
   return (
     <StepsProvider>
       <Reminders />
+      <ScreenUsageSync />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="screen-time" options={{ title: t('Screen time') }} />

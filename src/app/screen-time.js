@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { View, Pressable } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, View, Pressable } from 'react-native';
 import { useStore } from '../state/store';
-import { Screen, Card, T, Row, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../ui/kit';
 import { Glyph } from '../ui/icons';
+import { usageSupported, hasUsageAccess, openUsageSettings, syncScreenTime } from '../services/screenUsage';
 import { shortDate, dateYear } from '../logic/dateText';
 import {
   GOAL_CHOICES, withDefaults, series, weekCompare, byCategory, limitRows, goalStatus, duration, shortDuration, suggestions, parseKey, dayKeyOf,
@@ -15,11 +16,29 @@ export default function ScreenTime() {
   const st = withDefaults(db.screenTime);
   const keys = Object.keys(st.days).sort();
   const [pick, setPick] = useState(null);
+  const [access, setAccess] = useState(() => hasUsageAccess());
+  // Coming back from the phone's settings: check again and read the days at once.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      const ok = hasUsageAccess();
+      setAccess(ok);
+      if (ok) syncScreenTime(() => db, update).catch(() => {});
+    });
+    return () => sub.remove();
+  }, [db, update]);
+  const allow = usageSupported() && !access ? (
+    <Card title="Let this app see your phone use">
+      <T dim style={{ marginBottom: 12 }}>Android keeps how long each app was used. Turn on Usage access for Health Tracker and your days will fill in here by themselves. Nothing leaves your phone.</T>
+      <Btn title="Turn on usage access" onPress={openUsageSettings} />
+    </Card>
+  ) : null;
 
   if (!keys.length) {
     return (
       <Screen edges={[]}>
-        <Card><Empty>No screen time saved yet. Import a backup in Settings → Backup to see your days here.</Empty></Card>
+        {allow}
+        <Card><Empty>No screen time saved yet. {usageSupported() ? 'Turn on usage access above and it will fill in.' : 'Import a backup in Settings → Backup to see your days here.'}</Empty></Card>
       </Screen>
     );
   }
@@ -43,6 +62,7 @@ export default function ScreenTime() {
 
   return (
     <Screen edges={[]}>
+      {allow}
       <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
         <Pressable accessibilityLabel="Earlier day" disabled={idx === 0} onPress={() => step(-1)} hitSlop={10} style={{ padding: 10, opacity: idx === 0 ? 0.3 : 1 }}><Glyph name="chevron-back" size={26} color={c.accent} /></Pressable>
         <View style={{ alignItems: 'center' }}>
@@ -112,7 +132,7 @@ export default function ScreenTime() {
         <Card title="Your daily goal">
           <Choice options={GOAL_CHOICES.map((m) => ({ key: m, label: `${m / 60} h` }))} value={st.goalMin} onChange={(m) => update((d) => ({ ...d, screenTime: { ...withDefaults(d.screenTime), goalMin: m } }))} />
         </Card>
-        <Note icon="ℹ️">These are the days saved in this app, for example from a backup. This app does not record new days from the phone yet.</Note>
+        <Note icon="ℹ️">On Android the app reads your phone use each time you open it, and the last 7 days are filled in at once. Days from a backup are kept too.</Note>
         <T dim small style={{ textAlign: 'center', marginTop: 8 }}>{`First day saved: ${shortDate(parseKey(keys[0]))} · last: ${shortDate(parseKey(keys[keys.length - 1]))}`}</T>
       </Collapse>
     </Screen>

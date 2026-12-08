@@ -3,7 +3,7 @@
     "name": "Health Tracker",
     "slug": "health-tracker",
     "scheme": "healthtracker",
-    "version": "1.2.7",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -107,7 +107,7 @@
       }
     },
     "owner": "mysoftwares1996s-team",
-    "runtimeVersion": "1.2.0",
+    "runtimeVersion": "1.3.0",
     "updates": {
       "url": "https://u.expo.dev/02f03da7-4a6a-4be1-8f38-f404d7ebc79f"
     }

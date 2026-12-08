@@ -1,7 +1,7 @@
 name: Publish app update
 
 # Sends a new version of the app's screens and logic to installed apps, without a new APK.
-# Only works for APKs built after expo-updates was added, and with the same app version.
+# Version goes 1.0.1, 1.0.2 ... (patch +1). Reaches every APK of the same 1.N line (same runtime version).
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,9 @@ on:
         description: Channel (the APK from the Build Android APK workflow listens on preview)
         required: true
         default: preview
+
+permissions:
+  contents: write
 
 jobs:
   update:
@@ -29,6 +32,15 @@ jobs:
         run: |
           npx expo lint
           npm test
+      - name: Next update version (1.0.1, 1.0.2, ...)
+        run: |
+          node scripts/bump-version.js ota
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add version.json app.json src/version.js
+          git commit -m "Update $(node scripts/bump-version.js show)" || true
+          git push || echo "Could not push the version bump; the update still uses it."
+
       - name: Publish the update
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -36,4 +48,4 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then echo "Add an EXPO_TOKEN repository secret first."; exit 1; fi
-          npx eas-cli@latest update --channel "$CHANNEL" --message "$MESSAGE" --environment "$CHANNEL" --non-interactive
+          npx eas-cli@latest update --channel "$CHANNEL" --message "v$(node scripts/bump-version.js show): $MESSAGE" --environment "$CHANNEL" --non-interactive

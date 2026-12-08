@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
-import Constants from 'expo-constants';
+import { APP_VERSION } from '../version';
 import { useStore } from '../state/store';
 import Logo from '../ui/Logo';
 import UpdatesCard from '../ui/UpdatesCard';
@@ -16,7 +16,7 @@ export default function Settings() {
           <Logo size={64} />
           <View>
             <T bold style={{ fontSize: 20 }}>Health Tracker</T>
-            <T dim small>{`${t('Version')} ${Constants.expoConfig?.version || ''}`}</T>
+            <T dim small>{`${t('Version')} ${APP_VERSION}`}</T>
           </View>
         </Row>
       </Card>

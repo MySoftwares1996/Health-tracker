@@ -41,8 +41,11 @@ development build. At most one warning per place every 30 minutes.
 
 **App updates** (`expo-updates`, EAS Update): the installed app checks for a new version each time it opens and
 applies it on the next start; Settings → App updates checks by hand. Publish one with the *Publish app update* GitHub
-workflow (or `npx eas-cli update --channel preview --message "..."`). An update reaches APKs with the same app `version`
-(runtime policy `appVersion`) and channel; changing native code, permissions or `version` needs a new APK.
+workflow (or `npx eas-cli update --channel preview --message "..."`). An update reaches APKs of the same
+runtime version (`1.N.0`) and channel; changing native code or permissions needs a new APK.
+
+**Versions** (`version.json`, bumped by `scripts/bump-version.js`): a new APK goes 1.1.0, 1.2.0, 1.3.0 …; an OTA update goes
+1.0.1, 1.0.2, 1.0.3 … and the next APK resets the last number to 0. Settings shows the version you are really running.
 Builds use the `preview`, `production` and `development` channels.
 
 **Data** stays on the phone in AsyncStorage, saved with the bundle's own split-key layout (`storeCore`).

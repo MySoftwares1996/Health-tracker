@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useStore } from '../state/store';
+import Detail from '../ui/Detail';
+import { Glyph } from '../ui/icons';
 import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Pill, Empty, useTheme, toneColor, t } from '../ui/kit';
 import {
   ME, MEASURES, GROUPS, LEVELS, measureOf, peopleOf, contextOf, readValues, formatReading, addReading, removeReading, savePerson, removePerson,
@@ -96,26 +98,11 @@ export default function Measures() {
           const r = latest[x.key];
           const res = assessReading(r, person, h);
           const ch = changeFromPrevious(h, person.id, x.key);
-          const expanded = open === x.key;
           return (
             <View key={x.key}>
-              <ListItem icon={x.icon} title={t(x.label)} onPress={() => setOpen(expanded ? null : x.key)}
+              <ListItem icon={x.icon} title={t(x.label)} onPress={() => setOpen(x.key)}
                 sub={`${formatReading(x.key, r.v)} · ${shortDate(r.at)}${ch ? ` · ${t(ch.text)}` : ''}${isStale(r) ? ` · ${t('a week old')}` : ''}`}
-                right={<Pill text={res.label} tone={res.tone} />} />
-              {expanded ? (
-                <View style={{ paddingLeft: 32, paddingBottom: 8 }}>
-                  {res.detail ? <T small dim>{res.detail}</T> : null}
-                  <T small bold style={{ marginTop: 6 }}>Healthy ranges</T>
-                  {rangeLines(x.key, ctx).map((l, i) => <T key={i} small color={toneColor(c, LEVELS[l.level]?.tone)}>{`${t(l.label)}: ${l.text}`}</T>)}
-                  <T small bold style={{ marginTop: 6 }}>History</T>
-                  {readingsOf(h, person.id, x.key).slice(0, 10).map((rr) => (
-                    <Row key={rr.id} style={{ justifyContent: 'space-between' }}>
-                      <T small>{`${shortDate(rr.at)} · ${formatReading(x.key, rr.v)}${rr.note ? ` · ${rr.note}` : ''}`}</T>
-                      <Btn small kind="plain" title="✕" onPress={() => setH((hh) => removeReading(hh, rr.id))} />
-                    </Row>
-                  ))}
-                </View>
-              ) : null}
+                right={<Row gap={6}><Pill text={res.label} tone={res.tone} /><Glyph name="chevron-forward" size={16} color={c.dim} /></Row>} />
             </View>
           );
         }) : <Empty>No readings yet.</Empty>}
@@ -127,6 +114,32 @@ export default function Measures() {
           { text: t('Remove'), style: 'destructive', onPress: () => { setH((x) => removePerson(x, person.id)); setPersonId(ME); } },
         ])} />
       ) : null}
+      <Detail open={!!open} title={t(MEASURES.find((x) => x.key === open)?.label || '')} onClose={() => setOpen(null)}>
+        {open && latest[open] ? (() => {
+          const r = latest[open];
+          const res = assessReading(r, person, h);
+          const ch = changeFromPrevious(h, person.id, open);
+          return (
+            <>
+              <Card>
+                <Row style={{ marginBottom: 10 }}><Pill text={res.label} tone={res.tone} /></Row>
+                <T bold style={{ fontSize: 34 }}>{formatReading(open, r.v)}</T>
+                <T dim>{`${shortDate(r.at)}${ch ? ` · ${t(ch.text)}` : ''}${isStale(r) ? ` · ${t('a week old')}` : ''}`}</T>
+                {res.detail ? <T style={{ marginTop: 10 }}>{res.detail}</T> : null}
+              </Card>
+              <Card title="Healthy ranges">
+                {rangeLines(open, ctx).map((l, i) => <T key={i} color={toneColor(c, LEVELS[l.level]?.tone)} style={{ marginBottom: 4 }}>{`${t(l.label)}: ${l.text}`}</T>)}
+              </Card>
+              <Card title="History">
+                {readingsOf(h, person.id, open).slice(0, 20).map((rr) => (
+                  <ListItem key={rr.id} title={formatReading(open, rr.v)} sub={`${shortDate(rr.at)}${rr.note ? ` · ${rr.note}` : ''}`}
+                    right={<Btn small kind="plain" title="Remove" onPress={() => setH((hh) => removeReading(hh, rr.id))} />} />
+                ))}
+              </Card>
+            </>
+          );
+        })() : null}
+      </Detail>
     </Screen>
   );
 }

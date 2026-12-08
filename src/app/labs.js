@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useStore } from '../state/store';
+import Detail from '../ui/Detail';
+import { Glyph } from '../ui/icons';
 import { Screen, Card, T, Row, Btn, Chip, Field, ListItem, Pill, Empty, useTheme, toneColor, t } from '../ui/kit';
 import { ME, peopleOf, withDefaults, measureOf } from '../logic/healthMeasures';
 import { toReport, readingsFromReport, compareReports, overallVerdict, simpleGroups, labLevel, levelWord } from '../logic/labReports';
@@ -113,31 +115,40 @@ export default function Labs() {
         </Card>
       ) : null}
 
-      <Card title="Reports" right={reports.length > 2 ? <T small dim>{pair ? t('Tap another to compare') : t('Tap two to compare')}</T> : null}>
+      <Card title="Reports" right={reports.length > 2 ? <T small dim>{pair ? t('Pick another to compare') : t('Pick two to compare')}</T> : null}>
         {reports.length ? reports.map((r) => {
           const out = r.tests.filter((x) => ['low', 'high'].includes(labLevel(x))).length;
           const chosen = pair ? pair.includes(r.id) : r.id === nowId || r.id === prevId;
           return (
             <View key={r.id}>
               <ListItem icon={chosen && reports.length > 1 ? '🔵' : '🧪'} title={`${r.lab || t('Blood test')} · ${shortDate(r.date)}`} sub={`${r.tests.length} ${t('tests')}${out ? ` · ${out} ${t('outside the range')}` : ''}`}
-                onPress={() => (reports.length > 2 ? pick(r.id) : setOpen(open === r.id ? null : r.id))}
-                right={<Btn small kind="plain" title={open === r.id ? '▲' : '▼'} onPress={() => setOpen(open === r.id ? null : r.id)} />} />
-              {open === r.id ? (
-                <View style={{ paddingLeft: 32, paddingBottom: 8 }}>
-                  {r.tests.map((x, i) => (
-                    <Row key={i} style={{ justifyContent: 'space-between', marginBottom: 3 }}>
-                      <T small style={{ flex: 1 }}>{`${x.name}: ${x.value} ${x.unit}${x.refLow != null || x.refHigh != null ? ` (${x.refLow ?? ''}–${x.refHigh ?? ''})` : ''}`}</T>
-                      <Pill text={levelWord(labLevel(x))} tone={LEVEL_TONE[labLevel(x)]} />
-                    </Row>
-                  ))}
-                  <Btn small kind="danger" title="Delete report" onPress={() => remove(r)} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
-                </View>
-              ) : null}
+                onPress={() => setOpen(r.id)}
+                right={reports.length > 2 ? <Btn small kind={chosen ? 'primary' : 'plain'} title="Compare" onPress={() => pick(r.id)} /> : <Glyph name="chevron-forward" size={16} color={c.dim} />} />
             </View>
           );
         }) : <Empty>Add two reports to see what changed between them.</Empty>}
       </Card>
       <T dim small style={{ textAlign: 'center' }}>Common tests also appear in Body readings. A guide, not a diagnosis.</T>
+      <Detail open={!!open} title="Blood test" onClose={() => setOpen(null)}>
+        {open && reports.find((r) => r.id === open) ? (() => {
+          const r = reports.find((x) => x.id === open);
+          return (
+            <>
+              <Card>
+                <T bold style={{ fontSize: 24 }}>{r.lab || t('Blood test')}</T>
+                <T dim>{`${shortDate(r.date)} · ${r.tests.length} ${t('tests')}`}</T>
+              </Card>
+              <Card title="Results">
+                {r.tests.map((x, i) => (
+                  <ListItem key={i} title={x.name} sub={`${x.value} ${x.unit}${x.refLow != null || x.refHigh != null ? ` · range ${x.refLow ?? ''}–${x.refHigh ?? ''}` : ''}`}
+                    right={<Pill text={levelWord(labLevel(x))} tone={LEVEL_TONE[labLevel(x)]} />} />
+                ))}
+              </Card>
+              <Btn kind="danger" title="Delete report" onPress={() => remove(r)} />
+            </>
+          );
+        })() : null}
+      </Detail>
     </Screen>
   );
 }

@@ -1,16 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Share, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSection } from '../../state/store';
-import { Screen, Title, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, t } from '../../ui/kit';
+import { useSection } from '../state/store';
+import Detail from '../ui/Detail';
+import { Glyph } from '../ui/icons';
+import { Screen, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, t } from '../ui/kit';
 import {
   todayStatus, markDose, dayKey, byPerson, adherence, missedCount, daysLeft, lowStock, runsOutText, setActive, refillStock,
   suggestedRefill, timeWords, foodHint, medicineListText,
-} from '../../logic/medicineCore';
+} from '../logic/medicineCore';
 
 export default function Medicines() {
   const [meds, setMeds] = useSection('medicines');
   const now = new Date();
+  const [view, setView] = useState(null);
   const day = dayKey(now);
   const status = todayStatus(meds, day, now);
   const low = lowStock(meds, day);
@@ -26,8 +29,8 @@ export default function Medicines() {
   };
 
   return (
-    <Screen>
-      <Title sub={status.total ? `${status.taken} ${t('taken')} · ${status.pending} ${t('still to take')}${status.missed ? ` · ${status.missed} ${t('missed')}` : ''}` : 'Add your medicines and the app will remind you.'}>Medicines</Title>
+    <Screen edges={[]}>
+      <T dim style={{ marginBottom: 12 }}>{status.total ? `${status.taken} ${t('taken')} · ${status.pending} ${t('still to take')}${status.missed ? ` · ${status.missed} ${t('missed')}` : ''}` : 'Add your medicines and the app will remind you.'}</T>
 
       <Btn title="Add a medicine" icon="+" onPress={() => router.push('/medicine-edit')} style={{ marginBottom: 16 }} />
 
@@ -70,9 +73,9 @@ export default function Medicines() {
               const left = daysLeft(m);
               return (
                 <View key={m.id} style={{ opacity: m.active === false ? 0.55 : 1 }}>
-                  <ListItem title={`${m.name}${m.dose ? ` · ${m.dose}` : ''}`} onPress={() => router.push({ pathname: '/medicine-edit', params: { id: m.id } })}
+                  <ListItem title={`${m.name}${m.dose ? ` · ${m.dose}` : ''}`} onPress={() => setView(m.id)}
                     sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${m.endDate}` : ''].filter(Boolean).join(' · ')}
-                    right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <T dim style={{ fontSize: 22 }}>›</T>} />
+                    right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <Glyph name="chevron-forward" size={18} color="#8E8E93" />} />
                   <Toggle label="Taking it now" value={m.active !== false} onValueChange={(on) => setMeds((s) => ({ ...s, items: s.items.map((x) => (x.id === m.id ? setActive(x, on) : x)) }))} />
                 </View>
               );
@@ -87,6 +90,24 @@ export default function Medicines() {
           <T dim small style={{ marginTop: 12 }}>You get a reminder at each dose time, and one more 30 minutes later if you have not marked it.</T>
         </Collapse>
       ) : null}
+      <Detail open={!!view} title="Medicine" onClose={() => setView(null)}>
+        {view && meds.items.find((x) => x.id === view) ? (() => {
+          const m = meds.items.find((x) => x.id === view);
+          const pct = adherence(meds, m.id, 7, now);
+          const left = daysLeft(m);
+          const rows = [['Dose', m.dose], ['Times', m.times.map(timeWords).join(', ')], ['With food', foodHint(m.food)], ['For', m.person], ['Stock', m.stock != null ? `${m.stock} left${left != null ? ` (about ${left} days)` : ''}` : ''], ['Started', m.startDate], ['Until', m.endDate], ['Note', m.note]].filter(([, v]) => v);
+          return (
+            <>
+              <Card>
+                <Row style={{ marginBottom: 10 }}>{pct != null ? <Pill text={`${pct}% taken this week`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <Pill text="New" tone="info" />}{m.active === false ? <Pill text="Paused" tone="warn" /> : null}</Row>
+                <T bold style={{ fontSize: 24, marginBottom: 14 }}>{m.name}</T>
+                {rows.map(([k, v]) => <View key={k} style={{ marginBottom: 14 }}><T small dim>{k}</T><T bold style={{ fontSize: 18 }}>{v}</T></View>)}
+              </Card>
+              <Btn title="Edit" icon="✏️" onPress={() => { setView(null); router.push({ pathname: '/medicine-edit', params: { id: m.id } }); }} />
+            </>
+          );
+        })() : null}
+      </Detail>
     </Screen>
   );
 }

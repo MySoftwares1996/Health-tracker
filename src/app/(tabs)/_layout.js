@@ -22,7 +22,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />
       <Tabs.Screen name="water" options={{ title: 'Water', tabBarIcon: icon('water') }} />
       <Tabs.Screen name="screen-time" options={{ title: 'Screen', tabBarIcon: icon('phone-portrait') }} />
-      <Tabs.Screen name="medicines" options={{ href: null }} />
       <Tabs.Screen name="others" options={{ title: 'Others', tabBarIcon: icon('grid') }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings') }} />
     </Tabs>

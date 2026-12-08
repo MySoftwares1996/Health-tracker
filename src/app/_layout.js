@@ -11,7 +11,7 @@ import { syncPlaces } from '../services/places';
 import Welcome from '../ui/Welcome';
 import { useTheme, t } from '../ui/kit';
 
-const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/documents', policy: '/insurance', habit: '/habits' };
+const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/papers', policy: '/papers', habit: '/habits' };
 
 /** Keeps the booked notifications in step with the data, and carries out a notification's buttons. */
 function Reminders() {
@@ -60,6 +60,10 @@ function Root() {
       <Reminders />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="body" options={{ title: t('Body health') }} />
+        <Stack.Screen name="medical" options={{ title: t('Medical records') }} />
+        <Stack.Screen name="people" options={{ title: t('Family and emergency') }} />
+        <Stack.Screen name="papers" options={{ title: t('Papers and insurance') }} />
         <Stack.Screen name="measures" options={{ title: t('Body readings') }} />
         <Stack.Screen name="habits" options={{ title: t('Habits') }} />
         <Stack.Screen name="dashboard" options={{ title: t('Health charts') }} />

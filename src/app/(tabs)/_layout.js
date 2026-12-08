@@ -22,7 +22,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />
       <Tabs.Screen name="water" options={{ title: 'Water', tabBarIcon: icon('water') }} />
       <Tabs.Screen name="medicines" options={{ title: 'Medicine', tabBarIcon: icon('medical') }} />
-      <Tabs.Screen name="menu" options={{ title: 'Others', tabBarIcon: icon('grid') }} />
+      <Tabs.Screen name="others" options={{ title: 'Others', tabBarIcon: icon('grid') }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings') }} />
     </Tabs>
   );

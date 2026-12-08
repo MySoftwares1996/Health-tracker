@@ -7,7 +7,7 @@ import { trf } from '../logic/i18n';
 import { familyPeople, personView, countsLine, initialsOf, healthPackSpec, UPCOMING_DAYS } from '../logic/familyCore';
 import { shareSpec } from '../services/pdf';
 
-const ROUTE = { Medicines: '/medicines', HealthRecords: '/records', Documents: '/documents', Insurance: '/insurance' };
+const ROUTE = { Medicines: '/medicines', HealthRecords: '/medical', Documents: '/papers', Insurance: '/papers' };
 
 function Avatar({ name, color }) {
   return (
@@ -22,7 +22,7 @@ function Section({ title, rows, tone }) {
   return (
     <Card title={`${t(title)} (${rows.length})`}>
       {rows.map((r) => (
-        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/menu')}
+        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/others')}
           right={tone(r) ? <Pill text={tone(r).text} tone={tone(r).tone} /> : null} />
       ))}
     </Card>

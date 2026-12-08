@@ -61,9 +61,9 @@ export default function Home() {
 
   const attention = [];
   low.forEach((m) => attention.push({ key: `low${m.id}`, icon: '💊', title: `${m.name} ${t('is running low')}`, sub: `${m.stock} ${t('left')}${daysLeft(m) != null ? ` · ${daysLeft(m)} ${t('days')}` : ''}`, to: '/medicines' }));
-  if (flags) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} body readings to look at', { n: flags }), sub: t('Tap to see them'), to: '/measures' });
-  if (docs.expired || docs.soon) attention.push({ key: 'docs', icon: '🪪', title: docs.expired ? tf('{n} papers have expired', { n: docs.expired }) : tf('{n} papers expire soon', { n: docs.soon }), sub: t('Tap to renew'), to: '/documents' });
-  if (policy && /^(Ends|Expired)/.test(renewalWords(policy))) attention.push({ key: 'policy', icon: '🛡️', title: `${[policy.insurer, policy.name].filter(Boolean).join(' ')}`, sub: t(renewalWords(policy)), to: '/insurance' });
+  if (flags) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} body readings to look at', { n: flags }), sub: t('Tap to see them'), to: '/body' });
+  if (docs.expired || docs.soon) attention.push({ key: 'docs', icon: '🪪', title: docs.expired ? tf('{n} papers have expired', { n: docs.expired }) : tf('{n} papers expire soon', { n: docs.soon }), sub: t('Tap to renew'), to: '/papers' });
+  if (policy && /^(Ends|Expired)/.test(renewalWords(policy))) attention.push({ key: 'policy', icon: '🛡️', title: `${[policy.insurer, policy.name].filter(Boolean).join(' ')}`, sub: t(renewalWords(policy)), to: '/papers' });
 
   return (
     <Screen>

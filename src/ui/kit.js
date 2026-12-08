@@ -111,8 +111,13 @@ export function FloatUp({ tick, text, color }) {
   );
 }
 
+/** Set by a Hub: the screens inside it share one page, so they skip their own scroll area and big title. */
+export const NestedContext = React.createContext(false);
+
 export function Screen({ children, scroll = true, edges = ['top'] }) {
   const c = useTheme();
+  const nested = React.useContext(NestedContext);
+  if (nested) return <View>{children}</View>;
   const body = scroll
     ? <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     : <View style={[s.screen, { flex: 1 }]}>{children}</View>;
@@ -121,6 +126,8 @@ export function Screen({ children, scroll = true, edges = ['top'] }) {
 
 export function Title({ children, sub, right }) {
   const c = useTheme();
+  const nested = React.useContext(NestedContext);
+  if (nested) return sub || right ? <View style={{ marginBottom: 10 }}>{sub ? <Text style={{ color: c.dim, fontSize: 16, lineHeight: 22 }}>{rich(t(sub), 18)}</Text> : null}{right}</View> : null;
   return (
     <View style={{ marginBottom: 14, marginTop: 6 }}>
       <Text accessibilityRole="header" style={[s.title, { color: c.text }]}>{rich(t(children), 30)}</Text>

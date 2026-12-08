@@ -35,7 +35,6 @@ export default function Settings() {
           </View>
         </Row>
         <ListItem icon="👤" title="About me" sub="Age, height, weight, goals" onPress={() => router.push('/profile')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
-        <ListItem icon="🆘" title="Emergency info" sub="Blood group, allergies, who to call" onPress={() => router.push('/emergency')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
       </Card>
 
       <Card title="Steps">
@@ -81,7 +80,6 @@ export default function Settings() {
 
       <Card title="Reminders">
         <ListItem icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
-        <ListItem icon="🎯" title="Habit places" sub="Alerts when you arrive somewhere" onPress={() => router.push('/habits')} right={<T dim style={{ fontSize: 22 }}>›</T>} />
       </Card>
 
       <UpdatesCard />

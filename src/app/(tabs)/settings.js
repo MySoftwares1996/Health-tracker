@@ -7,8 +7,12 @@ import Logo from '../../ui/Logo';
 import UpdateRow from '../../ui/UpdatesCard';
 import BackupRows from '../../ui/BackupCard';
 import { Group, SettingRow, SwitchRow, PickRow } from '../../ui/Rows';
-import { Screen, Title, fmtNum, useTheme, t } from '../../ui/kit';
-import { withDefaults, setGoal, GLASSES, INTERVALS } from '../../logic/water';
+import Detail from '../../ui/Detail';
+import { TimeField } from '../../ui/Pickers';
+import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/kit';
+import { withDefaults, setGoal, GLASSES, INTERVALS, remindDaysOf, toggleRemindDay, ALL_DAYS } from '../../logic/water';
+import { withQuiet, toolQuietOf } from '../../logic/toolQuietCore';
+import { weekdayShort } from '../../logic/dateText';
 import { recommendGoals } from '../../logic/dailyGoals';
 
 const STEP_GOALS = [4000, 5000, 6000, 8000, 10000, 12000, 15000];
@@ -21,6 +25,7 @@ export default function Settings() {
   const c = useTheme();
   const [water, setWater] = useSection('water');
   const [note, setNote] = useState('');
+  const [hours, setHours] = useState(false);
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
   const w = withDefaults(water);
@@ -63,8 +68,35 @@ export default function Settings() {
       <Group title="Reminders">
         <SwitchRow icon="🔔" title="Remind me to drink" value={w.remind.enabled} onChange={(v) => remind({ enabled: v })} />
         {w.remind.enabled ? <PickRow icon="⏰" title="How often" value={w.remind.everyMin} display={every(w.remind.everyMin)} options={INTERVALS.map((m) => ({ key: m, label: every(m) }))} onSelect={(m) => remind({ everyMin: m })} /> : null}
+        {w.remind.enabled ? <SettingRow icon="🕗" title="Reminder hours and days" sub="When drink reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
         <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
       </Group>
+
+      <Detail open={hours} title="Reminder hours and days" onClose={() => setHours(false)}>
+        {(() => {
+          const q = toolQuietOf(w.quiet);
+          return (
+            <>
+              <Card>
+                <Row>
+                  <View style={{ flex: 1 }}><TimeField label="From" value={w.remind.from} onChange={(v) => remind({ from: v })} /></View>
+                  <View style={{ flex: 1 }}><TimeField label="Until" value={w.remind.to} onChange={(v) => remind({ to: v })} /></View>
+                </Row>
+                <Text style={{ color: c.text, fontWeight: '600', fontSize: 15, marginBottom: 8 }}>On which days?</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {ALL_DAYS.map((d) => <Chip key={d} label={weekdayShort(d)} on={remindDaysOf(w).includes(d)} onPress={() => setWater((x) => toggleRemindDay(x, d))} />)}
+                </View>
+              </Card>
+              <Group>
+                <SwitchRow title="Stop once I reach my goal" value={w.remind.stopAtGoal} onChange={(v) => remind({ stopAtGoal: v })} />
+                <SwitchRow title="Quiet time" sub={q.enabled ? `${q.from} – ${q.to}` : 'No reminders late at night'} value={q.enabled} onChange={(v) => setWater((x) => ({ ...withDefaults(x), quiet: withQuiet(x?.quiet, { enabled: v }) }))} />
+                {q.enabled ? <PickRow title="Quiet from" value={q.from} options={['20:00', '21:00', '22:00', '23:00'].map((x) => ({ key: x, label: x }))} onSelect={(v) => setWater((x) => ({ ...withDefaults(x), quiet: withQuiet(x?.quiet, { from: v }) }))} /> : null}
+                {q.enabled ? <PickRow title="Quiet until" value={q.to} options={['05:00', '06:00', '07:00', '08:00'].map((x) => ({ key: x, label: x }))} onSelect={(v) => setWater((x) => ({ ...withDefaults(x), quiet: withQuiet(x?.quiet, { to: v }) }))} /> : null}
+              </Group>
+            </>
+          );
+        })()}
+      </Detail>
 
       <Group title="Your data" footer={note || 'Everything you enter stays on this phone.'}>
         <BackupRows onMessage={setNote} />

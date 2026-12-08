@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useStore } from '../state/store';
 import Detail from '../ui/Detail';
+import { PickRow } from '../ui/Rows';
 import { Glyph } from '../ui/icons';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Pill, Empty, useTheme, toneColor, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Pill, Empty, Note, useTheme, toneColor, t } from '../ui/kit';
 import {
-  ME, MEASURES, GROUPS, LEVELS, measureOf, peopleOf, contextOf, readValues, formatReading, addReading, removeReading, savePerson, removePerson,
+  ME, MEASURES, LEVELS, measureOf, peopleOf, contextOf, readValues, formatReading, addReading, removeReading, savePerson, removePerson,
   readingsOf, latestByKind, assessReading, changeFromPrevious, rangeLines, rangeBasis, withDefaults, isStale,
 } from '../logic/healthMeasures';
 import { FEVER_METHODS } from '../logic/healthStandards';
@@ -42,6 +43,7 @@ export default function Measures() {
   const [msg, setMsg] = useState(null);
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const h = withDefaults(db.healthMeasures);
   const people = peopleOf(db);
   const person = people.find((p) => p.id === personId) || people[0];
@@ -58,40 +60,17 @@ export default function Measures() {
     const res = assessReading(reading, person, h);
     setMsg({ text: `${formatReading(kind, r.v)} · ${t(res.label)}${res.detail ? `\n${t(res.detail)}` : ''}${r.corrected ? `\n${t('Read as')} ${r.reading?.c} °C` : ''}`, tone: res.tone });
     setTyped({ unit: typed.unit, method: typed.method });
+    setAddOpen(false);
   };
 
   return (
     <Screen edges={[]}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
         {people.map((p) => <Chip key={p.id} label={p.self ? `${p.name} (${t('you')})` : p.name} on={p.id === person.id} onPress={() => { setPersonId(p.id); setMsg(null); }} />)}
         <Chip label="+ Person" onPress={() => setAdding(true)} />
-      </View>
-      {adding ? <PersonForm onCancel={() => setAdding(false)} onSave={(p) => { setH((x) => savePerson(x, p)); setPersonId(p.id); setAdding(false); }} /> : null}
-
-      <Card title="Add a reading" right={<T dim small>{t(rangeBasis(ctx))}</T>}>
-        {GROUPS.map((g) => (
-          <View key={g} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
-            {MEASURES.filter((x) => x.group === g).map((x) => <Chip key={x.key} label={`${x.icon} ${t(x.label)}`} on={x.key === kind} onPress={() => { setKind(x.key); setMsg(null); }} />)}
-          </View>
-        ))}
-        <View style={{ height: 6 }} />
-        {kind === 'temp' ? (
-          <>
-            <Choice options={[{ key: 'F', label: '°F' }, { key: 'C', label: '°C' }]} value={typed.unit} onChange={(v) => setTyped((x) => ({ ...x, unit: v }))} />
-            <Choice options={FEVER_METHODS.map((f) => ({ key: f.key, label: f.label }))} value={typed.method} onChange={(v) => setTyped((x) => ({ ...x, method: v }))} />
-          </>
-        ) : null}
-        <Row>
-          {m.fields.map((f) => (
-            <View key={f.key} style={{ flex: 1 }}>
-              <Field label={kind === 'temp' ? `${t('Reading')} (°${typed.unit})` : f.label} value={typed[f.key] || ''} onChangeText={(v) => setTyped((x) => ({ ...x, [f.key]: v }))} keyboardType="decimal-pad" />
-            </View>
-          ))}
-        </Row>
-        <Field label="Note (optional)" value={typed.note || ''} onChangeText={(v) => setTyped((x) => ({ ...x, note: v }))} />
-        <Btn title="Save reading" onPress={save} />
-        {msg ? <T color={toneColor(c, msg.tone)} style={{ marginTop: 8 }}>{msg.text}</T> : null}
-      </Card>
+      </ScrollView>
+      <Btn title="Add a reading" icon="+" onPress={() => { setMsg(null); setAddOpen(true); }} style={{ marginBottom: 12 }} />
+      {msg ? <Note tone={msg.tone === 'danger' ? 'danger' : msg.tone === 'warn' ? 'warn' : 'ok'}>{msg.text}</Note> : null}
 
       <Card title={`${t('Latest')}: ${person.name}`}>
         {Object.keys(latest).length ? MEASURES.filter((x) => latest[x.key]).map((x) => {
@@ -139,6 +118,32 @@ export default function Measures() {
             </>
           );
         })() : null}
+      </Detail>
+      <Detail open={addOpen} title="Add a reading" onClose={() => setAddOpen(false)}>
+      <Card>
+        <T small dim style={{ marginBottom: 6 }}>What did you measure?</T>
+        <PickRow title="Measure" value={kind} options={MEASURES.map((x) => ({ key: x.key, label: t(x.label) }))} onSelect={(k) => { setKind(k); setMsg(null); }} />
+        <T small dim style={{ marginVertical: 8 }}>{t(rangeBasis(ctx))}</T>
+        {kind === 'temp' ? (
+          <>
+            <Choice options={[{ key: 'F', label: '°F' }, { key: 'C', label: '°C' }]} value={typed.unit} onChange={(v) => setTyped((x) => ({ ...x, unit: v }))} />
+            <Choice options={FEVER_METHODS.map((f) => ({ key: f.key, label: f.label }))} value={typed.method} onChange={(v) => setTyped((x) => ({ ...x, method: v }))} />
+          </>
+        ) : null}
+        <Row>
+          {m.fields.map((f) => (
+            <View key={f.key} style={{ flex: 1 }}>
+              <Field label={kind === 'temp' ? `${t('Reading')} (°${typed.unit})` : f.label} value={typed[f.key] || ''} onChangeText={(v) => setTyped((x) => ({ ...x, [f.key]: v }))} keyboardType="decimal-pad" />
+            </View>
+          ))}
+        </Row>
+        <Field label="Note (optional)" value={typed.note || ''} onChangeText={(v) => setTyped((x) => ({ ...x, note: v }))} />
+        <Btn title="Save reading" onPress={save} />
+      </Card>
+
+      </Detail>
+      <Detail open={adding} title="Add a person" onClose={() => setAdding(false)}>
+        <PersonForm onCancel={() => setAdding(false)} onSave={(p) => { setH((x) => savePerson(x, p)); setPersonId(p.id); setAdding(false); }} />
       </Detail>
     </Screen>
   );

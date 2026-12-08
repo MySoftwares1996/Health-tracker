@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useStore } from '../state/store';
 import Detail from '../ui/Detail';
 import { Glyph } from '../ui/icons';
-import { Screen, Card, T, Row, Btn, Chip, Field, ListItem, Pill, Empty, useTheme, toneColor, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Field, ListItem, Pill, Empty, Collapse, useTheme, toneColor, t } from '../ui/kit';
 import { ME, peopleOf, withDefaults, measureOf } from '../logic/healthMeasures';
 import { toReport, readingsFromReport, compareReports, overallVerdict, simpleGroups, labLevel, levelWord } from '../logic/labReports';
 import { shortDate } from '../logic/dateText';
@@ -97,23 +97,15 @@ export default function Labs() {
 
   return (
     <Screen edges={[]}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-        {people.map((p) => <Chip key={p.id} label={p.name} on={p.id === person.id} onPress={() => { setPersonId(p.id); setPair(null); setOpen(null); }} />)}
-      </View>
-      {adding ? <ReportForm onCancel={() => setAdding(false)} onSave={save} /> : <Btn title="+ Add a lab report" onPress={() => setAdding(true)} style={{ marginBottom: 12 }} />}
-
-      {verdict ? (
-        <Card title={verdict.title}>
-          <T small dim>{`${shortDate(previous.date)} → ${shortDate(present.date)}`}</T>
-          <T style={{ marginVertical: 6 }}>{t(verdict.text)}</T>
-          {cmp.warnings.map((w) => <T key={w} small color={c.warn}>{`⚠️ ${t(w)}`}</T>)}
-          <Group title="Got worse" rows={groups.worse} tone="danger" />
-          <Group title="Got better" rows={groups.better} tone="ok" />
-          <Group title="Still outside the range" rows={groups.problem} tone="warn" />
-          <Group title="Fine" rows={groups.fine} tone="textDim" />
-          <T small dim>{`${t('Outside the range')}: ${groups.outBefore} ${t('before')}, ${groups.outNow} ${t('now')}. ${t('Only changes larger than normal day-to-day variation count.')}`}</T>
-        </Card>
+      {people.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          {people.map((p) => <Chip key={p.id} label={p.name} on={p.id === person.id} onPress={() => { setPersonId(p.id); setPair(null); setOpen(null); }} />)}
+        </ScrollView>
       ) : null}
+      <Btn title="Add a lab report" icon="+" onPress={() => setAdding(true)} style={{ marginBottom: 12 }} />
+      <Detail open={adding} title="New lab report" onClose={() => setAdding(false)}>
+        {adding ? <ReportForm onCancel={() => setAdding(false)} onSave={save} /> : null}
+      </Detail>
 
       <Card title="Reports" right={reports.length > 2 ? <T small dim>{pair ? t('Pick another to compare') : t('Pick two to compare')}</T> : null}>
         {reports.length ? reports.map((r) => {
@@ -128,6 +120,21 @@ export default function Labs() {
           );
         }) : <Empty>Add two reports to see what changed between them.</Empty>}
       </Card>
+      {verdict ? (
+        <Card title={verdict.title}>
+          <T small dim>{`${shortDate(previous.date)} → ${shortDate(present.date)}`}</T>
+          <T style={{ marginVertical: 6 }}>{t(verdict.text)}</T>
+          {cmp.warnings.map((w) => <T key={w} small color={c.warn}>{`⚠️ ${t(w)}`}</T>)}
+          <Collapse title="See every change">
+          <Group title="Got worse" rows={groups.worse} tone="danger" />
+          <Group title="Got better" rows={groups.better} tone="ok" />
+          <Group title="Still outside the range" rows={groups.problem} tone="warn" />
+          <Group title="Fine" rows={groups.fine} tone="textDim" />
+          </Collapse>
+          <T small dim>{`${t('Outside the range')}: ${groups.outBefore} ${t('before')}, ${groups.outNow} ${t('now')}. ${t('Only changes larger than normal day-to-day variation count.')}`}</T>
+        </Card>
+      ) : null}
+
       <T dim small style={{ textAlign: 'center' }}>Common tests also appear in Body readings. A guide, not a diagnosis.</T>
       <Detail open={!!open} title="Blood test" onClose={() => setOpen(null)}>
         {open && reports.find((r) => r.id === open) ? (() => {

@@ -13,6 +13,7 @@ import { FEVER_METHODS } from '../logic/healthStandards';
 import { shortDate } from '../logic/dateText';
 import { uid } from '../logic/storeCore';
 import { DateField } from '../ui/Pickers';
+import { dietFor } from '../logic/dietAdvice';
 
 const GENDERS = [{ key: 'male', label: 'Male' }, { key: 'female', label: 'Female' }];
 
@@ -109,6 +110,21 @@ export default function Measures() {
               <Card title="Healthy ranges">
                 {rangeLines(open, ctx).map((l, i) => <T key={i} color={toneColor(c, LEVELS[l.level]?.tone)} style={{ marginBottom: 4 }}>{`${t(l.label)}: ${l.text}`}</T>)}
               </Card>
+              {(() => {
+                const plan = dietFor(open, res.level);
+                if (!plan) return null;
+                return (
+                  <Card title={`Diet plan: ${plan.title}`}>
+                    <T bold color={c.ok || '#1a8f4a'} style={{ marginBottom: 4 }}>Eat more</T>
+                    {plan.eat.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
+                    <T bold color={c.danger || '#d33'} style={{ marginTop: 10, marginBottom: 4 }}>Cut down</T>
+                    {plan.limit.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
+                    <T bold style={{ marginTop: 10, marginBottom: 4 }}>Also</T>
+                    {plan.tips.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
+                    <T small dim style={{ marginTop: 10 }}>General guidance, not medical advice. Check with your doctor or a dietitian, especially with other conditions or medicines.</T>
+                  </Card>
+                );
+              })()}
               <Card title="History">
                 {readingsOf(h, person.id, open).slice(0, 20).map((rr) => (
                   <ListItem key={rr.id} title={formatReading(open, rr.v)} sub={`${shortDate(rr.at)}${rr.note ? ` · ${rr.note}` : ''}`}

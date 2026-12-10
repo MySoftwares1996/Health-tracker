@@ -39,7 +39,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add version.json app.json src/version.js
           git commit -m "Update $(node scripts/bump-version.js show)" || true
-          git push || echo "Could not push the version bump; the update still uses it."
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump; the update still uses it."
 
       - name: Publish the update
         env:

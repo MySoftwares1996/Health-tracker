@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useStore } from '../state/store';
-import { Screen, Card, T, Row, Btn, Choice, Field, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Choice, Field, Collapse, useTheme, t } from '../ui/kit';
 import { BLOOD_GROUPS, normalize, callUrl, filledContacts, medicinesLine, insuranceLine } from '../logic/emergencyCore';
 
 function Line({ label, value }) {
@@ -56,6 +56,8 @@ export default function Emergency() {
             <View style={{ flex: 1 }}><Field label="Phone" value={form.contacts?.[i]?.phone} onChangeText={(v) => setContact(i, { phone: v })} keyboardType="phone-pad" /></View>
           </Row>
         ))}
+      </Card>
+      <Collapse title="Doctor and insurance (optional)"><Card>
         <Row>
           <View style={{ flex: 1 }}><Field label="Doctor" value={form.doctorName} onChangeText={(v) => set({ doctorName: v })} /></View>
           <View style={{ flex: 1 }}><Field label="Doctor's phone" value={form.doctorPhone} onChangeText={(v) => set({ doctorPhone: v })} keyboardType="phone-pad" /></View>
@@ -64,7 +66,7 @@ export default function Emergency() {
           <View style={{ flex: 1 }}><Field label="Insurer" value={form.insurer} onChangeText={(v) => set({ insurer: v })} /></View>
           <View style={{ flex: 1 }}><Field label="Policy no." value={form.policyNo} onChangeText={(v) => set({ policyNo: v })} /></View>
         </Row>
-      </Card>
+      </Card></Collapse>
       <Btn title="Save" onPress={save} />
     </Screen>
   );

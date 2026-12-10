@@ -61,7 +61,7 @@ export default function Home() {
 
   const attention = [];
   low.forEach((m) => attention.push({ key: `low${m.id}`, icon: '💊', title: `${m.name} ${t('is running low')}`, sub: `${m.stock} ${t('left')}${daysLeft(m) != null ? ` · ${daysLeft(m)} ${t('days')}` : ''}`, to: '/medicines' }));
-  if (flags) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} body readings to look at', { n: flags }), sub: t('Tap to see them'), to: '/body' });
+  if (flags) attention.push({ key: 'flags', icon: '🩺', title: (flags === 1 ? t('1 body reading to look at') : tf('{n} body readings to look at', { n: flags })), sub: t('Tap to see them'), to: '/body' });
   if (docs.expired || docs.soon) attention.push({ key: 'docs', icon: '🪪', title: docs.expired ? tf('{n} papers have expired', { n: docs.expired }) : tf('{n} papers expire soon', { n: docs.soon }), sub: t('Tap to renew'), to: '/papers' });
   if (policy && /^(Ends|Expired)/.test(renewalWords(policy))) attention.push({ key: 'policy', icon: '🛡️', title: `${[policy.insurer, policy.name].filter(Boolean).join(' ')}`, sub: t(renewalWords(policy)), to: '/papers' });
 
@@ -76,13 +76,30 @@ export default function Home() {
 
       <Section>Today</Section>
 
-      <Task icon="👣" title="Steps" line={toGo ? tf('{n} steps to go', { n: fmtNum(toGo) }) : t('Goal reached 🎉')} value={steps.today} goal={steps.goal} onOpen={() => router.navigate('/steps')}>
-        <Row gap={6} style={{ alignItems: 'baseline' }}><CountUp value={steps.today} style={{ fontSize: 28, fontWeight: '800', color: c.text }} /><T dim>{tf('of {goal}', { goal: fmtNum(steps.goal) })}</T></Row>
-      </Task>
-
-      <Task icon="💧" title="Water" line={waterLeft ? tf('{n} ml more to drink', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')} value={ml} goal={waterGoal} color={c.water} onOpen={() => router.navigate('/water')}>
-        <Btn title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} />
-      </Task>
+      <Card>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Steps')} onPress={() => router.navigate('/steps')} style={{ marginBottom: 16 }}>
+          <Row style={{ marginBottom: 8 }}>
+            <IconBadge e="👣" size={40} />
+            <View style={{ flex: 1 }}>
+              <Row gap={6} style={{ alignItems: 'baseline' }}><CountUp value={steps.today} style={{ fontSize: 26, fontWeight: '800', color: c.text }} /><T dim>{tf('of {goal}', { goal: fmtNum(steps.goal) })}</T></Row>
+              <T small dim>{toGo ? tf('{n} steps to go', { n: fmtNum(toGo) }) : t('Goal reached 🎉')}</T>
+            </View>
+            <T color={c.dim} style={{ fontSize: 22 }}>›</T>
+          </Row>
+          <Progress value={steps.today} goal={steps.goal} />
+        </Pressable>
+        <Row style={{ marginBottom: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Water')} onPress={() => router.navigate('/water')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <IconBadge e="💧" size={40} />
+            <View style={{ flex: 1 }}>
+              <T bold style={{ fontSize: 18 }}>{`${fmtNum(ml)} ml`}</T>
+              <T small dim>{waterLeft ? tf('{n} ml more to drink', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')}</T>
+            </View>
+          </Pressable>
+          <Btn small title={`+ ${w.glassMl} ml`} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} />
+        </Row>
+        <Progress value={ml} goal={waterGoal} color={c.water} />
+      </Card>
 
       <Task icon="💊" title="Medicines" line={!hasItems ? t('No medicines added yet') : due.length ? tf('{n} to take', { n: due.length }) : t('All taken for today ✓')} onOpen={() => router.navigate('/medicines')}>
         {!hasItems ? <Btn kind="plain" title="Add a medicine" onPress={() => router.push('/medicine-edit')} /> : null}

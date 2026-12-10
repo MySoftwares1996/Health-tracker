@@ -4,7 +4,7 @@ import { useStore } from '../state/store';
 import Detail from '../ui/Detail';
 import { PickRow } from '../ui/Rows';
 import { Glyph } from '../ui/icons';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Pill, Empty, Note, useTheme, toneColor, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Pill, Empty, Note, Collapse, useTheme, toneColor, t } from '../ui/kit';
 import {
   ME, MEASURES, LEVELS, measureOf, peopleOf, contextOf, readValues, formatReading, addReading, removeReading, savePerson, removePerson,
   readingsOf, latestByKind, assessReading, changeFromPrevious, rangeLines, rangeBasis, withDefaults, isStale,
@@ -73,20 +73,27 @@ export default function Measures() {
       <Btn title="Add a reading" icon="+" onPress={() => { setMsg(null); setAddOpen(true); }} style={{ marginBottom: 12 }} />
       {msg ? <Note tone={msg.tone === 'danger' ? 'danger' : msg.tone === 'warn' ? 'warn' : 'ok'}>{msg.text}</Note> : null}
 
-      <Card title={`${t('Latest')}: ${person.name}`}>
-        {Object.keys(latest).length ? MEASURES.filter((x) => latest[x.key]).map((x) => {
+      {(() => {
+        const rows = MEASURES.filter((x) => latest[x.key]).map((x) => {
           const r = latest[x.key];
           const res = assessReading(r, person, h);
           const ch = changeFromPrevious(h, person.id, x.key);
-          return (
-            <View key={x.key}>
-              <ListItem icon={x.icon} title={t(x.label)} onPress={() => setOpen(x.key)}
-                sub={`${formatReading(x.key, r.v)} · ${shortDate(r.at)}${ch ? ` · ${t(ch.text)}` : ''}${isStale(r) ? ` · ${t('a week old')}` : ''}`}
-                right={<Row gap={6}><Pill text={res.label} tone={res.tone} /><Glyph name="chevron-forward" size={16} color={c.dim} /></Row>} />
-            </View>
+          const item = (
+            <ListItem key={x.key} icon={x.icon} title={t(x.label)} onPress={() => setOpen(x.key)}
+              sub={`${formatReading(x.key, r.v)} · ${shortDate(r.at)}${ch ? ` · ${t(ch.text)}` : ''}${isStale(r) ? ` · ${t('a week old')}` : ''}`}
+              right={<Row gap={6}><Pill text={res.label} tone={res.tone} /><Glyph name="chevron-forward" size={16} color={c.dim} /></Row>} />
           );
-        }) : <Empty>No readings yet.</Empty>}
-      </Card>
+          return { item, bad: res.level !== 'normal' && res.level !== 'info' };
+        });
+        if (!rows.length) return <Card><Empty>No readings yet.</Empty></Card>;
+        const bad = rows.filter((r) => r.bad); const ok = rows.filter((r) => !r.bad);
+        return (
+          <>
+            {bad.length ? <Card title={`${t('Needs attention')} (${bad.length})`}>{bad.map((r) => r.item)}<T small dim style={{ marginTop: 6 }}>Tap one to see the healthy range and a diet plan.</T></Card> : null}
+            {ok.length ? (bad.length ? <Collapse title={`${t('In the healthy range')} (${ok.length})`}><Card>{ok.map((r) => r.item)}</Card></Collapse> : <Card title={`${t('Latest')}: ${person.name}`}>{ok.map((r) => r.item)}</Card>) : null}
+          </>
+        );
+      })()}
 
       {!person.self ? (
         <Btn kind="danger" title={`${t('Remove')} ${person.name}`} onPress={() => Alert.alert(t('Remove this person and their readings?'), person.name, [

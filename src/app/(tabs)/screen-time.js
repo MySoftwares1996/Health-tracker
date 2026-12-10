@@ -76,14 +76,14 @@ export default function ScreenTime() {
         <Pressable accessibilityLabel="Earlier day" disabled={idx === 0} onPress={() => step(-1)} hitSlop={10} style={{ padding: 10, opacity: idx === 0 ? 0.3 : 1 }}><Glyph name="chevron-back" size={26} color={c.accent} /></Pressable>
         <View style={{ alignItems: 'center' }}>
           <T bold style={{ fontSize: 19 }}>{key === todayKey ? 'Today' : dateYear(when)}</T>
-          <T dim small>{`${keys.length} days saved`}</T>
+          <T dim small>{keys.length === 1 ? '1 day saved' : `${keys.length} days saved`}</T>
         </View>
         <Pressable accessibilityLabel="Later day" disabled={idx === keys.length - 1} onPress={() => step(1)} hitSlop={10} style={{ padding: 10, opacity: idx === keys.length - 1 ? 0.3 : 1 }}><Glyph name="chevron-forward" size={26} color={c.accent} /></Pressable>
       </Row>
 
       <Card>
         <View style={{ alignItems: 'center' }}>
-          <Ring size={200} stroke={18} value={day.screenMs} goal={st.goalMin * 60000} color={tone} label={duration(day.screenMs)} sub={`of ${duration(st.goalMin * 60000)} goal`} />
+          <Ring size={220} stroke={20} value={day.screenMs} goal={st.goalMin * 60000} color={tone} label={duration(day.screenMs)} sub={`of ${duration(st.goalMin * 60000)} goal`} />
           <T bold color={tone} style={{ fontSize: 18, marginTop: 12, textAlign: 'center' }}>
             {g.state === 'over' ? `${duration(g.over)} over your goal` : `${duration(g.left)} left in your goal`}
           </T>

@@ -10,7 +10,8 @@ import { weekdayLong, dayMonth } from '../../logic/dateText';
 import { totalOn, goalOn, addDrink, withDefaults as waterDefaults } from '../../logic/water';
 import { todayStatus, markDose, lowStock, daysLeft, dayKey, timeWords } from '../../logic/medicineCore';
 import { todaySummary, statusOn, mark, dayKey as habitDay } from '../../logic/habitCore';
-import { flagged } from '../../logic/healthMeasures';
+import { flagged, measureOf } from '../../logic/healthMeasures';
+import { dietFor } from '../../logic/dietAdvice';
 import { summary as docSummary, withDefaults as docsOf } from '../../logic/documentCore';
 import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
 
@@ -51,7 +52,7 @@ export default function Home() {
   const low = lowStock(db.medicines, day);
   const habits = db.habits || { items: [], log: {} };
   const hs = todaySummary(habits, habitDay(now));
-  const flags = flagged(db, now).length;
+  const flagList = flagged(db, now);
   const docs = docSummary(docsOf(db.documents).items);
   const policy = nextRenewal(db.insurance?.policies || []);
   const name = db.profile?.displayName ? db.profile.displayName.split(' ')[0] : '';
@@ -61,7 +62,12 @@ export default function Home() {
 
   const attention = [];
   low.forEach((m) => attention.push({ key: `low${m.id}`, icon: '💊', title: `${m.name} ${t('is running low')}`, sub: `${m.stock} ${t('left')}${daysLeft(m) != null ? ` · ${daysLeft(m)} ${t('days')}` : ''}`, to: '/medicines' }));
-  if (flags) attention.push({ key: 'flags', icon: '🩺', title: (flags === 1 ? t('1 body reading to look at') : tf('{n} body readings to look at', { n: flags })), sub: t('Tap to see them'), to: '/body' });
+  flagList.slice(0, 4).forEach(({ person, reading, result }) => {
+    const plan = dietFor(reading.kind, result.level);
+    const who = person.self ? '' : ` · ${person.name}`;
+    attention.push({ key: `f${person.id}${reading.kind}`, icon: '🩺', title: `${t(measureOf(reading.kind)?.label || reading.kind)}: ${t(result.label)}${who}`, sub: plan ? `${t('Diet plan')}: ${t(plan.title)}` : t('Tap to see the healthy range'), to: '/body' });
+  });
+  if (flagList.length > 4) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} more readings to look at', { n: flagList.length - 4 }), sub: t('Tap to see them'), to: '/body' });
   if (docs.expired || docs.soon) attention.push({ key: 'docs', icon: '🪪', title: docs.expired ? tf('{n} papers have expired', { n: docs.expired }) : tf('{n} papers expire soon', { n: docs.soon }), sub: t('Tap to renew'), to: '/papers' });
   if (policy && /^(Ends|Expired)/.test(renewalWords(policy))) attention.push({ key: 'policy', icon: '🛡️', title: `${[policy.insurer, policy.name].filter(Boolean).join(' ')}`, sub: t(renewalWords(policy)), to: '/papers' });
 

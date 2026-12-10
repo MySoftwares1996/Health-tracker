@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Glyph } from '../ui/icons';
 import { router } from 'expo-router';
 import { useStore } from '../state/store';
+import Detail from '../ui/Detail';
 import { Screen, Card, T, Row, Btn, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
 import { trf } from '../logic/i18n';
 import { familyPeople, personView, countsLine, initialsOf, healthPackSpec, UPCOMING_DAYS } from '../logic/familyCore';
@@ -36,17 +38,17 @@ export default function Family() {
   const [busy, setBusy] = useState(false);
   const people = familyPeople(db);
 
-  if (key) {
+  const page = (() => {
+    if (!key) return null;
     const v = personView(db, key, new Date(), t);
     const soon = (r) => (r.daysLeft != null && r.daysLeft < 0 ? { text: 'Expired', tone: 'danger' } : r.daysLeft != null && r.daysLeft <= UPCOMING_DAYS ? { text: `${r.daysLeft} ${t('days')}`, tone: 'warn' } : null);
     const share = async () => { setBusy(true); try { await shareSpec(healthPackSpec(db, key, new Date(), t), `Health-pack-${v.person.name}`); } finally { setBusy(false); } };
     return (
-      <Screen edges={[]}>
+      <>
         <Card>
           <Row>
             <Avatar name={v.person.name} color={c.accent} />
             <View style={{ flex: 1 }}><T bold style={{ fontSize: 20 }}>{v.person.name}</T>{v.person.relation ? <T dim>{t(v.person.relation)}</T> : null}</View>
-            <Btn small kind="plain" title="All people" onPress={() => setKey(null)} />
           </Row>
           <Btn title={busy ? 'Making the PDF…' : 'Share health pack (PDF)'} disabled={busy} onPress={share} style={{ marginTop: 10 }} />
         </Card>
@@ -55,19 +57,26 @@ export default function Family() {
         <Section title="Insurance" rows={v.insurance} tone={soon} />
         <Section title="Health records" rows={v.records} tone={() => null} />
         {!v.medicines.length && !v.documents.length && !v.insurance.length && !v.records.length ? <Card><Empty>Nothing saved for this person yet.</Empty></Card> : null}
-      </Screen>
+      </>
     );
-  }
+  })();
 
   return (
     <Screen edges={[]}>
-      <T dim small style={{ marginBottom: 10 }}>Everyone the app knows about from Body readings, Doctor visits, Medicines, Important papers and Insurance, matched by name.</T>
       <Card>
         {people.length ? people.map((p) => (
-          <ListItem key={p.key} icon={undefined} title={`${p.name}${p.relation && !p.self ? ` · ${t(p.relation)}` : ''}`} sub={countsLine(p, t, trf)} onPress={() => setKey(p.key)}
-            right={p.upcoming ? <Pill text={`${p.upcoming} ${t('coming up')}`} tone="warn" /> : null} />
-        )) : <Empty>No one yet.</Empty>}
+          <Pressable key={p.key} accessibilityRole="button" onPress={() => setKey(p.key)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
+            <Avatar name={p.name} color={p.self ? c.accent : c.ok} />
+            <View style={{ flex: 1 }}>
+              <T bold>{`${p.name}${p.relation && !p.self ? ` · ${t(p.relation)}` : ''}`}</T>
+              <T small dim>{countsLine(p, t, trf)}</T>
+            </View>
+            {p.upcoming ? <Pill text={`${p.upcoming} ${t('coming up')}`} tone="warn" /> : null}
+            <Glyph name="chevron-forward" size={16} color={c.dim} />
+          </Pressable>
+        )) : <Empty>No one yet. People appear here from Body readings, Doctor visits, Medicines and Papers.</Empty>}
       </Card>
+      <Detail open={!!key} title={t('Person')} onClose={() => setKey(null)}>{page}</Detail>
     </Screen>
   );
 }

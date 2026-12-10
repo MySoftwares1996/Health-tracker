@@ -51,7 +51,7 @@ function Press({ children, onPress, disabled, style, inner, label, role = 'butto
 }
 
 /** A number that counts up to its value, and again whenever it changes. */
-export function CountUp({ value, style, suffix = '', format = fmtNum }) {
+export function CountUp({ value, style, suffix = '', format = fmtNum, fit = false }) {
   const [v] = useState(() => new Animated.Value(0));
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -59,7 +59,7 @@ export function CountUp({ value, style, suffix = '', format = fmtNum }) {
     Animated.timing(v, { toValue: Number(value) || 0, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
     return () => v.removeListener(id);
   }, [value, v]);
-  return <Text style={style}>{`${format(shown)}${suffix}`}</Text>;
+  return <Text style={style} {...(fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 } : {})}>{`${format(shown)}${suffix}`}</Text>;
 }
 
 /** A small green dot that gently pulses: "this is counting right now". */
@@ -366,8 +366,11 @@ export function Ring({ value, goal, size = 160, stroke = 16, color, label, sub, 
         <Arc cx={size / 2} cy={size / 2} r={r} stroke={color || c.accent} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={`${len} ${len}`} strokeDashoffset={NATIVE ? prog.interpolate({ inputRange: [0, 1], outputRange: [len, 0] }) : len * (1 - share)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
-      {count !== undefined ? <CountUp value={count} suffix={suffix} style={big} /> : <Text style={big}>{label}</Text>}
-      {sub ? <Text style={{ color: c.dim, fontSize: 14 }}>{t(sub)}</Text> : null}
+      {/* The words stay inside the ring: never wider than its hole, shrinking to fit a long value. */}
+      <View style={{ width: size - stroke * 2 - 24, alignItems: 'center' }}>
+        {count !== undefined ? <CountUp value={count} suffix={suffix} style={big} fit /> : <Text style={[big, { fontSize: Math.min(big.fontSize, (size - stroke * 2 - 24) / (Math.max(1, String(label || '').length) * 0.58)) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{label}</Text>}
+        {sub ? <Text style={{ color: c.dim, fontSize: 14, textAlign: 'center' }} numberOfLines={2}>{t(sub)}</Text> : null}
+      </View>
     </View>
   );
 }

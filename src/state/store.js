@@ -4,9 +4,9 @@
  * Auto step / water goals are kept in step with the profile (dailyGoals.syncGoals) after each change.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { loadAll, assemble, createSaver, DEFAULT_DB } from '../logic/storeCore';
 import { syncGoals } from '../logic/dailyGoals';
-import { setLanguage } from '../logic/i18n';
 
 const StoreContext = createContext(null);
 
@@ -27,6 +27,7 @@ export function StoreProvider({ children }) {
   const [error, setError] = useState(null);
   const [saver] = useState(() => makeSaver((e) => setError(String(e?.message || e))));
   const timer = useRef(null);
+  const latest = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -50,10 +51,18 @@ export function StoreProvider({ children }) {
   // Writes are batched: typing in a field does not write on every letter.
   useEffect(() => {
     if (!db) return undefined;
+    latest.current = db;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { saver.save(db); }, 400);
+    timer.current = setTimeout(() => { timer.current = null; saver.save(db); }, 400);
     return () => clearTimeout(timer.current);
   }, [db, saver]);
+
+  // Leaving the app (or closing it) writes at once: a change made just before is never lost.
+  useEffect(() => {
+    const flush = () => { if (timer.current && latest.current) { clearTimeout(timer.current); timer.current = null; saver.save(latest.current); } };
+    const sub = AppState.addEventListener('change', (st) => { if (st !== 'active') flush(); });
+    return () => { sub.remove(); flush(); };
+  }, [saver]);
 
   const update = useCallback((fn) => {
     setDb((prev) => {
@@ -63,7 +72,6 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
-  if (db) setLanguage('en');                       // the app is in English only
   const value = useMemo(() => ({ db, update, error }), [db, update, error]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

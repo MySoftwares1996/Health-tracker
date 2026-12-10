@@ -132,7 +132,8 @@ export function allRecords(patients = []) {
 /** Whole years from a date of birth to `now`; null when unknown. */
 export function ageFrom(dob, now = new Date()) {
   if (!dob) return null;
-  const b = new Date(dob);
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob));
+  const b = ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(dob);
   if (Number.isNaN(b.getTime()) || b > now) return null;
   let age = now.getFullYear() - b.getFullYear();
   if (now.getMonth() < b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())) age--;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppState, View, Pressable } from 'react-native';
 import { useStore } from '../../state/store';
 import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../../ui/kit';
@@ -20,16 +20,18 @@ export default function ScreenTime() {
   const [appKey, setAppKey] = useState(null);
   const [selKey, setSelKey] = useState(null);
   const [access, setAccess] = useState(() => hasUsageAccess());
+  const latest = useRef(db);
+  useEffect(() => { latest.current = db; }, [db]);
   // Coming back from the phone's settings: check again and read the days at once.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
       const ok = hasUsageAccess();
       setAccess(ok);
-      if (ok) syncScreenTime(() => db, update).catch(() => {});
+      if (ok) syncScreenTime(() => latest.current, update).catch(() => {});
     });
     return () => sub.remove();
-  }, [db, update]);
+  }, [update]);
   const allow = usageSupported() && !access ? (
     <Card title="Let this app see your phone use">
       <T dim style={{ marginBottom: 12 }}>Android keeps how long each app was used. Turn on Usage access for Health Tracker and your days will fill in here by themselves. Nothing leaves your phone.</T>

@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
 import { syncPlaces } from '../services/places';
+import { regionsFor } from '../logic/habitCore';
 import ScreenUsageSync from '../services/screenUsage';
 import Welcome from '../ui/Welcome';
 import { useTheme, t } from '../ui/kit';
@@ -28,6 +29,7 @@ function Reminders() {
       const id = resp?.notification?.request?.identifier;
       if (!id || handled.current.has(id)) return;
       handled.current.add(id);
+      Notifications.clearLastNotificationResponseAsync?.().catch?.(() => {});   // or it is handed back again on every start
       const data = resp.notification.request.content.data;
       const action = resp.actionIdentifier;
       if (action === Notifications.DEFAULT_ACTION_IDENTIFIER) { if (ROUTE_OF[data?.kind]) router.navigate(ROUTE_OF[data.kind]); return; }
@@ -40,7 +42,8 @@ function Reminders() {
     return () => { sub.remove(); clearInterval(tick); app.remove(); };
   }, [update]);
 
-  useEffect(() => { syncPlaces(db.habits); }, [db.habits]);
+  const placesKey = JSON.stringify(regionsFor(db.habits));
+  useEffect(() => { syncPlaces(latest.current.habits); }, [placesKey]);
 
   const lang = db.settings?.language;
   useEffect(() => {

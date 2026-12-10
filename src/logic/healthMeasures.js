@@ -67,7 +67,8 @@ export const GROUPS = [...new Set(MEASURES.map((m) => m.group))];
 /** Whole months since `dob` (for the under-3-months fever rule), or null. */
 function monthsFrom(dob, now = new Date()) {
   if (!dob) return null;
-  const b = new Date(dob);
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob));
+  const b = ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(dob);
   if (Number.isNaN(b.getTime()) || b > now) return null;
   let m = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
   if (now.getDate() < b.getDate()) m--;

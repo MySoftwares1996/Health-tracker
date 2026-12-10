@@ -24,6 +24,13 @@ const BANK_MS = 5000;
 const IOS_POLL_MS = 60000;
 const SYSTEM_POLL_MS = 30000;
 
+/** True when the saved day already has this total and these hours: nothing to write. */
+function sameDay(steps, day, total, byHour) {
+  if ((Number(steps?.daily?.[day]) || 0) !== total) return false;
+  const saved = steps?.hourly?.[day] || {};
+  return Object.entries(byHour || {}).every(([h, n]) => !(Number(n) > 0) || Number(saved[h]) === Number(n));
+}
+
 async function iosDay(now = new Date()) {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const { steps: total } = await Pedometer.getStepCountAsync(midnight, now);
@@ -80,7 +87,7 @@ export function useStepCounter() {
               const { total, byHour } = await systemDay(now);
               update((d) => {
                 const day = todayKey(now);
-                if ((Number(d.steps?.daily?.[day]) || 0) === total && !Object.keys(byHour).length) return d;
+                if (sameDay(d.steps, day, total, byHour)) return d;
                 return { ...d, steps: withSensorDay(d.steps, day, total, byHour) };
               });
             } catch { /* keep what is saved */ }
@@ -132,7 +139,7 @@ export function useStepCounter() {
             const { total, byHour } = await iosDay(now);
             update((d) => {
               const day = todayKey(now);
-              if ((Number(d.steps?.daily?.[day]) || 0) === total && !Object.keys(byHour).length) return d;
+              if (sameDay(d.steps, day, total, byHour)) return d;
               return { ...d, steps: withSensorDay(d.steps, day, total, byHour) };
             });
           } catch { /* keep what is saved */ }

@@ -122,9 +122,9 @@ export default function Measures() {
                 if (!plan) return null;
                 return (
                   <Card title={`Diet plan: ${plan.title}`}>
-                    <T bold color={c.ok || '#1a8f4a'} style={{ marginBottom: 4 }}>Eat more</T>
+                    <T bold color={c.ok} style={{ marginBottom: 4 }}>Eat more</T>
                     {plan.eat.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
-                    <T bold color={c.danger || '#d33'} style={{ marginTop: 10, marginBottom: 4 }}>Cut down</T>
+                    <T bold color={c.danger} style={{ marginTop: 10, marginBottom: 4 }}>Cut down</T>
                     {plan.limit.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
                     <T bold style={{ marginTop: 10, marginBottom: 4 }}>Also</T>
                     {plan.tips.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}

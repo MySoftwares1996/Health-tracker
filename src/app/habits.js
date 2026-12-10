@@ -42,7 +42,8 @@ export default function Habits() {
   const savePlace = async () => {
     const r = makePlace(place);
     if (r.error) { setPlaceMsg(t(r.error)); return; }
-    const allowed = await askPlacesPermission();
+    let allowed = false;
+    try { allowed = await askPlacesPermission(); } catch { allowed = false; }
     setHabits((x) => ({ ...x, places: [...(x.places || []), r.place] }));
     setPlace(null);
     setPlaceMsg(allowed ? '' : t('Saved. To be warned when you arrive, allow location "Always" for this app in the phone settings.'));

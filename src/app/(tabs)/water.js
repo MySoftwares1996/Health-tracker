@@ -26,7 +26,7 @@ export default function Water() {
   const tip = hydrationTip(hourPattern(w, 14, now));
   const next = nextReminder(w, now);
 
-  const drink = (amount) => { setWater((x) => addDrink(x, amount, new Date(), undefined, kind)); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); };
+  const drink = (amount) => { setWater((x) => addDrink(x, amount, new Date(), undefined, kind)); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); if (kind !== 'water') setKind('water'); };
 
   const tail = drinksOn(w, now);
   return (

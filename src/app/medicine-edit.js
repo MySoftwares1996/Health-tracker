@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSection } from '../state/store';
 import { Screen, Card, T, Row, Btn, Chip, Choice, Field, useTheme, t } from '../ui/kit';
@@ -21,8 +21,14 @@ export default function MedicineEdit() {
   const times = timesList(form.times);
   const similar = form.name ? similarMedicines(meds, { id: existing?.id, name: form.name, person: form.person }) : [];
 
+  const addTime = (x) => {
+    const next = timesList([...times, String(x || '').trim() || nextFreeTime(times)]);
+    if (next.length > times.length) { set({ times: next, timesText: '' }); setError(''); } else setError(t('That time is already on the list.'));
+  };
   const save = () => {
-    const r = makeMedicine({ ...form, id: existing?.id, times });
+    const pending = String(form.timesText || '').trim();
+    const allTimes = pending ? timesList([...times, pending]) : times;     // a time picked but not added is not lost
+    const r = makeMedicine({ ...form, id: existing?.id, times: allTimes });
     if (r.error) { setError(t(r.error)); return; }
     setMeds((m) => {
       const s = normalize(m);
@@ -48,11 +54,14 @@ export default function MedicineEdit() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
           {times.map((tm, i) => <Chip key={tm} label={`${tm}  ✕`} on onPress={() => set({ times: withoutTime(times, i) })} />)}
         </View>
-        <Row>
-          <View style={{ flex: 1 }}><TimeField placeholder="Pick a time" value={form.timesText} onChange={(v) => set({ timesText: v })} /></View>
-          <Btn kind="plain" title="Add time" style={{ marginBottom: 10 }}
-            onPress={() => { const x = String(form.timesText || '').trim() || nextFreeTime(times); const next = timesList([...times, x]); if (next.length > times.length) set({ times: next, timesText: '' }); else setError(t('Times must be like 08:00, 21:00.')); }} />
-        </Row>
+        {Platform.OS === 'android' ? (
+          <TimeField placeholder="+ Add a time" value="" onChange={addTime} />
+        ) : (
+          <Row>
+            <View style={{ flex: 1 }}><TimeField placeholder="Pick a time" value={form.timesText} onChange={(v) => set({ timesText: v })} /></View>
+            <Btn kind="plain" title="Add time" style={{ marginBottom: 10 }} onPress={() => addTime(form.timesText)} />
+          </Row>
+        )}
         <Choice options={FOODS} value={form.food} onChange={(v) => set({ food: v })} />
       </Card>
 

@@ -63,13 +63,17 @@ export default function Steps() {
         <Card title="Today, hour by hour">
           <Bars values={hours} labels={hours.map((_, h) => (h % 6 === 0 ? String(h) : ''))} height={100} />
         </Card>
-        <Card title="Wrong number today?">
+        {steps.source === 'system' ? (
+          <Card title="Wrong number today?"><T dim small>Steps come from Health Connect, the same count as your phone. Correct it there, or set Settings → Steps come from → This app only.</T></Card>
+        ) : (
+          <Card title="Wrong number today?">
           <T dim small style={{ marginBottom: 8 }}>Type the right number of steps and save.</T>
           <Row>
             <View style={{ flex: 1 }}><Field placeholder={String(steps.today)} value={fix} onChangeText={setFix} keyboardType="number-pad" /></View>
             <Btn kind="plain" title="Save" disabled={fix === ''} onPress={() => { update((d) => ({ ...d, steps: setDaySteps(d.steps, day, fix) })); setFix(''); }} style={{ marginBottom: 14 }} />
           </Row>
-        </Card>
+          </Card>
+        )}
         <T dim small style={{ textAlign: 'center', color: c.dim }}>{`${grid.goalDays} ${t('days you reached your goal')} · ${t('best run')} ${grid.best} ${t('days')}`}</T>
       </Collapse>
     </Screen>

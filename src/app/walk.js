@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Field, Toggle, ListItem, Empty, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Btn, Chip, Field, Toggle, ListItem, Empty, IosSwitch, useTheme, t } from '../ui/kit';
 import {
   normalizeWalk, blankReminder, saveReminder, deleteReminder, setReminderEnabled, QUICK_SETUPS, applyQuickSetup, timeLabel, daysText,
   toggleDay, ALL_DAYS, nextReminderText, leftTodayText, MAX_REMINDERS,
@@ -43,7 +43,7 @@ export default function Walk() {
         {w.reminders.length ? w.reminders.map((r) => (
           <ListItem key={r.id} title={timeLabel(r.time)} onPress={() => setEdit(r)}
             sub={[daysText(r.days, t), r.skipIfWalked ? t('skips if you already walked') : '', r.stopAtGoal ? t('stops at the step goal') : '', r.message].filter(Boolean).join(' · ')}
-            right={<Row><Btn small kind={r.enabled ? 'primary' : 'plain'} title={r.enabled ? 'On' : 'Off'} onPress={() => setWalk(setReminderEnabled(w, r.id, !r.enabled))} /><Btn small kind="plain" title="✕" onPress={() => setWalk(deleteReminder(w, r.id))} /></Row>} />
+            right={<IosSwitch label={timeLabel(r.time)} value={!!r.enabled} onValueChange={(on) => setWalk(setReminderEnabled(w, r.id, on))} />} />
         )) : <Empty>No walking reminders yet.</Empty>}
       </Card>
 
@@ -58,7 +58,8 @@ export default function Walk() {
           <Toggle label="Stop when the step goal is reached" value={edit.stopAtGoal} onValueChange={(v) => setEdit((e) => ({ ...e, stopAtGoal: v }))} />
           <Field label="Message (optional)" value={edit.message} onChangeText={(v) => setEdit((e) => ({ ...e, message: v }))} placeholder="Stand up and walk for a few minutes." />
           {error ? <T color={c.danger}>{error}</T> : null}
-          <Row><Btn title="Save" onPress={save} /><Btn kind="plain" title="Cancel" onPress={() => { setEdit(null); setError(''); }} /></Row>
+          <Btn title="Save" onPress={save} />
+          {w.reminders.some((r) => r.id === edit.id) ? <Btn kind="danger" title="Delete this reminder" style={{ marginTop: 10 }} onPress={() => { setWalk(deleteReminder(w, edit.id)); setEdit(null); setError(''); }} /> : null}
         </Card>
       ) : null}
       </Detail>

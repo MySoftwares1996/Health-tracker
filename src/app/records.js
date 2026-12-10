@@ -95,6 +95,7 @@ function Fact({ label, value, onPress }) {
 function RecordView({ rec, onDoctor, onEdit, onDelete, onImage }) {
   const { doc, doctor, docType } = rec;
   const type = typeOf(docType);
+  const c = useTheme();
   return (
     <>
       <Card>
@@ -110,13 +111,13 @@ function RecordView({ rec, onDoctor, onEdit, onDelete, onImage }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {doc.attachments.map((a) => (a.kind === 'pdf' ? (
               <Pressable key={a.id || a.uri} accessibilityRole="button" accessibilityLabel={`Open ${a.name}`} onPress={() => openAttachment(a)}
-                style={({ pressed }) => ({ width: 104, height: 104, borderRadius: 14, backgroundColor: '#FF3B3014', alignItems: 'center', justifyContent: 'center', padding: 6, opacity: pressed ? 0.55 : 1 })}>
-                <Glyph name="document-text" size={34} color="#FF3B30" />
+                style={({ pressed }) => ({ width: 104, height: 104, borderRadius: 14, backgroundColor: c.danger + '18', alignItems: 'center', justifyContent: 'center', padding: 6, opacity: pressed ? 0.55 : 1 })}>
+                <Glyph name="document-text" size={34} color={c.danger} />
                 <T small numberOfLines={2} style={{ textAlign: 'center', marginTop: 4 }}>PDF · tap to open</T>
               </Pressable>
             ) : (
               <Pressable key={a.id || a.uri} accessibilityRole="button" accessibilityLabel={`View ${a.name}`} onPress={() => onImage(a)} style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}>
-                <Image source={{ uri: a.uri }} style={{ width: 104, height: 104, borderRadius: 14, backgroundColor: '#8E8E9320' }} resizeMode="cover" />
+                <Image source={{ uri: a.uri }} style={{ width: 104, height: 104, borderRadius: 14, backgroundColor: c.track }} resizeMode="cover" />
               </Pressable>
             )))}
           </View>

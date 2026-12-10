@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useSection } from '../state/store';
 import Detail from '../ui/Detail';
 import { Glyph } from '../ui/icons';
-import { Screen, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, useTheme, t } from '../ui/kit';
+import { dateYear } from '../logic/dateText';
 import {
   todayStatus, markDose, dayKey, byPerson, adherence, missedCount, daysLeft, lowStock, runsOutText, setActive, refillStock,
   suggestedRefill, timeWords, foodHint, medicineListText,
@@ -12,6 +13,7 @@ import {
 
 export default function Medicines() {
   const [meds, setMeds] = useSection('medicines');
+  const c = useTheme();
   const now = new Date();
   const [view, setView] = useState(null);
   const day = dayKey(now);
@@ -74,9 +76,8 @@ export default function Medicines() {
               return (
                 <View key={m.id} style={{ opacity: m.active === false ? 0.55 : 1 }}>
                   <ListItem title={`${m.name}${m.dose ? ` · ${m.dose}` : ''}`} onPress={() => setView(m.id)}
-                    sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${m.endDate}` : ''].filter(Boolean).join(' · ')}
-                    right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <Glyph name="chevron-forward" size={18} color="#8E8E93" />} />
-                  <Toggle label="Taking it now" value={m.active !== false} onValueChange={(on) => setMeds((s) => ({ ...s, items: s.items.map((x) => (x.id === m.id ? setActive(x, on) : x)) }))} />
+                    sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${dateYear(m.endDate)}` : ''].filter(Boolean).join(' · ')}
+                    right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <Glyph name="chevron-forward" size={18} color={c.dim} />} />
                 </View>
               );
             })}
@@ -95,7 +96,7 @@ export default function Medicines() {
           const m = meds.items.find((x) => x.id === view);
           const pct = adherence(meds, m.id, 7, now);
           const left = daysLeft(m);
-          const rows = [['Dose', m.dose], ['Times', m.times.map(timeWords).join(', ')], ['With food', foodHint(m.food)], ['For', m.person], ['Stock', m.stock != null ? `${m.stock} left${left != null ? ` (about ${left} days)` : ''}` : ''], ['Started', m.startDate], ['Until', m.endDate], ['Note', m.note]].filter(([, v]) => v);
+          const rows = [['Dose', m.dose], ['Times', m.times.map(timeWords).join(', ')], ['With food', foodHint(m.food)], ['For', m.person], ['Stock', m.stock != null ? `${m.stock} left${left != null ? ` (about ${left} days)` : ''}` : ''], ['Started', dateYear(m.startDate)], ['Until', dateYear(m.endDate)], ['Note', m.note]].filter(([, v]) => v);
           return (
             <>
               <Card>
@@ -103,6 +104,7 @@ export default function Medicines() {
                 <T bold style={{ fontSize: 24, marginBottom: 14 }}>{m.name}</T>
                 {rows.map(([k, v]) => <View key={k} style={{ marginBottom: 14 }}><T small dim>{k}</T><T bold style={{ fontSize: 18 }}>{v}</T></View>)}
               </Card>
+              <Card><Toggle label="Taking it now" hint="Turn off to pause its reminders without deleting it." value={m.active !== false} onValueChange={(on) => setMeds((s) => ({ ...s, items: s.items.map((x) => (x.id === m.id ? setActive(x, on) : x)) }))} /></Card>
               <Btn title="Edit" icon="✏️" onPress={() => { setView(null); router.push({ pathname: '/medicine-edit', params: { id: m.id } }); }} />
             </>
           );

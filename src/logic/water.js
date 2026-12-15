@@ -12,12 +12,14 @@ export const DEFAULT_WATER = {
   // quiet: { enabled, from, to } - reminders inside that window wait until it ends (toolQuietCore.js); off unless set.
   remind: { enabled: true, everyMin: 60, from: '08:00', to: '21:00', stopAtGoal: true, alert: 'notification', days: [0, 1, 2, 3, 4, 5, 6], extraTimes: [] },   // alert: 'notification' | 'alarm' (rings full screen until Snooze / Done)
 };
+// alarm: ring the drink reminders as an alarm with the tone the person picked ({ enabled, uri, title, volume }); off unless set.
+export const DEFAULT_ALARM = { enabled: false, uri: '', title: '', volume: 80 };
 export const GOALS = [1500, 2000, 2500, 3000, 3500, 4000];
 export const GLASSES = [100, 150, 200, 250, 330, 500, 750, 1000];
 export const INTERVALS = [30, 45, 60, 90, 120, 180];
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const withDefaults = (w) => ({ ...DEFAULT_WATER, ...(w || {}), remind: { ...DEFAULT_WATER.remind, ...(w?.remind || {}) }, log: (w && w.log) || {} });
+export const withDefaults = (w) => ({ ...DEFAULT_WATER, ...(w || {}), remind: { ...DEFAULT_WATER.remind, ...(w?.remind || {}) }, alarm: { ...DEFAULT_ALARM, ...(w?.alarm || {}) }, log: (w && w.log) || {} });
 
 /**
  * What else counts, and how much of it as water: tea and coffee about 80% (the caffeine takes a little back), milk and juice

@@ -13,6 +13,7 @@ import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/ki
 import { withDefaults, setGoal, GLASSES, INTERVALS, remindDaysOf, toggleRemindDay, ALL_DAYS } from '../../logic/water';
 import { withQuiet, toolQuietOf } from '../../logic/toolQuietCore';
 import { weekdayShort } from '../../logic/dateText';
+import { toneSupported, listTones, defaultTone, toneTitle, previewTone, stopPreview, getAlarmVolume, setAlarmVolume } from '../../services/alarmTone';
 import { recommendGoals } from '../../logic/dailyGoals';
 
 const STEP_GOALS = [4000, 5000, 6000, 8000, 10000, 12000, 15000];
@@ -26,10 +27,14 @@ export default function Settings() {
   const [water, setWater] = useSection('water');
   const [note, setNote] = useState('');
   const [hours, setHours] = useState(false);
+  const [tones, setTones] = useState(false);
+  const [vol, setVol] = useState(() => getAlarmVolume());
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
   const w = withDefaults(water);
   const remind = (patch) => setWater((x) => { const cur = withDefaults(x); return { ...cur, remind: { ...cur.remind, ...patch } }; });
+  const alarm = (patch) => setWater((x) => { const cur = withDefaults(x); return { ...cur, alarm: { ...cur.alarm, ...patch } }; });
+  const toneName = w.alarm.title || toneTitle(w.alarm.uri) || 'Phone default alarm';
   const rec = recommendGoals(db, new Date());
   const stepAuto = db.steps?.autoGoal !== false;
   const stepGoal = rec.steps && stepAuto ? rec.steps.goal : db.steps?.goal || 8000;
@@ -69,6 +74,9 @@ export default function Settings() {
         <SwitchRow icon="🔔" title="Remind me to drink" value={w.remind.enabled} onChange={(v) => remind({ enabled: v })} />
         {w.remind.enabled ? <PickRow icon="⏰" title="How often" value={w.remind.everyMin} display={every(w.remind.everyMin)} options={INTERVALS.map((m) => ({ key: m, label: every(m) }))} onSelect={(m) => remind({ everyMin: m })} /> : null}
         {w.remind.enabled ? <SettingRow icon="🕗" title="Reminder hours and days" sub="When drink reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
+        {w.remind.enabled && toneSupported() ? <SwitchRow icon="⏰" title="Ring as an alarm" sub="Plays the tone and volume you choose" value={w.alarm.enabled} onChange={(v) => alarm({ enabled: v })} /> : null}
+        {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SettingRow icon="🎵" title="Ringtone" sub="Any tone on your phone" value={toneName} onPress={() => setTones(true)} /> : null}
+        {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="🔊" title="Ringing volume" value={Math.max(25, Math.min(100, Math.round(vol / 25) * 25))} display={`${vol}%`} options={[25, 50, 75, 100].map((p) => ({ key: p, label: `${p}%` }))} onSelect={(p) => { setAlarmVolume(p); setVol(p); alarm({ volume: p }); previewTone(w.alarm.uri); }} /> : null}
         <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
       </Group>
 
@@ -96,6 +104,15 @@ export default function Settings() {
             </>
           );
         })()}
+      </Detail>
+
+      <Detail open={tones} title="Ringtone" onClose={() => { stopPreview(); setTones(false); }}>
+        <Group footer="Tap a tone to hear it and use it. Changes the phone's alarm volume too.">
+          <SettingRow title="Phone default alarm" value={!w.alarm.uri ? '✓' : ''} chevron={false} onPress={() => { previewTone(defaultTone()); alarm({ uri: '', title: '' }); }} />
+          {listTones().map((x) => (
+            <SettingRow key={x.uri} title={x.title} sub={x.kind} value={w.alarm.uri === x.uri ? '✓' : ''} chevron={false} onPress={() => { previewTone(x.uri); alarm({ uri: x.uri, title: x.title }); }} />
+          ))}
+        </Group>
       </Detail>
 
       <Group title="Your data" footer={note || 'Everything you enter stays on this phone.'}>

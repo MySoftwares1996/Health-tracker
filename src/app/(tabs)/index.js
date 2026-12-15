@@ -107,9 +107,9 @@ export default function Home() {
         <Progress value={ml} goal={waterGoal} color={c.water} />
       </Card>
 
-      <Task icon="💊" title="Medicines" line={!hasItems ? t('No medicines added yet') : due.length ? tf('{n} to take', { n: due.length }) : t('All taken for today ✓')} onOpen={() => router.navigate('/medicines')}>
-        {!hasItems ? <Btn kind="plain" title="Add a medicine" onPress={() => router.push('/medicine-edit')} /> : null}
-        {due.slice(0, 3).map((d) => (
+      {hasItems ? (
+      <Task icon="💊" title="Medicines" line={due.length ? tf('{n} to take', { n: due.length }) : t('All taken for today ✓')} onOpen={() => router.navigate('/medicines')}>
+                {due.slice(0, 3).map((d) => (
           <View key={`${d.item.id}${d.time}`} style={{ marginBottom: 10 }}>
             <Row style={{ marginBottom: 8 }}>
               <View style={{ flex: 1 }}>
@@ -122,6 +122,7 @@ export default function Home() {
           </View>
         ))}
       </Task>
+      ) : null}
 
       {hs ? (
         <Card title="🎯 Habits" right={<T dim>{`${hs.done}/${hs.total}`}</T>}>

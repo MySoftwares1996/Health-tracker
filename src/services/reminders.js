@@ -17,6 +17,7 @@ import { todayKey } from '../logic/storeCore';
 import { reminderTimes as docTimes, reminderText as docText, withDefaults as docsOf } from '../logic/documentCore';
 import { reminderTimes as policyTimes, reminderText as policyText } from '../logic/insuranceCore';
 import { tr } from '../logic/i18n';
+import { alarmChannel } from './alarmTone';
 
 const MAX_BOOKED = 60;
 const LONG_SLOTS = 12;
@@ -56,7 +57,7 @@ export function plannedNotifications(db, now = new Date()) {
   const w = waterDefaults(db.water);
   for (const at of waterTimes(w, now, 2, 20, stepsToday)) {
     const m = waterMessage(w, at, now, stepsToday);
-    out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, category: 'water' });
+    out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, category: 'water', alarm: w.alarm.enabled });
   }
 
   const meds = db.medicines;
@@ -110,10 +111,12 @@ export function rescheduleAll(db) {
   chain = chain.then(async () => {
     try {
       await Notifications.cancelAllScheduledNotificationsAsync();
+      const wa = waterDefaults(db.water).alarm;
+      const alarmId = Platform.OS === 'android' && wa.enabled ? alarmChannel(wa.uri) : null;   // null: the default channel rings instead
       for (const n of plannedNotifications(db)) {
         await Notifications.scheduleNotificationAsync({
           content: { title: n.title, body: n.body, data: n.data, sound: true, ...(n.category ? { categoryIdentifier: n.category } : {}) },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, ...(Platform.OS === 'android' ? { channelId: CHANNEL } : {}) },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, ...(Platform.OS === 'android' ? { channelId: n.alarm && alarmId ? alarmId : CHANNEL } : {}) },
         });
       }
     } catch { /* the next change books again */ }

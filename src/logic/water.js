@@ -13,7 +13,7 @@ export const DEFAULT_WATER = {
   remind: { enabled: true, everyMin: 60, from: '08:00', to: '21:00', stopAtGoal: true, alert: 'notification', days: [0, 1, 2, 3, 4, 5, 6], extraTimes: [] },   // alert: 'notification' | 'alarm' (rings full screen until Snooze / Done)
 };
 // alarm: ring the drink reminders as an alarm with the tone the person picked ({ enabled, uri, title, volume }); off unless set.
-export const DEFAULT_ALARM = { enabled: false, uri: '', title: '', volume: 80 };
+export const DEFAULT_ALARM = { enabled: false, uri: '', title: '', volume: 80, repeat: true, repeatMin: 1, repeatCount: 5 };
 export const GOALS = [1500, 2000, 2500, 3000, 3500, 4000];
 export const GLASSES = [100, 150, 200, 250, 330, 500, 750, 1000];
 export const INTERVALS = [30, 45, 60, 90, 120, 180];
@@ -179,6 +179,32 @@ export function reminderTimes(w, now = new Date(), days = 2, cap = 40, steps = 0
   // Inside the tool's quiet hours a reminder waits for the end of the window (several that fall in it become one).
   const q = toolQuietOf(cur.quiet);
   return (quietActive(q) ? shiftAllOutOfQuiet(q, out) : out).slice(0, cap);
+}
+
+/**
+ * Alarm that keeps ringing: each reminder rings again every repeatMin minutes, repeatCount times, until a drink is logged
+ * after it. Returns the extra ring times (Dates), including those of a reminder that rang a few minutes ago, so a data
+ * change while the alarm is going does not drop its repeats. Empty unless alarm.enabled and alarm.repeat.
+ */
+export function repeatTimes(w, now = new Date(), steps = 0) {
+  const cur = withDefaults(w);
+  const a = cur.alarm;
+  if (!a.enabled || !a.repeat || !cur.remind.enabled) return [];
+  const gap = Math.max(1, Number(a.repeatMin) || 1);
+  const n = Math.max(0, Math.min(10, Number(a.repeatCount) || 0));
+  const span = gap * n * 60000;
+  const back = new Date(now.getTime() - span);
+  const base = [...reminderTimes(cur, back, 1, 40, steps).filter((at) => at.getTime() <= now.getTime()), ...reminderTimes(cur, now, 2, 40, steps)];
+  const drinks = (cur.log[dayKey(now)] || []).map((x) => new Date(x.at).getTime());
+  const out = [];
+  for (const at of base) {
+    if (drinks.some((t) => t > at.getTime())) continue;
+    for (let k = 1; k <= n; k++) {
+      const r = new Date(at.getTime() + k * gap * 60000);
+      if (r.getTime() > now.getTime() + 1000) out.push(r);
+    }
+  }
+  return out;
 }
 
 /** The words of a reminder booked now for a time on `at`'s day. */

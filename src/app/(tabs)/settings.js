@@ -76,6 +76,7 @@ export default function Settings() {
         {w.remind.enabled ? <SettingRow icon="🕗" title="Reminder hours and days" sub="When drink reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
         {w.remind.enabled && toneSupported() ? <SwitchRow icon="⏰" title="Ring as an alarm" sub="Plays the tone and volume you choose" value={w.alarm.enabled} onChange={(v) => alarm({ enabled: v })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SettingRow icon="🎵" title="Ringtone" sub="Any tone on your phone" value={toneName} onPress={() => setTones(true)} /> : null}
+        {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SwitchRow icon="🔁" title="Keep ringing" sub="Rings again every minute (5 times) until you log a drink" value={w.alarm.repeat} onChange={(v) => alarm({ repeat: v })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="🔊" title="Ringing volume" value={Math.max(25, Math.min(100, Math.round(vol / 25) * 25))} display={`${vol}%`} options={[25, 50, 75, 100].map((p) => ({ key: p, label: `${p}%` }))} onSelect={(p) => { setAlarmVolume(p); setVol(p); alarm({ volume: p }); previewTone(w.alarm.uri); }} /> : null}
         <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
       </Group>

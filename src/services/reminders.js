@@ -10,7 +10,7 @@
  */
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { reminderTimes as waterTimes, reminderMessage as waterMessage, withDefaults as waterDefaults, addDrink } from '../logic/water';
+import { reminderTimes as waterTimes, reminderMessage as waterMessage, withDefaults as waterDefaults, addDrink, repeatTimes as waterRepeats } from '../logic/water';
 import { upcomingReminders, reminderMessage as doseMessage, followUps, followUpMessage, lowStockMessage, refillTimeOf, markDose, dayKey } from '../logic/medicineCore';
 import { plan as walkPlan, ringText, stepsLastHourOf } from '../logic/walkCore';
 import { todayKey } from '../logic/storeCore';
@@ -58,6 +58,10 @@ export function plannedNotifications(db, now = new Date()) {
   for (const at of waterTimes(w, now, 2, 20, stepsToday)) {
     const m = waterMessage(w, at, now, stepsToday);
     out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, category: 'water', alarm: w.alarm.enabled });
+  }
+  for (const at of waterRepeats(w, now, stepsToday)) {
+    const m = waterMessage(w, at, now, stepsToday);
+    out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl, repeat: true }, category: 'water', alarm: true });
   }
 
   const meds = db.medicines;

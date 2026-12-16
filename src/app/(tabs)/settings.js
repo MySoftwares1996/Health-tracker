@@ -14,6 +14,7 @@ import { withDefaults, setGoal, GLASSES, INTERVALS, remindDaysOf, toggleRemindDa
 import { withQuiet, toolQuietOf } from '../../logic/toolQuietCore';
 import { weekdayShort } from '../../logic/dateText';
 import { toneSupported, listTones, defaultTone, toneTitle, previewTone, stopPreview, getAlarmVolume, setAlarmVolume } from '../../services/alarmTone';
+import { diagnose, testWaterAlarm } from '../../services/reminders';
 import { recommendGoals } from '../../logic/dailyGoals';
 
 const STEP_GOALS = [4000, 5000, 6000, 8000, 10000, 12000, 15000];
@@ -28,6 +29,7 @@ export default function Settings() {
   const [note, setNote] = useState('');
   const [hours, setHours] = useState(false);
   const [tones, setTones] = useState(false);
+  const [testNote, setTestNote] = useState('');
   const [vol, setVol] = useState(() => getAlarmVolume());
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
@@ -78,6 +80,7 @@ export default function Settings() {
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SettingRow icon="🎵" title="Ringtone" sub="Any tone on your phone" value={toneName} onPress={() => setTones(true)} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SwitchRow icon="🔁" title="Keep ringing" sub="Rings again every minute (5 times) until you log a drink" value={w.alarm.repeat} onChange={(v) => alarm({ repeat: v })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="🔊" title="Ringing volume" value={Math.max(25, Math.min(100, Math.round(vol / 25) * 25))} display={`${vol}%`} options={[25, 50, 75, 100].map((p) => ({ key: p, label: `${p}%` }))} onSelect={(p) => { setAlarmVolume(p); setVol(p); alarm({ volume: p }); previewTone(w.alarm.uri); }} /> : null}
+        {w.remind.enabled ? <SettingRow icon="🧪" title="Test the reminder" sub={testNote || 'Rings in 5 seconds and checks permissions'} chevron={false} onPress={async () => { setTestNote('Checking...'); const ok = await testWaterAlarm(db); setTestNote(`${ok ? 'Test sent: wait 5 seconds. ' : 'Could not send the test. '}${await diagnose()}`); }} /> : null}
         <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
       </Group>
 

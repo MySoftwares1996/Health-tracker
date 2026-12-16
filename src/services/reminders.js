@@ -139,3 +139,29 @@ export function applyAction(db, data, action, now = new Date()) {
   if (data.kind === 'water' && action === 'drink') return { ...db, water: addDrink(db.water, Number(data.ml) || 250, now) };
   return null;
 }
+
+/** A check for "I get no reminders": are notifications allowed, how many are booked, when is the next. */
+export async function diagnose() {
+  if (Platform.OS === 'web') return 'Reminders work on the phone only.';
+  try {
+    const perm = await Notifications.getPermissionsAsync();
+    const booked = await Notifications.getAllScheduledNotificationsAsync();
+    const times = booked.map((b) => b.trigger?.value ?? b.trigger?.date ?? null).filter(Boolean).map((v) => new Date(v)).filter((d) => !Number.isNaN(d.getTime())).sort((a, b) => a - b);
+    const next = times[0] ? times[0].toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'none';
+    return `Notifications: ${perm.status === 'granted' ? 'allowed' : 'NOT allowed - switch them on in the phone settings'}. Booked: ${booked.length}. Next: ${next}.`;
+  } catch (e) { return `Could not check: ${String(e?.message || e)}`; }
+}
+
+/** Rings a test water reminder in 5 seconds, on the same channel (alarm tone when that is switched on). */
+export async function testWaterAlarm(db) {
+  if (Platform.OS === 'web') return false;
+  try {
+    const wa = waterDefaults(db.water).alarm;
+    const id = Platform.OS === 'android' && wa.enabled ? alarmChannel(wa.uri) : null;
+    await Notifications.scheduleNotificationAsync({
+      content: { title: '💧 Test: time for water', body: 'If you hear and see this, water alarms work.', sound: true },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...(Platform.OS === 'android' ? { channelId: id || CHANNEL } : {}) },
+    });
+    return true;
+  } catch { return false; }
+}

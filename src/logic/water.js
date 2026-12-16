@@ -158,7 +158,9 @@ export function reminderTimes(w, now = new Date(), days = 2, cap = 40, steps = 0
   if (!r.enabled) return [];
   const step = Math.max(15, Number(r.everyMin) || 60);
   const from = minutesOf(r.from, 8 * 60);
-  const to = Math.max(from, minutesOf(r.to, 21 * 60));
+  // An end earlier than the start (11:00 to 07:30) is overnight: the window runs past midnight to the next morning.
+  const end = minutesOf(r.to, 21 * 60);
+  const to = end >= from ? end : end + 24 * 60;
   const out = [];
   const onDays = remindDaysOf(cur);
   const extras = extraTimesOf(cur).map((x) => minutesOf(x, -1)).filter((m) => m >= 0);

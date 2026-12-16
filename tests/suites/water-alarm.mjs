@@ -15,5 +15,9 @@ ck('five repeats after the next reminder', r.filter((d) => d > next && d <= new 
 const drank = addDrink(base, 250, new Date(2026, 11, 15, 10, 0, 20));
 ck('a drink after the reminder stops its repeats', !repeatTimes(drank, now).some((d) => d < new Date(2026, 11, 15, 10, 10)));
 ck('withDefaults has repeat on', withDefaults({}).alarm.repeat === true);
+const night = { remind: { enabled: true, everyMin: 90, from: '11:00', to: '07:30', stopAtGoal: false } };
+const nt = reminderTimes(night, new Date(2026, 11, 15, 10, 0), 1, 40);
+ck('overnight window rings through the evening and night', nt.length > 6 && nt.some((d) => d.getDate() === 16 && d.getHours() === 6));
+ck('overnight window stops at the end time', nt.every((d) => d <= new Date(2026, 11, 16, 7, 30)));
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

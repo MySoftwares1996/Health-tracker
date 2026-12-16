@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
+import { takeQueuedDrinks } from '../services/alarmTone';
+import { mergeQueued } from '../logic/water';
 import { syncPlaces } from '../services/places';
 import { regionsFor } from '../logic/habitCore';
 import ScreenUsageSync from '../services/screenUsage';
@@ -38,7 +40,9 @@ function Reminders() {
     Notifications.getLastNotificationResponseAsync().then((r) => r && onResponse(r)).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
     const tick = setInterval(() => rescheduleAll(latest.current), 15 * 60000);
-    const app = AppState.addEventListener('change', (st) => { if (st === 'active') rescheduleAll(latest.current); });
+    const takeDrinks = () => { const q = takeQueuedDrinks(); if (q.length) update((d) => ({ ...d, water: mergeQueued(d.water, q) })); };
+    takeDrinks();
+    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { takeDrinks(); rescheduleAll(latest.current); } });
     return () => { sub.remove(); clearInterval(tick); app.remove(); };
   }, [update]);
 

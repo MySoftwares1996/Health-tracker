@@ -91,6 +91,19 @@ class AlarmToneModule : Module() {
 
     Function("stopPreview") { stop() }
 
+    // Real alarms: [{ id, at (ms), title, body, uri, ml, loopSec }] replaces the planned water alarms.
+    Function("scheduleAlarms") { json: String ->
+      val c = ctx()
+      if (c != null) { try { AlarmStore.scheduleWater(c, org.json.JSONArray(json)) } catch (_: Exception) { } }
+    }
+    Function("scheduleOne") { json: String ->
+      val c = ctx()
+      if (c != null) { try { AlarmStore.scheduleOne(c, org.json.JSONObject(json)) } catch (_: Exception) { } }
+    }
+    Function("cancelAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelWater(c) } catch (_: Exception) { } } }
+    Function("takeQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.takeQueue(c) }
+
+
     // A channel's sound cannot change once made, so each tone gets its own channel id; the caller passes it to the notification.
     Function("makeChannel") { id: String, name: String, uri: String ->
       val c = ctx()

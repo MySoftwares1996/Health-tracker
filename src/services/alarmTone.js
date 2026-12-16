@@ -25,3 +25,11 @@ export const alarmChannel = (uri) => {
   const id = channelIdFor(uri);
   return safe((m) => { m.makeChannel(id, 'Water alarm', uri || ''); return id; }, null);
 };
+
+/** Real alarms (ring full screen like the clock app). items: [{ id: 'w…', at: ms, title, body, uri, ml, loopSec }] replaces the planned water alarms. */
+export const alarmsSupported = () => !!Tone && typeof Tone.scheduleAlarms === 'function';
+export const scheduleAlarms = (items) => safe((m) => m.scheduleAlarms(JSON.stringify(items)), undefined);
+export const scheduleOneAlarm = (item) => safe((m) => m.scheduleOne(JSON.stringify(item)), undefined);
+export const cancelAlarms = () => safe((m) => m.cancelAlarms(), undefined);
+/** Drinks tapped on the alarm while the app was closed: [{ id, at, ml }]. */
+export const takeQueuedDrinks = () => { try { return alarmsSupported() ? JSON.parse(Tone.takeQueued() || '[]') : []; } catch { return []; } };

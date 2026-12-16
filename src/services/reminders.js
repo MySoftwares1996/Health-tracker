@@ -17,7 +17,7 @@ import { todayKey } from '../logic/storeCore';
 import { reminderTimes as docTimes, reminderText as docText, withDefaults as docsOf } from '../logic/documentCore';
 import { reminderTimes as policyTimes, reminderText as policyText } from '../logic/insuranceCore';
 import { tr } from '../logic/i18n';
-import { alarmChannel } from './alarmTone';
+import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms } from './alarmTone';
 
 const MAX_BOOKED = 60;
 const LONG_SLOTS = 12;
@@ -59,7 +59,7 @@ export function plannedNotifications(db, now = new Date()) {
     const m = waterMessage(w, at, now, stepsToday);
     out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, category: 'water', alarm: w.alarm.enabled });
   }
-  for (const at of waterRepeats(w, now, stepsToday)) {
+  for (const at of (alarmsSupported() ? [] : waterRepeats(w, now, stepsToday))) {
     const m = waterMessage(w, at, now, stepsToday);
     out.push({ at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl, repeat: true }, category: 'water', alarm: true });
   }
@@ -116,8 +116,13 @@ export function rescheduleAll(db) {
     try {
       await Notifications.cancelAllScheduledNotificationsAsync();
       const wa = waterDefaults(db.water).alarm;
-      const alarmId = Platform.OS === 'android' && wa.enabled ? alarmChannel(wa.uri) : null;   // null: the default channel rings instead
-      for (const n of plannedNotifications(db)) {
+      const alarmId = Platform.OS === 'android' && wa.enabled && !alarmsSupported() ? alarmChannel(wa.uri) : null;   // null: the default channel rings instead
+      const plan = plannedNotifications(db);
+      const real = Platform.OS === 'android' && wa.enabled && alarmsSupported();   // water reminders ring as real alarms
+      if (real) {
+        scheduleAlarms(plan.filter((n) => n.data.kind === 'water').slice(0, 24).map((n) => ({ id: `w${n.at.getTime()}`, at: n.at.getTime(), title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec: wa.repeat ? 120 : 20 })));
+      } else if (Platform.OS === 'android') cancelAlarms();
+      for (const n of real ? plan.filter((x) => x.data.kind !== 'water') : plan) {
         await Notifications.scheduleNotificationAsync({
           content: { title: n.title, body: n.body, data: n.data, sound: true, ...(n.category ? { categoryIdentifier: n.category } : {}) },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, ...(Platform.OS === 'android' ? { channelId: n.alarm && alarmId ? alarmId : CHANNEL } : {}) },
@@ -157,6 +162,10 @@ export async function testWaterAlarm(db) {
   if (Platform.OS === 'web') return false;
   try {
     const wa = waterDefaults(db.water).alarm;
+    if (Platform.OS === 'android' && wa.enabled && alarmsSupported()) {
+      scheduleOneAlarm({ id: 'test', at: Date.now() + 5000, title: '💧 Test: time for water', body: 'This is how your water alarm rings.', uri: wa.uri || '', ml: 250, loopSec: 30 });
+      return true;
+    }
     const id = Platform.OS === 'android' && wa.enabled ? alarmChannel(wa.uri) : null;
     await Notifications.scheduleNotificationAsync({
       content: { title: '💧 Test: time for water', body: 'If you hear and see this, water alarms work.', sound: true },

@@ -35,5 +35,6 @@ export const cancelAlarms = () => safe((m) => m.cancelAlarms(), undefined);
 export const takeQueuedDrinks = () => { try { return alarmsSupported() ? JSON.parse(Tone.takeQueued() || '[]') : []; } catch { return []; } };
 
 /** "Display over other apps": lets the alarm screen open on top while the phone is in use. */
+export const overlaySupported = () => !!Tone && typeof Tone.canOverlay === 'function';
 export const canOverlay = () => safe((m) => (typeof m.canOverlay === 'function' ? !!m.canOverlay() : true), true);
 export const openOverlaySettings = () => safe((m) => m.openOverlaySettings(), undefined);

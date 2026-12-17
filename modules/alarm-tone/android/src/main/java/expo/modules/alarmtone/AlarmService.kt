@@ -27,6 +27,7 @@ class AlarmService : Service() {
     const val ACTION_DONE = "expo.modules.alarmtone.DONE"
     const val ACTION_SNOOZE = "expo.modules.alarmtone.SNOOZE"
     const val ACTION_DRANK = "expo.modules.alarmtone.DRANK"
+    const val ACTION_QUIET = "expo.modules.alarmtone.QUIET"
     private const val CHANNEL = "water-alarm-ring"
     private const val NOTE_ID = 7301
     const val SNOOZE_MIN = 10
@@ -50,7 +51,13 @@ class AlarmService : Service() {
         AlarmStore.scheduleOne(this, JSONObject().put("id", "snooze").put("at", at).put("title", title).put("body", body).put("uri", uri).put("ml", ml).put("loopSec", loopSec))
         finish(); return START_NOT_STICKY
       }
-      ACTION_DRANK -> { AlarmStore.queueDrink(this, ml); finish(); return START_NOT_STICKY }
+      ACTION_QUIET -> {                      // an amount was picked: the sound stops while the person drinks
+        handler.removeCallbacksAndMessages(null)
+        stopSound()
+        handler.postDelayed({ finish() }, 120000L)
+        return START_NOT_STICKY
+      }
+      ACTION_DRANK -> { AlarmStore.queueDrink(this, intent.getIntExtra("ml", ml)); finish(); return START_NOT_STICKY }
     }
     title = intent?.getStringExtra("title") ?: "Time for water"
     body = intent?.getStringExtra("body") ?: ""
@@ -113,12 +120,16 @@ class AlarmService : Service() {
     handler.postDelayed({ finish() }, loopSec * 1000L)
   }
 
-  private fun finish() {
-    handler.removeCallbacksAndMessages(null)
+  private fun stopSound() {
     try { player?.stop() } catch (_: Exception) { }
     try { player?.release() } catch (_: Exception) { }
     player = null
     try { (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel() } catch (_: Exception) { }
+  }
+
+  private fun finish() {
+    handler.removeCallbacksAndMessages(null)
+    stopSound()
     sendBroadcast(Intent(AlarmActivity.ACTION_CLOSE).setPackage(packageName))
     stopForeground(STOP_FOREGROUND_REMOVE)
     stopSelf()

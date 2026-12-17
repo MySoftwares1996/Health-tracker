@@ -91,6 +91,11 @@ class AlarmService : Service() {
       .build()
     if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE_ID, note)
 
+    // While the phone is in use a full-screen intent only shows a banner; with "Display over other apps" allowed the screen can open itself.
+    try {
+      startActivity(Intent(this, AlarmActivity::class.java).putExtra("title", title).putExtra("body", body).putExtra("ml", ml)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+    } catch (_: Exception) { }
     try {
       val mp = MediaPlayer()
       mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())

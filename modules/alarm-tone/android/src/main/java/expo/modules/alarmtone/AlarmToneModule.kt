@@ -100,6 +100,15 @@ class AlarmToneModule : Module() {
       val c = ctx()
       if (c != null) { try { AlarmStore.scheduleOne(c, org.json.JSONObject(json)) } catch (_: Exception) { } }
     }
+    Function("canOverlay") { val c = ctx(); c != null && android.provider.Settings.canDrawOverlays(c) }
+    Function("openOverlaySettings") {
+      val c = ctx()
+      if (c != null) {
+        val i = android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.packageName))
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { c.startActivity(i) } catch (_: Exception) { }
+      }
+    }
     Function("cancelAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelWater(c) } catch (_: Exception) { } } }
     Function("takeQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.takeQueue(c) }
 

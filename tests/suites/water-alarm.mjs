@@ -1,5 +1,5 @@
 /** Alarm that keeps ringing: repeats follow each reminder until a drink is logged after it. */
-import { repeatTimes, reminderTimes, withDefaults, addDrink } from '../../src/logic/water.js';
+import { repeatTimes, reminderTimes, reminderMessage, paceNow, withDefaults, addDrink } from '../../src/logic/water.js';
 
 let pass = 0; let fail = 0;
 const ck = (n, ok) => { if (ok) pass++; else { fail++; console.log(`FAIL ${n}`); } };
@@ -19,5 +19,9 @@ const night = { remind: { enabled: true, everyMin: 90, from: '11:00', to: '07:30
 const nt = reminderTimes(night, new Date(2026, 11, 15, 10, 0), 1, 40);
 ck('overnight window rings through the evening and night', nt.length > 6 && nt.some((d) => d.getDate() === 16 && d.getHours() === 6));
 ck('overnight window stops at the end time', nt.every((d) => d <= new Date(2026, 11, 16, 7, 30)));
+ck('overnight evening reminder is not "small sips"', reminderMessage(night, new Date(2026, 11, 15, 20, 0), new Date(2026, 11, 15, 19, 30)).title !== '💧 Small sips now');
+ck('overnight: just before the end is small sips', reminderMessage(night, new Date(2026, 11, 16, 7, 0), new Date(2026, 11, 15, 19, 30)).title === '💧 Small sips now');
+ck('overnight pace: nothing expected before the start', paceNow(night, new Date(2026, 11, 15, 8, 0)).share === 0);
+ck('overnight pace: part way at 23:00', (() => { const x = paceNow(night, new Date(2026, 11, 15, 23, 0)).share; return x > 0.3 && x < 0.7; })());
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

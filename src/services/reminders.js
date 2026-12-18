@@ -49,6 +49,15 @@ export async function setupNotifications() {
   return true;
 }
 
+/** The words on the native alarm screen, in the app's language. {n} {s} stand for the numbers the screen fills in. */
+const alarmWords = () => ({
+  question: tr('How much will you drink?'), drink: tr('Drink'), sip: tr('seconds · sip slowly'), finished: tr('I finished'), cancel: tr('Cancel'),
+  hint: tr('You get {s} seconds to drink, then it is added to your water.'), snooze: tr('Snooze {n} min'), snoozeShort: tr('Snooze'), done: tr('Done'), iDrank: tr('I drank'),
+});
+const alarmItem = (wa, n, id, at, loopSec) => ({
+  id, at, title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec, volume: wa.volume, amounts: wa.amounts, drinkSec: wa.drinkSec, snoozeMin: wa.snoozeMin, ui: alarmWords(),
+});
+
 /** Everything that should be booked now, soonest first: [{ at: Date, title, body, data, category }]. */
 export function plannedNotifications(db, now = new Date()) {
   const out = [];
@@ -120,7 +129,7 @@ export function rescheduleAll(db) {
       const plan = plannedNotifications(db);
       const real = Platform.OS === 'android' && wa.enabled && alarmsSupported();   // water reminders ring as real alarms
       if (real) {
-        scheduleAlarms(plan.filter((n) => n.data.kind === 'water').slice(0, 24).map((n) => ({ id: `w${n.at.getTime()}`, at: n.at.getTime(), title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec: wa.repeat ? 120 : 20 })));
+        scheduleAlarms(plan.filter((n) => n.data.kind === 'water').slice(0, 24).map((n) => alarmItem(wa, n, `w${n.at.getTime()}`, n.at.getTime(), wa.repeat ? 120 : 20)));
       } else if (Platform.OS === 'android') cancelAlarms();
       for (const n of real ? plan.filter((x) => x.data.kind !== 'water') : plan) {
         await Notifications.scheduleNotificationAsync({
@@ -163,7 +172,7 @@ export async function testWaterAlarm(db) {
   try {
     const wa = waterDefaults(db.water).alarm;
     if (Platform.OS === 'android' && wa.enabled && alarmsSupported()) {
-      scheduleOneAlarm({ id: 'test', at: Date.now() + 5000, title: '💧 Test: time for water', body: 'This is how your water alarm rings.', uri: wa.uri || '', ml: 250, loopSec: 30 });
+      scheduleOneAlarm(alarmItem(wa, { title: '💧 Test: time for water', body: 'This is how your water alarm rings.', data: { ml: wa.amounts?.[0] || 250 } }, 'test', Date.now() + 5000, 30));
       return true;
     }
     const id = Platform.OS === 'android' && wa.enabled ? alarmChannel(wa.uri) : null;

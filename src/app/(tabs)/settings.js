@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { APP_VERSION } from '../../version';
 import { useStore, useSection } from '../../state/store';
@@ -30,6 +30,8 @@ export default function Settings() {
   const [hours, setHours] = useState(false);
   const [tones, setTones] = useState(false);
   const [testNote, setTestNote] = useState('');
+  const [, setBack] = useState(0);
+  useEffect(() => { const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setBack((n) => n + 1); }); return () => sub.remove(); }, []);   // re-read the "Display over other apps" state after the phone's settings page
   const [vol, setVol] = useState(() => getAlarmVolume());
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
@@ -79,6 +81,8 @@ export default function Settings() {
         {w.remind.enabled && toneSupported() ? <SwitchRow icon="⏰" title="Ring as an alarm" sub="A real alarm: rings full screen with your tone and volume" value={w.alarm.enabled} onChange={(v) => alarm({ enabled: v })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SettingRow icon="🎵" title="Ringtone" sub="Any tone on your phone" value={toneName} onPress={() => setTones(true)} /> : null}
         {w.remind.enabled && overlaySupported() && w.alarm.enabled ? <SettingRow icon="📱" title="Full screen while I use the phone" sub={canOverlay() ? 'Allowed. Tap to review' : 'Tap, then allow "Display over other apps"'} value={canOverlay() ? 'On' : 'Off'} onPress={openOverlaySettings} /> : null}
+        {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="🥤" title="Drinking time" value={w.alarm.drinkSec} display={`${w.alarm.drinkSec} s`} options={[30, 60, 90, 120].map((x) => ({ key: x, label: `${x} s` }))} onSelect={(x) => alarm({ drinkSec: x })} /> : null}
+        {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="😴" title="Snooze" value={w.alarm.snoozeMin} display={`${w.alarm.snoozeMin} min`} options={[5, 10, 15, 30].map((x) => ({ key: x, label: `${x} min` }))} onSelect={(x) => alarm({ snoozeMin: x })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SwitchRow icon="🔁" title="Keep ringing" sub="Rings until you tap a button (up to 2 minutes); off: 20 seconds" value={w.alarm.repeat} onChange={(v) => alarm({ repeat: v })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="🔊" title="Ringing volume" value={Math.max(25, Math.min(100, Math.round(vol / 25) * 25))} display={`${vol}%`} options={[25, 50, 75, 100].map((p) => ({ key: p, label: `${p}%` }))} onSelect={(p) => { setAlarmVolume(p); setVol(p); alarm({ volume: p }); previewTone(w.alarm.uri); }} /> : null}
         {w.remind.enabled ? <SettingRow icon="🧪" title="Test the reminder" sub={testNote || 'Rings in 5 seconds and checks permissions'} chevron={false} onPress={async () => { setTestNote('Checking...'); const ok = await testWaterAlarm(db); setTestNote(`${ok ? 'Test sent: wait 5 seconds. ' : 'Could not send the test. '}${await diagnose()}`); }} /> : null}

@@ -13,7 +13,7 @@ export const DEFAULT_WATER = {
   remind: { enabled: true, everyMin: 60, from: '08:00', to: '21:00', stopAtGoal: true, alert: 'notification', days: [0, 1, 2, 3, 4, 5, 6], extraTimes: [] },   // alert: 'notification' | 'alarm' (rings full screen until Snooze / Done)
 };
 // alarm: ring the drink reminders as an alarm with the tone the person picked ({ enabled, uri, title, volume }); off unless set.
-export const DEFAULT_ALARM = { enabled: false, uri: '', title: '', volume: 80, repeat: true, repeatMin: 1, repeatCount: 5 };
+export const DEFAULT_ALARM = { enabled: false, uri: '', title: '', volume: 80, repeat: true, repeatMin: 1, repeatCount: 5, amounts: [250, 350, 500], drinkSec: 60, snoozeMin: 10 };
 export const GOALS = [1500, 2000, 2500, 3000, 3500, 4000];
 export const GLASSES = [100, 150, 200, 250, 330, 500, 750, 1000];
 export const INTERVALS = [30, 45, 60, 90, 120, 180];
@@ -215,8 +215,10 @@ export function reminderMessage(w, at, now = new Date(), steps = 0) {
   const today = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
   const goal = goalOn(cur, at);
   const L = (ml) => `${(ml / 1000).toFixed(1).replace(/\.0$/, '')} L`;
-  const m = at.getHours() * 60 + at.getMinutes();
-  const from = minutesOf(cur.remind.from, 8 * 60); const to = minutesOf(cur.remind.to, 21 * 60);
+  const from = minutesOf(cur.remind.from, 8 * 60); const end = minutesOf(cur.remind.to, 21 * 60);
+  const to = end >= from ? end : end + 24 * 60;                       // an overnight window ends the next morning
+  let m = at.getHours() * 60 + at.getMinutes();
+  if (to > 24 * 60 && m <= to - 24 * 60) m += 24 * 60;                // after midnight still belongs to that window
   // The first of the day, and the last hour: a morning start, and small sips before sleep.
   if (m <= from) return { title: '💧 Start with a glass', body: `A glass of water to start the day. Goal: ${L(goal)}.` };
   if (m >= to - 60) return { title: '💧 Small sips now', body: `Nearly bedtime: a few sips rather than a big glass, so your sleep is not broken.` };
@@ -238,8 +240,10 @@ export const drinksOn = (w, d = new Date()) => (withDefaults(w).log[dayKey(d)] |
 export function paceNow(w, now = new Date()) {
   const cur = withDefaults(w);
   const from = minutesOf(cur.remind.from, 8 * 60);
-  const to = Math.max(from + 1, minutesOf(cur.remind.to, 21 * 60));
-  const m = now.getHours() * 60 + now.getMinutes();
+  const end = minutesOf(cur.remind.to, 21 * 60);
+  const to = end > from ? end : end + 24 * 60;                        // an overnight window ends the next morning
+  let m = now.getHours() * 60 + now.getMinutes();
+  if (to > 24 * 60 && m <= to - 24 * 60) m += 24 * 60;
   const share = Math.min(1, Math.max(0, (m - from) / (to - from)));
   const expected = Math.round((goalOn(cur, now) * share) / 50) * 50;
   return { expected, behind: Math.max(0, expected - totalOn(cur, now)), share };

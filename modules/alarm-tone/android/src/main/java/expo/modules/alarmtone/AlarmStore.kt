@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /**
  * The water alarms: real alarm-clock alarms (AlarmManager.setAlarmClock) that wake the phone and ring full screen.
- * Each item: { id, at (ms), title, body, uri, ml, loopSec }. Ids starting with "w" are the planned water alarms (replaced as a
+ * Each item: { id, at (ms), title, body, uri, ml, loopSec, volume, amounts[], drinkSec, snoozeMin, ui{labels} }. Ids starting with "w" are the planned water alarms (replaced as a
  * set on every booking); "snooze" and "test" are single ones. Items are kept so they can be booked again after a restart.
  */
 object AlarmStore {
@@ -24,8 +24,7 @@ object AlarmStore {
   private fun pending(ctx: Context, o: JSONObject): PendingIntent {
     val id = o.optString("id")
     val i = Intent(ctx, AlarmReceiver::class.java).setAction(ACTION_RING)
-    i.putExtra("id", id).putExtra("title", o.optString("title")).putExtra("body", o.optString("body"))
-      .putExtra("uri", o.optString("uri")).putExtra("ml", o.optInt("ml", 250)).putExtra("loopSec", o.optInt("loopSec", 120))
+    i.putExtra("id", id).putExtra("item", o.toString())
     return PendingIntent.getBroadcast(ctx, id.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 

@@ -122,7 +122,8 @@ class AlarmToneModule : Module() {
       }
     }
     Function("cancelAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelWater(c) } catch (_: Exception) { } } }
-    Function("takeQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.takeQueue(c) }
+    Function("peekQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.peekQueue(c) }
+    Function("ackQueued") { json: String -> val c = ctx(); if (c != null) { try { AlarmStore.ackQueue(c, org.json.JSONArray(json)) } catch (_: Exception) { } } }
 
 
     // A channel's sound cannot change once made, so each tone gets its own channel id; the caller passes it to the notification.

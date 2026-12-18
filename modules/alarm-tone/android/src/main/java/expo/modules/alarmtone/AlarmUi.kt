@@ -48,6 +48,8 @@ class AlarmUi(private val ctx: Context, private val item: JSONObject, private va
 
   private fun button(text: String, color: String, h: Int = 56, size: Float = 19f, onClick: () -> Unit): Button {
     val b = Button(ctx); b.text = text; b.textSize = size; b.isAllCaps = false; b.setTextColor(Color.WHITE); b.setBackgroundColor(Color.parseColor(color))
+    b.contentDescription = text
+    b.minimumHeight = dp(48)
     b.setOnClickListener { onClick() }
     b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(h)).also { it.topMargin = dp(12) }
     return b

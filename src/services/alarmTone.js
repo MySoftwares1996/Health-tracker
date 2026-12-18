@@ -1,9 +1,10 @@
 /** The phone's own tones and alarm volume for the water reminders (Android). Safe to call where the native part is missing. */
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
+import { quiet } from '../logic/errorLog';
 
 const Tone = Platform.OS === 'android' ? requireOptionalNativeModule('AlarmTone') : null;
-const safe = (fn, fallback) => { try { return Tone ? fn(Tone) : fallback; } catch { return fallback; } };
+const safe = (fn, fallback) => { try { return Tone ? fn(Tone) : fallback; } catch (e) { quiet('alarmTone')(e); return fallback; } };
 
 export const toneSupported = () => !!Tone;
 export const defaultTone = () => safe((m) => m.defaultUri(), '');
@@ -31,8 +32,10 @@ export const alarmsSupported = () => !!Tone && typeof Tone.scheduleAlarms === 'f
 export const scheduleAlarms = (items) => safe((m) => m.scheduleAlarms(JSON.stringify(items)), undefined);
 export const scheduleOneAlarm = (item) => safe((m) => m.scheduleOne(JSON.stringify(item)), undefined);
 export const cancelAlarms = () => safe((m) => m.cancelAlarms(), undefined);
-/** Drinks tapped on the alarm while the app was closed: [{ id, at, ml }]. */
-export const takeQueuedDrinks = () => { try { return alarmsSupported() ? JSON.parse(Tone.takeQueued() || '[]') : []; } catch { return []; } };
+/** Drinks tapped on the alarm while the app was closed: [{ id, at, ml, day }]. They stay in the phone's queue until ackQueuedDrinks. */
+export const peekQueuedDrinks = () => { try { return alarmsSupported() ? JSON.parse(Tone.peekQueued() || '[]') : []; } catch (e) { quiet('alarmTone')(e); return []; } };
+/** Says these drinks are saved, so the phone can forget them. */
+export const ackQueuedDrinks = (ids) => safe((m) => m.ackQueued(JSON.stringify(ids)), undefined);
 
 /** "Display over other apps": lets the alarm screen open on top while the phone is in use. */
 export const overlaySupported = () => !!Tone && typeof Tone.canOverlay === 'function';

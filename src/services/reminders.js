@@ -10,18 +10,23 @@
  */
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { reminderTimes as waterTimes, reminderMessage as waterMessage, withDefaults as waterDefaults, addDrink, repeatTimes as waterRepeats } from '../logic/water';
+import { reminderTimes as waterTimes, reminderMessage as waterMessage, withDefaults as waterDefaults, addDrink, repeatTimes as waterRepeats, goalOn, totalOn, dayKey as waterDayKey } from '../logic/water';
 import { upcomingReminders, reminderMessage as doseMessage, followUps, followUpMessage, lowStockMessage, refillTimeOf, markDose, dayKey } from '../logic/medicineCore';
 import { plan as walkPlan, ringText, stepsLastHourOf } from '../logic/walkCore';
 import { todayKey } from '../logic/storeCore';
 import { reminderTimes as docTimes, reminderText as docText, withDefaults as docsOf } from '../logic/documentCore';
 import { reminderTimes as policyTimes, reminderText as policyText } from '../logic/insuranceCore';
 import { tr } from '../logic/i18n';
+import { makeSerial } from '../logic/serialQueue';
+import { quiet } from '../logic/errorLog';
 import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms } from './alarmTone';
 
 const MAX_BOOKED = 60;
 const LONG_SLOTS = 12;
 const CHANNEL = 'reminders';
+const ALARM_DAYS = 7;                 // water alarms are booked this many days ahead, so a week without opening the app still rings
+const ALARM_CAP = 120;                // and at most this many (Android allows far more)
+const REBOOK_MS = 6 * 3600000;        // an unchanged plan is booked again at least this often
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
@@ -54,9 +59,23 @@ const alarmWords = () => ({
   question: tr('How much will you drink?'), drink: tr('Drink'), sip: tr('seconds · sip slowly'), finished: tr('I finished'), cancel: tr('Cancel'),
   hint: tr('You get {s} seconds to drink, then it is added to your water.'), snooze: tr('Snooze {n} min'), snoozeShort: tr('Snooze'), done: tr('Done'), iDrank: tr('I drank'),
 });
-const alarmItem = (wa, n, id, at, loopSec) => ({
-  id, at, title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec, volume: wa.volume, amounts: wa.amounts, drinkSec: wa.drinkSec, snoozeMin: wa.snoozeMin, ui: alarmWords(),
+const alarmItem = (wa, n, id, at, loopSec, extra = {}) => ({
+  id, at, title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec, volume: wa.volume, amounts: wa.amounts, drinkSec: wa.drinkSec, snoozeMin: wa.snoozeMin, ui: alarmWords(), ...extra,
 });
+
+/**
+ * The water alarms for the next ALARM_DAYS days: [{ at, title, body, data, dayKey, goalMl, baseMl, stopAtGoal }].
+ * goalMl / baseMl (drunk so far, today only) let the phone keep quiet once the goal is reached by drinks tapped on an alarm.
+ */
+export function plannedWaterAlarms(db, now = new Date()) {
+  const w = waterDefaults(db.water);
+  const steps = Number(db.steps?.daily?.[todayKey(now)]) || 0;
+  return waterTimes(w, now, ALARM_DAYS, ALARM_CAP, steps).map((at) => {
+    const m = waterMessage(w, at, now, steps);
+    const day = waterDayKey(at);
+    return { at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, dayKey: day, goalMl: goalOn(w, at), baseMl: day === waterDayKey(now) ? totalOn(w, now) : 0, stopAtGoal: !!w.remind.stopAtGoal };
+  });
+}
 
 /** Everything that should be booked now, soonest first: [{ at: Date, title, body, data, category }]. */
 export function plannedNotifications(db, now = new Date()) {
@@ -117,29 +136,36 @@ export function plannedNotifications(db, now = new Date()) {
   return soonest([...short, ...long]);
 }
 
-let chain = Promise.resolve();
-/** Cancels every booked notification and books the current plan. Calls run one after another. */
+const serial = makeSerial(60000, 'reminders');   // one booking at a time; a phone call that never answers is given up on after a minute
+let lastPlan = '';
+/**
+ * Cancels the booked notifications and alarms and books the current plan, one call after another. A plan that is the same as
+ * the last booked one (and not older than REBOOK_MS) is left alone, so the many data changes do not rebook everything.
+ */
 export function rescheduleAll(db) {
-  if (Platform.OS === 'web' || !db) return chain;
-  chain = chain.then(async () => {
-    try {
-      await Notifications.cancelAllScheduledNotificationsAsync();
-      const wa = waterDefaults(db.water).alarm;
-      const alarmId = Platform.OS === 'android' && wa.enabled && !alarmsSupported() ? alarmChannel(wa.uri) : null;   // null: the default channel rings instead
-      const plan = plannedNotifications(db);
-      const real = Platform.OS === 'android' && wa.enabled && alarmsSupported();   // water reminders ring as real alarms
-      if (real) {
-        scheduleAlarms(plan.filter((n) => n.data.kind === 'water').slice(0, 24).map((n) => alarmItem(wa, n, `w${n.at.getTime()}`, n.at.getTime(), wa.repeat ? 120 : 20)));
-      } else if (Platform.OS === 'android') cancelAlarms();
-      for (const n of real ? plan.filter((x) => x.data.kind !== 'water') : plan) {
-        await Notifications.scheduleNotificationAsync({
-          content: { title: n.title, body: n.body, data: n.data, sound: true, ...(n.category ? { categoryIdentifier: n.category } : {}) },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, ...(Platform.OS === 'android' ? { channelId: n.alarm && alarmId ? alarmId : CHANNEL } : {}) },
-        });
-      }
-    } catch { /* the next change books again */ }
-  });
-  return chain;
+  if (Platform.OS === 'web' || !db) return Promise.resolve();
+  return serial(async () => {
+    const wa = waterDefaults(db.water).alarm;
+    const real = Platform.OS === 'android' && wa.enabled && alarmsSupported();   // water reminders ring as real alarms
+    const plan = plannedNotifications(db);
+    const rest = real ? plan.filter((x) => x.data.kind !== 'water') : plan;
+    const alarms = real ? plannedWaterAlarms(db) : [];
+    const sig = JSON.stringify([rest.map((n) => [n.at.getTime(), n.title, n.body, n.category, n.alarm]), alarms.map((a) => [a.at.getTime(), a.body, a.goalMl, a.baseMl]), wa, Math.floor(Date.now() / REBOOK_MS)]);
+    if (sig === lastPlan) return;
+    lastPlan = '';
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    const alarmId = Platform.OS === 'android' && wa.enabled && !alarmsSupported() ? alarmChannel(wa.uri) : null;   // null: the default channel rings instead
+    if (real) {
+      scheduleAlarms(alarms.map((n) => alarmItem(wa, n, `w${n.at.getTime()}`, n.at.getTime(), wa.repeat ? wa.ringSec : wa.shortRingSec, { dayKey: n.dayKey, goalMl: n.goalMl, baseMl: n.baseMl, stopAtGoal: n.stopAtGoal })));
+    } else if (Platform.OS === 'android') cancelAlarms();
+    for (const n of rest) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: n.title, body: n.body, data: n.data, sound: true, ...(n.category ? { categoryIdentifier: n.category } : {}) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, ...(Platform.OS === 'android' ? { channelId: n.alarm && alarmId ? alarmId : CHANNEL } : {}) },
+      });
+    }
+    lastPlan = sig;                                     // only a fully booked plan is remembered; a failed one is tried again
+  }).catch(quiet('reminders'));
 }
 
 /** The data change a notification button asks for, or null. */

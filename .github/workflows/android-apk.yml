@@ -39,13 +39,7 @@ jobs:
           fi
 
       - name: Next APK version (1.1.0, 1.2.0, ...)
-        run: |
-          node scripts/bump-version.js apk
-          git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add version.json app.json src/version.js
-          git commit -m "Release APK $(node scripts/bump-version.js show)" || true
-          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump; the build still uses it."
+        run: node scripts/bump-version.js apk
 
       - name: Build the APK on EAS
         env:
@@ -68,3 +62,13 @@ jobs:
           name: health-tracker-apk
           path: health-tracker.apk
           if-no-files-found: error
+
+      # The version bump is saved only after the build worked, so a build that did not start never moves the update line.
+      - name: Save the version bump
+        if: success()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add version.json app.json src/version.js
+          git commit -m "Release APK $(node scripts/bump-version.js show)" || true
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump."

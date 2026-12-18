@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
-import { takeQueuedDrinks } from '../services/alarmTone';
+import { peekQueuedDrinks, ackQueuedDrinks } from '../services/alarmTone';
 import { mergeQueued } from '../logic/water';
 import { syncPlaces } from '../services/places';
 import { regionsFor } from '../logic/habitCore';
@@ -23,6 +23,7 @@ function Reminders() {
   const latest = useRef(db);
   useEffect(() => { latest.current = db; }, [db]);
   const handled = useRef(new Set());
+  const waiting = useRef(new Set());   // drinks from the alarm taken into the data but not yet known to be saved
 
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
@@ -40,11 +41,22 @@ function Reminders() {
     Notifications.getLastNotificationResponseAsync().then((r) => r && onResponse(r)).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
     const tick = setInterval(() => rescheduleAll(latest.current), 15 * 60000);
-    const takeDrinks = () => { const q = takeQueuedDrinks(); if (q.length) update((d) => ({ ...d, water: mergeQueued(d.water, q) })); };
+    const takeDrinks = () => { const q = peekQueuedDrinks(); if (q.length) { q.forEach((x) => waiting.current.add(x.id)); update((d) => ({ ...d, water: mergeQueued(d.water, q) })); } };
     takeDrinks();
     const app = AppState.addEventListener('change', (st) => { if (st === 'active') { takeDrinks(); rescheduleAll(latest.current); } });
     return () => { sub.remove(); clearInterval(tick); app.remove(); };
   }, [update]);
+
+  // The phone forgets a drink from the alarm only once it is in the saved data (merging is by id, so reading it again is harmless).
+  useEffect(() => {
+    if (!waiting.current.size) return undefined;
+    const h = setTimeout(() => {
+      const have = new Set(Object.values(latest.current?.water?.log || {}).flat().map((x) => x.id));
+      const done = [...waiting.current].filter((id) => have.has(id));
+      if (done.length) { ackQueuedDrinks(done); done.forEach((id) => waiting.current.delete(id)); }
+    }, 1500);                                              // the store writes 0.4 s after a change
+    return () => clearTimeout(h);
+  }, [db.water]);
 
   const placesKey = JSON.stringify(regionsFor(db.habits));
   useEffect(() => { syncPlaces(latest.current.habits); }, [placesKey]);

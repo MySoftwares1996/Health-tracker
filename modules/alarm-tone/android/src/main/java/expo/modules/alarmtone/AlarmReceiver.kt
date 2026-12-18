@@ -10,6 +10,8 @@ class AlarmReceiver : BroadcastReceiver() {
     if (intent.action != AlarmStore.ACTION_RING) return
     AlarmStore.fired(ctx, intent.getStringExtra("id") ?: "")
     val item = intent.getStringExtra("item") ?: "{}"
+    // The goal was reached by drinks tapped on earlier alarms: no more reminders for today.
+    try { if (AlarmStore.goalReached(ctx, org.json.JSONObject(item))) return } catch (_: Exception) { }
     val svc = Intent(ctx, AlarmService::class.java).setAction(AlarmService.ACTION_RING).putExtra("item", item)
     try { ctx.startForegroundService(svc) } catch (_: Exception) { AlarmService.fallbackNotify(ctx, item) }
   }

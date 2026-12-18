@@ -6,20 +6,26 @@ import android.content.Context
 import android.content.Intent
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * The water alarms: real alarm-clock alarms (AlarmManager.setAlarmClock) that wake the phone and ring full screen.
- * Each item: { id, at (ms), title, body, uri, ml, loopSec, volume, amounts[], drinkSec, snoozeMin, ui{labels} }. Ids starting with "w" are the planned water alarms (replaced as a
- * set on every booking); "snooze" and "test" are single ones. Items are kept so they can be booked again after a restart.
+ * Each item: { id, at (ms), title, body, uri, ml, loopSec, volume, amounts[], drinkSec, snoozeMin, ui{labels},
+ * dayKey, goalMl, baseMl, stopAtGoal }. Ids starting with "w" are the planned water alarms (replaced as a set on every booking);
+ * "snooze" and "test" are single ones. Items are kept so they can be booked again after a restart.
+ * Every read-change-write of the saved lists runs under one lock (booking from the app and a ringing alarm run on different threads).
  */
 object AlarmStore {
   const val ACTION_RING = "expo.modules.alarmtone.RING"
   private const val PREFS = "alarm_tone_store"
+  private val lock = Any()
 
   private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  fun load(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString("items", "[]")) } catch (_: Exception) { JSONArray() }
-  private fun save(ctx: Context, arr: JSONArray) { prefs(ctx).edit().putString("items", arr.toString()).apply() }
+  private fun loadItems(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString("items", "[]")) } catch (_: Exception) { JSONArray() }
+  private fun saveItems(ctx: Context, arr: JSONArray) { prefs(ctx).edit().putString("items", arr.toString()).apply() }
 
   private fun pending(ctx: Context, o: JSONObject): PendingIntent {
     val id = o.optString("id")
@@ -45,53 +51,81 @@ object AlarmStore {
   }
 
   /** Replaces the planned water alarms (ids starting with "w") with [items]; other alarms stay. */
-  fun scheduleWater(ctx: Context, items: JSONArray) {
+  fun scheduleWater(ctx: Context, items: JSONArray) = synchronized(lock) {
     val keep = JSONArray()
-    val old = load(ctx)
+    val old = loadItems(ctx)
     for (k in 0 until old.length()) {
       val o = old.getJSONObject(k)
       if (o.optString("id").startsWith("w")) unbook(ctx, o) else keep.put(o)
     }
     for (k in 0 until items.length()) { val o = items.getJSONObject(k); book(ctx, o); keep.put(o) }
-    save(ctx, keep)
+    saveItems(ctx, keep)
   }
 
-  fun scheduleOne(ctx: Context, o: JSONObject) {
+  fun scheduleOne(ctx: Context, o: JSONObject) = synchronized(lock) {
     val keep = JSONArray()
-    val old = load(ctx)
+    val old = loadItems(ctx)
     for (k in 0 until old.length()) { val x = old.getJSONObject(k); if (x.optString("id") == o.optString("id")) unbook(ctx, x) else keep.put(x) }
-    book(ctx, o); keep.put(o); save(ctx, keep)
+    book(ctx, o); keep.put(o); saveItems(ctx, keep)
   }
 
   fun cancelWater(ctx: Context) = scheduleWater(ctx, JSONArray())
 
   /** Drops an alarm that has rung from the saved list. */
-  fun fired(ctx: Context, id: String) {
+  fun fired(ctx: Context, id: String) = synchronized(lock) {
     val keep = JSONArray()
-    val old = load(ctx)
+    val old = loadItems(ctx)
     for (k in 0 until old.length()) { val o = old.getJSONObject(k); if (o.optString("id") != id) keep.put(o) }
-    save(ctx, keep)
+    saveItems(ctx, keep)
   }
 
-  fun rebook(ctx: Context) {
-    val old = load(ctx)
+  fun rebook(ctx: Context) = synchronized(lock) {
+    val old = loadItems(ctx)
     val keep = JSONArray()
     val now = System.currentTimeMillis()
     for (k in 0 until old.length()) { val o = old.getJSONObject(k); if (o.optLong("at") > now) { book(ctx, o); keep.put(o) } }
-    save(ctx, keep)
+    saveItems(ctx, keep)
   }
 
-  /** "I drank" taps while the app was closed wait here until the app reads them: [{ id, at, ml }]. */
-  fun queueDrink(ctx: Context, ml: Int) {
-    val q = try { JSONArray(prefs(ctx).getString("queue", "[]")) } catch (_: Exception) { JSONArray() }
+  // ---- the alarm that is ringing (kept so Snooze still works if the service was restarted) ----
+  fun setCurrent(ctx: Context, item: JSONObject) { prefs(ctx).edit().putString("current", item.toString()).apply() }
+  fun current(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("current", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+
+  // ---- drinks tapped on the alarm while the app was closed: [{ id, at, ml, day }] until the app has saved them ----
+  private fun loadQueue(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString("queue", "[]")) } catch (_: Exception) { JSONArray() }
+
+  fun queueDrink(ctx: Context, ml: Int) = synchronized(lock) {
+    val q = loadQueue(ctx)
     val now = System.currentTimeMillis()
-    q.put(JSONObject().put("id", "alarm$now").put("at", java.time.Instant.ofEpochMilli(now).toString()).put("ml", ml))
+    val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+    q.put(JSONObject().put("id", "alarm$now").put("at", java.time.Instant.ofEpochMilli(now).toString()).put("ml", ml).put("day", day))
     prefs(ctx).edit().putString("queue", q.toString()).apply()
   }
 
-  fun takeQueue(ctx: Context): String {
-    val s = prefs(ctx).getString("queue", "[]") ?: "[]"
-    prefs(ctx).edit().remove("queue").apply()
-    return s
+  /** The queue as it is; it is cleared only when the app says the drinks are saved (ackQueue). */
+  fun peekQueue(ctx: Context): String = synchronized(lock) { prefs(ctx).getString("queue", "[]") ?: "[]" }
+
+  fun ackQueue(ctx: Context, ids: JSONArray) = synchronized(lock) {
+    val gone = HashSet<String>()
+    for (k in 0 until ids.length()) gone.add(ids.optString(k))
+    val keep = JSONArray()
+    val q = loadQueue(ctx)
+    for (k in 0 until q.length()) { val o = q.getJSONObject(k); if (!gone.contains(o.optString("id"))) keep.put(o) }
+    prefs(ctx).edit().putString("queue", keep.toString()).apply()
+  }
+
+  private fun queuedMl(ctx: Context, day: String): Int {
+    var sum = 0
+    val q = loadQueue(ctx)
+    for (k in 0 until q.length()) { val o = q.getJSONObject(k); if (o.optString("day") == day) sum += o.optInt("ml") }
+    return sum
+  }
+
+  /** True when the day's goal is already reached (drunk at booking time plus drinks tapped on alarms since): this reminder stays quiet. */
+  fun goalReached(ctx: Context, item: JSONObject): Boolean = synchronized(lock) {
+    if (!item.optBoolean("stopAtGoal", false)) return false
+    val goal = item.optInt("goalMl", 0)
+    if (goal <= 0) return false
+    return item.optInt("baseMl", 0) + queuedMl(ctx, item.optString("dayKey")) >= goal
   }
 }

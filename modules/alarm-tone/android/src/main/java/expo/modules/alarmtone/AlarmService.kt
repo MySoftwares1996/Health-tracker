@@ -82,6 +82,7 @@ class AlarmService : Service() {
 
   /** What a button asked for: from the notification, the alarm activity, or the overlay. */
   private fun handle(act: String, mlArg: Int) {
+    if (item.length() == 0) item = AlarmStore.current(this)     // the service was restarted: the ringing alarm is read back
     when (act) {
       ACTION_DONE -> finish()
       ACTION_SNOOZE -> {
@@ -134,6 +135,7 @@ class AlarmService : Service() {
   private fun screenIntent() = Intent(this, AlarmActivity::class.java).putExtra("item", item.toString())
 
   private fun startRinging() {
+    AlarmStore.setCurrent(this, item)
     stopSound()                                   // a second alarm while one is ringing replaces it
     val title = item.optString("title", "Time for water")
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

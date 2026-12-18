@@ -40,6 +40,7 @@ export const DEFAULT_DB = {
     language: 'en',
     fontLevel: 1,              // Small; theme.js reads it through fontLevelOf (Small until a size is picked)
     fontChosen: false,
+    theme: 'system',           // the background look picked in Settings (src/logic/themeCore.js)
     // Set by the user in Work Tracker > Config. Empty means the built-in view.
     workTrackerUrl: '',
     // Default ringtone per alert group; individual tasks can override theirs.

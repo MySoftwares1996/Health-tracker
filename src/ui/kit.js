@@ -7,6 +7,8 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
+import { resolveTheme } from '../logic/themeCore';
+import { useThemeKey } from './themeStore';
 
 const NATIVE = Platform.OS !== 'web';
 const IOS = { red: '#FF3B30', green: '#34C759' };
@@ -14,11 +16,10 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
 
 // Calm colours, strong contrast: dark text on a light card, one blue for "do this", green for done.
-const LIGHT = { bg: '#F3F6FB', card: '#FFFFFF', text: '#14213D', dim: '#55607A', line: '#E2E8F2', accent: '#007AFF', soft: '#E5F0FF', water: '#1E9BE8', ok: '#1E9E4A', warn: '#B86E00', danger: '#D62F2F', chip: '#E8EDF6', track: '#DDE5F0' };
-const DARK = { bg: '#0B1220', card: '#16203A', text: '#F2F5FB', dim: '#A5B0C6', line: '#2A3656', accent: '#0A84FF', soft: '#1B2A4A', water: '#47B8FF', ok: '#3DD16F', warn: '#FFC247', danger: '#FF6B6B', chip: '#222F50', track: '#2A3656' };
-
+// The palettes live in logic/themeCore.js; the person's choice in Settings > Background.
 export function useTheme() {
-  return useColorScheme() === 'dark' ? DARK : LIGHT;
+  const scheme = useColorScheme();
+  return resolveTheme(useThemeKey(), scheme);
 }
 
 /** Tone name from the logic (healthMeasures.LEVELS: ok / warn / danger / textDim) to a colour. */

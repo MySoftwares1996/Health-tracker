@@ -7,6 +7,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from 'react-native';
 import { loadAll, assemble, createSaver, DEFAULT_DB } from '../logic/storeCore';
 import { syncGoals } from '../logic/dailyGoals';
+import { setThemeKey } from '../ui/themeStore';
 
 const StoreContext = createContext(null);
 
@@ -47,6 +48,8 @@ export function StoreProvider({ children }) {
     })();
     return () => { alive = false; };
   }, [saver]);
+
+  useEffect(() => { setThemeKey(db?.settings?.theme); }, [db?.settings?.theme]);
 
   // Writes are batched: typing in a field does not write on every letter.
   useEffect(() => {

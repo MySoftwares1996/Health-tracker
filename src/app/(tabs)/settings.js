@@ -8,6 +8,8 @@ import UpdateRow from '../../ui/UpdatesCard';
 import BackupRows from '../../ui/BackupCard';
 import { Group, SettingRow, SwitchRow, PickRow } from '../../ui/Rows';
 import Detail from '../../ui/Detail';
+import ThemePicker from '../../ui/ThemePicker';
+import { THEMES } from '../../logic/themeCore';
 import { TimeField } from '../../ui/Pickers';
 import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/kit';
 import { withDefaults, setGoal, GLASSES, INTERVALS, remindDaysOf, toggleRemindDay, ALL_DAYS } from '../../logic/water';
@@ -26,6 +28,7 @@ export default function Settings() {
   const [water, setWater] = useSection('water');
   const [note, setNote] = useState('');
   const [hours, setHours] = useState(false);
+  const [looks, setLooks] = useState(false);
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
   const w = withDefaults(water);
@@ -97,6 +100,11 @@ export default function Settings() {
           );
         })()}
       </Detail>
+
+      <Group title="Looks">
+        <SettingRow icon="🎨" title="Background" sub="Preview colours before you choose" value={(THEMES.find((x) => x.key === db.settings?.theme) || THEMES[0]).label} onPress={() => setLooks(true)} />
+      </Group>
+      <ThemePicker open={looks} current={db.settings?.theme || 'system'} onClose={() => setLooks(false)} onApply={(k) => set({ theme: k })} />
 
       <Group title="Your data" footer={note || 'Everything you enter stays on this phone.'}>
         <BackupRows onMessage={setNote} />

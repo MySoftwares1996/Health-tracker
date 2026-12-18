@@ -94,7 +94,7 @@ export default function Layout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style={c.bg === '#000000' ? 'light' : 'dark'} />
+        <StatusBar style={c.dark ? 'light' : 'dark'} />
         <Root />
       </StoreProvider>
     </SafeAreaProvider>

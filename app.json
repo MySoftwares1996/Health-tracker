@@ -3,7 +3,7 @@
     "name": "Health Tracker",
     "slug": "health-tracker",
     "scheme": "healthtracker",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -120,7 +120,7 @@
       }
     },
     "owner": "koti1996",
-    "runtimeVersion": "1.11.0",
+    "runtimeVersion": "1.12.0",
     "updates": {
       "url": "https://u.expo.dev/6fb0f2fc-ed0d-433b-8c8f-7e1b59d671c6"
     }

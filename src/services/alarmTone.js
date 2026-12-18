@@ -38,3 +38,6 @@ export const takeQueuedDrinks = () => { try { return alarmsSupported() ? JSON.pa
 export const overlaySupported = () => !!Tone && typeof Tone.canOverlay === 'function';
 export const canOverlay = () => safe((m) => (typeof m.canOverlay === 'function' ? !!m.canOverlay() : true), true);
 export const openOverlaySettings = () => safe((m) => m.openOverlaySettings(), undefined);
+export const fullScreenSupported = () => !!Tone && typeof Tone.canFullScreen === 'function';
+export const canFullScreen = () => safe((m) => (typeof m.canFullScreen === 'function' ? !!m.canFullScreen() : true), true);
+export const openFullScreenSettings = () => safe((m) => m.openFullScreenSettings(), undefined);

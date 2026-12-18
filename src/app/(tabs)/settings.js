@@ -13,7 +13,7 @@ import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/ki
 import { withDefaults, setGoal, GLASSES, INTERVALS, remindDaysOf, toggleRemindDay, ALL_DAYS } from '../../logic/water';
 import { withQuiet, toolQuietOf } from '../../logic/toolQuietCore';
 import { weekdayShort } from '../../logic/dateText';
-import { toneSupported, listTones, defaultTone, toneTitle, previewTone, stopPreview, getAlarmVolume, setAlarmVolume, canOverlay, overlaySupported, openOverlaySettings } from '../../services/alarmTone';
+import { toneSupported, listTones, defaultTone, toneTitle, previewTone, stopPreview, getAlarmVolume, setAlarmVolume, canOverlay, overlaySupported, openOverlaySettings, fullScreenSupported, canFullScreen, openFullScreenSettings } from '../../services/alarmTone';
 import { diagnose, testWaterAlarm } from '../../services/reminders';
 import { recommendGoals } from '../../logic/dailyGoals';
 
@@ -78,9 +78,10 @@ export default function Settings() {
         <SwitchRow icon="🔔" title="Remind me to drink" value={w.remind.enabled} onChange={(v) => remind({ enabled: v })} />
         {w.remind.enabled ? <PickRow icon="⏰" title="How often" value={w.remind.everyMin} display={every(w.remind.everyMin)} options={INTERVALS.map((m) => ({ key: m, label: every(m) }))} onSelect={(m) => remind({ everyMin: m })} /> : null}
         {w.remind.enabled ? <SettingRow icon="🕗" title="Reminder hours and days" sub="When drink reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
-        {w.remind.enabled && toneSupported() ? <SwitchRow icon="⏰" title="Ring as an alarm" sub="A real alarm: rings full screen with your tone and volume" value={w.alarm.enabled} onChange={(v) => alarm({ enabled: v })} /> : null}
+        {w.remind.enabled && toneSupported() ? <SwitchRow icon="⏰" title="Ring as an alarm" sub="A real alarm: rings full screen with your tone and volume" value={w.alarm.enabled} onChange={(v) => { alarm({ enabled: v }); if (v && overlaySupported() && !canOverlay()) openOverlaySettings(); }} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SettingRow icon="🎵" title="Ringtone" sub="Any tone on your phone" value={toneName} onPress={() => setTones(true)} /> : null}
-        {w.remind.enabled && overlaySupported() && w.alarm.enabled ? <SettingRow icon="📱" title="Full screen while I use the phone" sub={canOverlay() ? 'Allowed. Tap to review' : 'Tap, then allow "Display over other apps"'} value={canOverlay() ? 'On' : 'Off'} onPress={openOverlaySettings} /> : null}
+        {w.remind.enabled && overlaySupported() && w.alarm.enabled ? <SettingRow icon="📱" title="Full screen while I use the phone" sub={canOverlay() ? 'Allowed: the alarm opens over whatever you are doing' : 'Needed: tap, then allow "Display over other apps"'} value={canOverlay() ? 'On' : 'Off'} onPress={openOverlaySettings} /> : null}
+        {w.remind.enabled && fullScreenSupported() && w.alarm.enabled && !canFullScreen() ? <SettingRow icon="🔒" title="Full screen on the lock screen" sub='Needed: tap, then allow full screen notifications' value="Off" onPress={openFullScreenSettings} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="🥤" title="Drinking time" value={w.alarm.drinkSec} display={`${w.alarm.drinkSec} s`} options={[30, 60, 90, 120].map((x) => ({ key: x, label: `${x} s` }))} onSelect={(x) => alarm({ drinkSec: x })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <PickRow icon="😴" title="Snooze" value={w.alarm.snoozeMin} display={`${w.alarm.snoozeMin} min`} options={[5, 10, 15, 30].map((x) => ({ key: x, label: `${x} min` }))} onSelect={(x) => alarm({ snoozeMin: x })} /> : null}
         {w.remind.enabled && toneSupported() && w.alarm.enabled ? <SwitchRow icon="🔁" title="Keep ringing" sub="Rings until you tap a button (up to 2 minutes); off: 20 seconds" value={w.alarm.repeat} onChange={(v) => alarm({ repeat: v })} /> : null}

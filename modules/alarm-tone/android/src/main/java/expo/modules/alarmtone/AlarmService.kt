@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.graphics.PixelFormat
+import android.view.WindowManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import org.json.JSONObject
@@ -62,25 +67,62 @@ class AlarmService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
+  private var overlay: AlarmUi? = null
+  private var closing = false
+
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    when (intent?.action) {
-      ACTION_DONE -> { finish(); return START_NOT_STICKY }
+    val act = intent?.action
+    if (act == ACTION_RING || act == null) {
+      closing = false
+      item = try { JSONObject(intent?.getStringExtra("item") ?: "{}") } catch (_: Exception) { JSONObject() }
+      startRinging()
+    } else handle(act, intent?.getIntExtra("ml", 0) ?: 0)
+    return START_NOT_STICKY
+  }
+
+  /** What a button asked for: from the notification, the alarm activity, or the overlay. */
+  private fun handle(act: String, mlArg: Int) {
+    when (act) {
+      ACTION_DONE -> finish()
       ACTION_SNOOZE -> {
         val min = item.optInt("snoozeMin", 10).coerceIn(1, 120)
         try { AlarmStore.scheduleOne(this, JSONObject(item.toString()).put("id", "snooze").put("at", System.currentTimeMillis() + min * 60000L)) } catch (_: Exception) { }
-        finish(); return START_NOT_STICKY
+        finish()
       }
       ACTION_QUIET -> {                      // an amount was picked: the sound stops while the person drinks
         handler.removeCallbacksAndMessages(null)
         stopSound()
         handler.postDelayed({ finish() }, (item.optInt("drinkSec", 60) + 60) * 1000L)
-        return START_NOT_STICKY
       }
-      ACTION_DRANK -> { AlarmStore.queueDrink(this, intent.getIntExtra("ml", ml())); finish(); return START_NOT_STICKY }
+      ACTION_DRANK -> { AlarmStore.queueDrink(this, if (mlArg > 0) mlArg else ml()); finish() }
     }
-    item = try { JSONObject(intent?.getStringExtra("item") ?: "{}") } catch (_: Exception) { JSONObject() }
-    startRinging()
-    return START_NOT_STICKY
+  }
+
+  /** While the phone is in use: draw the alarm screen directly over whatever is open. Needs "Display over other apps". */
+  private fun showOverlay(): Boolean {
+    removeOverlay()
+    if (!Settings.canDrawOverlays(this)) return false
+    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+    val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (!pm.isInteractive || km.isKeyguardLocked) return false
+    return try {
+      val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+      val ui = AlarmUi(this, item, { a, m -> handle(a, m) }, { removeOverlay() })
+      val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.OPAQUE)
+      wm.addView(ui.root, lp)
+      overlay = ui
+      true
+    } catch (_: Exception) { overlay = null; false }
+  }
+
+  private fun removeOverlay() {
+    val ui = overlay ?: return
+    overlay = null
+    ui.leave(false)
+    try { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(ui.root) } catch (_: Exception) { }
   }
 
   private fun action(act: String, label: String, code: Int): Notification.Action {
@@ -125,7 +167,9 @@ class AlarmService : Service() {
       } catch (_: Exception) { }
     }
     // While the phone is in use a full-screen intent only shows a banner; with "Display over other apps" allowed the screen opens itself.
-    try { startActivity(screenIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } catch (_: Exception) { }
+    if (!showOverlay()) {
+      try { startActivity(screenIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } catch (_: Exception) { }
+    }
     try {
       val uri = item.optString("uri")
       val mp = MediaPlayer()
@@ -163,7 +207,10 @@ class AlarmService : Service() {
   }
 
   private fun finish() {
+    if (closing) return
+    closing = true
     handler.removeCallbacksAndMessages(null)
+    removeOverlay()
     stopSound()
     sendBroadcast(Intent(AlarmActivity.ACTION_CLOSE).setPackage(packageName))
     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -171,6 +218,7 @@ class AlarmService : Service() {
   }
 
   override fun onDestroy() {
+    removeOverlay()
     handler.removeCallbacksAndMessages(null)
     try { player?.release() } catch (_: Exception) { }
     player = null

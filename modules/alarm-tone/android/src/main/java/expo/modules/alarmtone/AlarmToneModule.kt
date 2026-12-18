@@ -109,6 +109,18 @@ class AlarmToneModule : Module() {
         try { c.startActivity(i) } catch (_: Exception) { }
       }
     }
+    Function("canFullScreen") {
+      val c = ctx()
+      if (c == null || android.os.Build.VERSION.SDK_INT < 34) true else (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+    }
+    Function("openFullScreenSettings") {
+      val c = ctx()
+      if (c != null && android.os.Build.VERSION.SDK_INT >= 34) {
+        val i = android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + c.packageName))
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { c.startActivity(i) } catch (_: Exception) { }
+      }
+    }
     Function("cancelAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelWater(c) } catch (_: Exception) { } } }
     Function("takeQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.takeQueue(c) }
 

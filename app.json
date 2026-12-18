@@ -103,15 +103,9 @@
         "asyncRoutes": {
           "web": true
         }
-      },
-      "eas": {
-        "projectId": "02f03da7-4a6a-4be1-8f38-f404d7ebc79f"
       }
     },
-    "owner": "mysoftwares1996s-team",
-    "runtimeVersion": "1.8.0",
-    "updates": {
-      "url": "https://u.expo.dev/02f03da7-4a6a-4be1-8f38-f404d7ebc79f"
-    }
+    "owner": "koti1996",
+    "runtimeVersion": "1.8.0"
   }
 }

@@ -28,6 +28,16 @@ jobs:
           npx expo lint
           npm test
 
+      - name: Link the Expo project (first build on a new account)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "Add an EXPO_TOKEN repository secret first."; exit 1; fi
+          if ! grep -q '"projectId"' app.json; then
+            npx eas-cli@latest init --non-interactive --force
+            npx eas-cli@latest update:configure --non-interactive || true
+          fi
+
       - name: Next APK version (1.1.0, 1.2.0, ...)
         run: |
           node scripts/bump-version.js apk

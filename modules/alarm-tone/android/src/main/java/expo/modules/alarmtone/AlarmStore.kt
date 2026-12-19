@@ -87,6 +87,19 @@ object AlarmStore {
     saveItems(ctx, keep)
   }
 
+  // ---- the words on the alarm screen are kept once, not in each of the booked alarms ----
+  fun setUi(ctx: Context, json: String) { prefs(ctx).edit().putString("ui", json).apply() }
+  fun ui(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("ui", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+
+  /** The time (ms) of the soonest booked alarm, or 0 when none is booked. */
+  fun nextAt(ctx: Context): Long = synchronized(lock) {
+    var best = 0L
+    val now = System.currentTimeMillis()
+    val all = loadItems(ctx)
+    for (k in 0 until all.length()) { val at = all.getJSONObject(k).optLong("at"); if (at > now && (best == 0L || at < best)) best = at }
+    return best
+  }
+
   // ---- the alarm that is ringing (kept so Snooze still works if the service was restarted) ----
   fun setCurrent(ctx: Context, item: JSONObject) { prefs(ctx).edit().putString("current", item.toString()).apply() }
   fun current(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("current", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }

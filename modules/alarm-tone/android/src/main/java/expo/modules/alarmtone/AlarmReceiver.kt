@@ -9,7 +9,11 @@ class AlarmReceiver : BroadcastReceiver() {
   override fun onReceive(ctx: Context, intent: Intent) {
     if (intent.action != AlarmStore.ACTION_RING) return
     AlarmStore.fired(ctx, intent.getStringExtra("id") ?: "")
-    val item = intent.getStringExtra("item") ?: "{}"
+    var item = intent.getStringExtra("item") ?: "{}"
+    try {                                                 // the words are stored once; an alarm without its own gets them here
+      val o = org.json.JSONObject(item)
+      if (!o.has("ui")) { o.put("ui", AlarmStore.ui(ctx)); item = o.toString() }
+    } catch (_: Exception) { }
     // The goal was reached by drinks tapped on earlier alarms: no more reminders for today.
     try { if (AlarmStore.goalReached(ctx, org.json.JSONObject(item))) return } catch (_: Exception) { }
     val svc = Intent(ctx, AlarmService::class.java).setAction(AlarmService.ACTION_RING).putExtra("item", item)

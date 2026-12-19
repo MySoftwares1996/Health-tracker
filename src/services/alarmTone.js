@@ -44,3 +44,10 @@ export const openOverlaySettings = () => safe((m) => m.openOverlaySettings(), un
 export const fullScreenSupported = () => !!Tone && typeof Tone.canFullScreen === 'function';
 export const canFullScreen = () => safe((m) => (typeof m.canFullScreen === 'function' ? !!m.canFullScreen() : true), true);
 export const openFullScreenSettings = () => safe((m) => m.openFullScreenSettings(), undefined);
+export const uiStoredSupported = () => !!Tone && typeof Tone.setUi === 'function';
+export const setAlarmUi = (ui) => safe((m) => m.setUi(JSON.stringify(ui)), undefined);
+/** The time (ms) of the soonest booked alarm, or 0. */
+export const nextAlarmAt = () => safe((m) => (typeof m.nextAlarmAt === 'function' ? Number(m.nextAlarmAt()) || 0 : 0), 0);
+/** On phones that stop alarms after a restart until Autostart is allowed: true. */
+export const needsAutostart = () => safe((m) => (typeof m.manufacturer === 'function' ? /xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor/i.test(m.manufacturer() || '') : false), false);
+export const openAutostartSettings = () => safe((m) => m.openAutostartSettings(), undefined);

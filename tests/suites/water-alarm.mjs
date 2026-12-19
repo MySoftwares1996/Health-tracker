@@ -23,5 +23,9 @@ ck('overnight evening reminder is not "small sips"', reminderMessage(night, new 
 ck('overnight: just before the end is small sips', reminderMessage(night, new Date(2026, 11, 16, 7, 0), new Date(2026, 11, 15, 19, 30)).title === '💧 Small sips now');
 ck('overnight pace: nothing expected before the start', paceNow(night, new Date(2026, 11, 15, 8, 0)).share === 0);
 ck('overnight pace: part way at 23:00', (() => { const x = paceNow(night, new Date(2026, 11, 15, 23, 0)).share; return x > 0.3 && x < 0.7; })());
+const small = reminderTimes(night, new Date(2026, 11, 16, 1, 0), 1, 40);
+ck('at 01:00 tonight\'s remaining reminders (until 07:30) are still planned', small.length >= 3 && small[0].getDate() === 16 && small[0].getHours() < 8);
+ck('at 01:00 the next day-time reminders also follow', small.some((d) => d.getDate() === 16 && d.getHours() >= 11));
+ck('daytime windows plan nothing for the small hours', reminderTimes(base, new Date(2026, 11, 16, 1, 0), 1, 40).every((d) => d.getHours() >= 8));
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

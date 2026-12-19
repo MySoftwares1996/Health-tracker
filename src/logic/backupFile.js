@@ -106,6 +106,7 @@ export function applyBackup(db, data, mode = 'merge') {
 export async function buildBackup(db, readBase64, now = new Date()) {
   const data = {};
   for (const key of SECTIONS) if (db[key] != null) data[key] = db[key];
+  if (data.steps?.sensorBase) { const { sensorBase, ...steps } = data.steps; data.steps = steps; }   // this phone's counter reading means nothing on another
   if (data.healthRecords) data.healthRecords = await packHealthRecords(data.healthRecords, readBase64);
   return { app: APP_NAME, kind: 'health-backup', schema: 2, exportedAt: now.toISOString(), data };
 }

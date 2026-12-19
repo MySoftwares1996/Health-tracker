@@ -121,6 +121,24 @@ class AlarmToneModule : Module() {
         try { c.startActivity(i) } catch (_: Exception) { }
       }
     }
+    Function("setUi") { json: String -> val c = ctx(); if (c != null) AlarmStore.setUi(c, json) }
+    Function("nextAlarmAt") { val c = ctx(); if (c == null) 0.0 else AlarmStore.nextAt(c).toDouble() }
+    Function("manufacturer") { android.os.Build.MANUFACTURER ?: "" }
+    // Some phones (Xiaomi, Oppo, Vivo...) stop an app's alarms after a restart until "Autostart" is allowed.
+    Function("openAutostartSettings") {
+      val c = ctx()
+      if (c != null) {
+        val tries = listOf(
+          android.content.Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+          android.content.Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+          android.content.Intent().setClassName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+          android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)))
+        for (i in tries) {
+          i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+          try { c.startActivity(i); break } catch (_: Exception) { }
+        }
+      }
+    }
     Function("cancelAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelWater(c) } catch (_: Exception) { } } }
     Function("peekQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.peekQueue(c) }
     Function("ackQueued") { json: String -> val c = ctx(); if (c != null) { try { AlarmStore.ackQueue(c, org.json.JSONArray(json)) } catch (_: Exception) { } } }

@@ -19,7 +19,7 @@ import { reminderTimes as policyTimes, reminderText as policyText } from '../log
 import { tr } from '../logic/i18n';
 import { makeSerial } from '../logic/serialQueue';
 import { quiet } from '../logic/errorLog';
-import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms } from './alarmTone';
+import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms, uiStoredSupported, setAlarmUi } from './alarmTone';
 
 const MAX_BOOKED = 60;
 const LONG_SLOTS = 12;
@@ -60,7 +60,7 @@ const alarmWords = () => ({
   hint: tr('You get {s} seconds to drink, then it is added to your water.'), snooze: tr('Snooze {n} min'), snoozeShort: tr('Snooze'), done: tr('Done'), iDrank: tr('I drank'),
 });
 const alarmItem = (wa, n, id, at, loopSec, extra = {}) => ({
-  id, at, title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec, volume: wa.volume, amounts: wa.amounts, drinkSec: wa.drinkSec, snoozeMin: wa.snoozeMin, ui: alarmWords(), ...extra,
+  id, at, title: n.title, body: n.body, uri: wa.uri || '', ml: n.data.ml, loopSec, volume: wa.volume, amounts: wa.amounts, drinkSec: wa.drinkSec, snoozeMin: wa.snoozeMin, ...(uiStoredSupported() ? {} : { ui: alarmWords() }), ...extra,
 });
 
 /**
@@ -150,12 +150,13 @@ export function rescheduleAll(db) {
     const plan = plannedNotifications(db);
     const rest = real ? plan.filter((x) => x.data.kind !== 'water') : plan;
     const alarms = real ? plannedWaterAlarms(db) : [];
-    const sig = JSON.stringify([rest.map((n) => [n.at.getTime(), n.title, n.body, n.category, n.alarm]), alarms.map((a) => [a.at.getTime(), a.body, a.goalMl, a.baseMl]), wa, Math.floor(Date.now() / REBOOK_MS)]);
+    const sig = JSON.stringify([rest.map((n) => [n.at.getTime(), n.title, n.body, n.category, n.alarm]), alarms.map((a) => [a.at.getTime(), a.body, a.goalMl, a.baseMl]), wa, Math.floor(Date.now() / REBOOK_MS), new Date().getTimezoneOffset(), alarmWords()]);
     if (sig === lastPlan) return;
     lastPlan = '';
     await Notifications.cancelAllScheduledNotificationsAsync();
     const alarmId = Platform.OS === 'android' && wa.enabled && !alarmsSupported() ? alarmChannel(wa.uri) : null;   // null: the default channel rings instead
     if (real) {
+      if (uiStoredSupported()) setAlarmUi(alarmWords());   // the screen's words are stored once, not in each alarm
       scheduleAlarms(alarms.map((n) => alarmItem(wa, n, `w${n.at.getTime()}`, n.at.getTime(), wa.repeat ? wa.ringSec : wa.shortRingSec, { dayKey: n.dayKey, goalMl: n.goalMl, baseMl: n.baseMl, stopAtGoal: n.stopAtGoal })));
     } else if (Platform.OS === 'android') cancelAlarms();
     for (const n of rest) {

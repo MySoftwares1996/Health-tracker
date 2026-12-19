@@ -5,6 +5,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
 import { loadAll, assemble, createSaver, DEFAULT_DB } from '../logic/storeCore';
 import { syncGoals } from '../logic/dailyGoals';
 
@@ -35,7 +36,11 @@ export function StoreProvider({ children }) {
       try {
         const { core, slices, corrupt } = await loadAll();
         // Data that could not be read is never overwritten with empty defaults.
-        if (Object.keys(corrupt).length) { saver.block(); setError('Some saved data could not be read. Changes will not be saved until the app is reinstalled or the data is repaired.'); }
+        if (Object.keys(corrupt).length) {
+          // The unreadable text is copied to a file first, so nothing is lost and it can be repaired by hand.
+          try { if (FileSystem.documentDirectory) await FileSystem.writeAsStringAsync(`${FileSystem.documentDirectory}unreadable-data.json`, JSON.stringify(corrupt)); } catch { /* the message below still shows */ }
+          saver.block(); setError('Some saved data could not be read. A copy of it was kept in the app\'s files. Changes will not be saved until the app is reinstalled or the data is repaired.');
+        }
         const assembled = assemble(core || {}, slices);
         saver.loaded(assembled);
         const ready = withGoals({ ...assembled, profile: { ...assembled.profile, createdAt: assembled.profile?.createdAt || new Date().toISOString() } });

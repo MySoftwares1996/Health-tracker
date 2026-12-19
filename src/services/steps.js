@@ -14,6 +14,7 @@ import { StepDetector, withSensorDay } from '../logic/stepAlgo';
 import { bankSteps } from '../logic/pendingSteps';
 import { todayKey } from '../logic/storeCore';
 import { useStore } from '../state/store';
+import { quiet } from '../logic/errorLog';
 import { systemState, alreadyAsked, systemDay } from './systemSteps';
 
 // Android's own running step total (it keeps counting with the app closed); null in Expo Go.
@@ -51,6 +52,8 @@ export function useStepCounter() {
   const [live, setLive] = useState(0);
   const [system, setSystem] = useState('unknown');           // Health Connect: granted | ask | missing | unsupported
   const [attempt, setAttempt] = useState(0);
+  const dbRef = useRef(db);
+  useEffect(() => { dbRef.current = db; }, [db]);
   const askNow = useRef(false);
   const pending = useRef(0);
   const wantSystem = db?.settings?.stepSource !== 'app';
@@ -90,7 +93,7 @@ export function useStepCounter() {
                 if (sameDay(d.steps, day, total, byHour)) return d;
                 return { ...d, steps: withSensorDay(d.steps, day, total, byHour) };
               });
-            } catch { /* keep what is saved */ }
+            } catch (e) { quiet('steps')(e); }
           };
           pull();
           timers.push(setInterval(pull, SYSTEM_POLL_MS));
@@ -118,12 +121,14 @@ export function useStepCounter() {
           try {
             const total = await Total.readTotalAsync();
             if (total == null || stopped) return;
-            const last = JSON.parse((await AsyncStorage.getItem(BASE_KEY)) || 'null');
-            await AsyncStorage.setItem(BASE_KEY, JSON.stringify({ total, at: Date.now() }));
-            if (!last || typeof last.total !== 'number') return;      // first read: nothing to compare with
-            const gained = total >= last.total ? total - last.total : total;   // lower = the phone restarted
-            if (gained > 0 && gained <= MAX_CATCH_UP) { add(gained); bank(); }
-          } catch { /* the next read tries again */ } finally { busy = false; }
+            // The last total seen is kept inside db.steps, so it is saved in the same write as the steps it produced:
+            // a kill between the two can neither lose nor count steps twice. (The old separate key is read once.)
+            const kept = dbRef.current?.steps?.sensorBase;
+            const last = kept && typeof kept.total === 'number' ? kept : JSON.parse((await AsyncStorage.getItem(BASE_KEY)) || 'null');
+            const gained = last && typeof last.total === 'number' ? (total >= last.total ? total - last.total : total) : 0;   // lower = the phone restarted
+            const rows = gained > 0 && gained <= MAX_CATCH_UP ? [{ dayKey: todayKey(new Date()), steps: gained, hour: new Date().getHours() }] : [];
+            update((d) => { const b = bankSteps(d, rows); return { ...b, steps: { ...b.steps, sensorBase: { total, at: Date.now() } } }; });
+          } catch (e) { quiet('steps')(e); } finally { busy = false; }
         };
         catchUp();
         timers.push(setInterval(catchUp, BANK_MS));

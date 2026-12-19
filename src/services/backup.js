@@ -3,10 +3,20 @@ import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { quiet } from '../logic/errorLog';
 import { buildBackup, readBackupFiles, resolveBlobs, unpackHealthRecords, describe } from '../logic/backupFile';
 
 const DIR = `${FileSystem.documentDirectory || ''}attachments/`;
 const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Backup copies left in the cache (made for sharing, or copied in by the file picker) are health data: removed. */
+async function cleanCache(extra) {
+  try {
+    const dir = FileSystem.cacheDirectory;
+    if (!dir) return;
+    for (const f of await FileSystem.readDirectoryAsync(dir)) if (/^health-backup-.*\.json$/.test(f)) await FileSystem.deleteAsync(`${dir}${f}`, { idempotent: true });
+    if (extra) await FileSystem.deleteAsync(extra, { idempotent: true });
+  } catch (e) { quiet('backup')(e); }
+}
 const readBase64 = (uri) => FileSystem.readAsStringAsync(uri, { encoding: 'base64' });
 
 async function writeBase64(base64, ext) {
@@ -26,6 +36,7 @@ export async function exportBackup(db) {
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
     return name;
   }
+  await cleanCache();                                   // older copies go before the new one is made
   const uri = `${FileSystem.cacheDirectory}${name}`;
   await FileSystem.writeAsStringAsync(uri, json);
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save your backup' });
@@ -39,6 +50,7 @@ export async function pickBackup() {
   const parsed = [];
   for (const a of r.assets) {
     const text = Platform.OS === 'web' ? await (await fetch(a.uri)).text() : await FileSystem.readAsStringAsync(a.uri);
+    if (Platform.OS !== 'web') await cleanCache(a.uri);   // the picker's copy has been read
     try { parsed.push(JSON.parse(text)); } catch { throw new Error('This file is not a backup. Pick the file you saved with Export.'); }
   }
   const got = readBackupFiles(parsed);

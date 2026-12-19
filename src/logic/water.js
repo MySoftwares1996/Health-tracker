@@ -164,15 +164,16 @@ export function reminderTimes(w, now = new Date(), days = 2, cap = 40, steps = 0
   const out = [];
   const onDays = remindDaysOf(cur);
   const extras = extraTimesOf(cur).map((x) => minutesOf(x, -1)).filter((m) => m >= 0);
-  for (let d = 0; d < days; d++) {
-    if (d === 0 && r.stopAtGoal && totalOn(cur, now) >= goalOn(cur, now)) continue;
+  // An overnight window also owns the small hours of today (yesterday's window, after midnight): d = -1 yields only those.
+  for (let d = to > 24 * 60 ? -1 : 0; d < days; d++) {
+    if (d <= 0 && r.stopAtGoal && totalOn(cur, now) >= goalOn(cur, now)) continue;
     if (!onDays.includes(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d).getDay())) continue;
     // On an active day the rest of today's reminders come closer together.
     // Behind by half a litre or more: closer still, so the day can be caught up without one big drink.
-    const behind = d === 0 && paceNow(cur, now).behind >= 500 ? 0.75 : 1;
-    const gap = d === 0 ? Math.max(15, Math.round(step * TIER_STEP[activeTier(steps)] * behind)) : step;
-    const mins = new Set(extras);
-    for (let m = from; m <= to; m += gap) mins.add(m);
+    const behind = d <= 0 && paceNow(cur, now).behind >= 500 ? 0.75 : 1;
+    const gap = d <= 0 ? Math.max(15, Math.round(step * TIER_STEP[activeTier(steps)] * behind)) : step;
+    const mins = new Set(d < 0 ? [] : extras);
+    for (let m = from; m <= to; m += gap) if (d >= 0 || m >= 24 * 60) mins.add(m);
     for (const m of [...mins].sort((a, b) => a - b)) {
       const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(m / 60), m % 60);
       if (at.getTime() > now.getTime() + 1000) out.push(at);

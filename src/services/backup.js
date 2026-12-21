@@ -87,10 +87,10 @@ export async function chooseBackupFolder(current) {
 }
 
 /**
- * Writes today's backup into the folder (a file of the same day is replaced) and removes the oldest beyond KEEP_BACKUPS.
+ * Writes a new backup file into the folder (older files are never replaced) and removes the oldest beyond `keepCount` (0 = keep all).
  * `files` is the app's list of what it made there. Returns { name, files, at }; throws a plain sentence when the folder is gone.
  */
-export async function backupToFolder(db, folder, files = [], now = new Date()) {
+export async function backupToFolder(db, folder, files = [], keepCount = KEEP_BACKUPS, now = new Date()) {
   if (!SAF || !folder?.uri) throw new Error('Pick a backup folder first.');
   const json = JSON.stringify(await buildBackup(db, readBase64));
   const day = dayOf(now);
@@ -122,9 +122,8 @@ export async function backupToFolder(db, folder, files = [], now = new Date()) {
       ? `Google Drive would not accept the backup here${why ? ` (${why})` : ''}. Pick a folder on the phone instead, then copy it to Drive, or use Save a backup and choose Drive in the share sheet.`
       : `Could not write to the backup folder${why ? ` (${why})` : ''}. Pick the folder again, or choose another folder.`);
   }
-  const { files: list, replaced } = addEntry(files, { uri, name: `${stamp}.${ext}`, day });
-  const { keep, drop } = trim(list, KEEP_BACKUPS);
-  for (const f of [...replaced, ...drop]) {
+  const { keep, drop } = trim(addEntry(files, { uri, name: `${stamp}.${ext}`, day, at: now.toISOString() }), keepCount);
+  for (const f of drop) {
     if (Native && await Native.deleteFile(f.uri).catch(() => false)) continue;
     await SAF.deleteAsync(f.uri, { idempotent: true }).catch(quiet('folderBackup'));
   }

@@ -4,7 +4,7 @@ import { useStore } from '../state/store';
 import { SettingRow, Divider, PickRow } from './Rows';
 import { exportBackup, pickBackup, prepareImport, chooseBackupFolder, folderBackupSupported } from '../services/backup';
 import { runFolderBackup } from '../services/folderBackup';
-import { AUTO_CHOICES, KEEP_BACKUPS } from '../logic/folderBackupCore';
+import { AUTO_CHOICES, KEEP_CHOICES, keepOf } from '../logic/folderBackupCore';
 import { applyBackup, describe } from '../logic/backupFile';
 
 /** Backup rows: save everything to one JSON file, or bring a saved file back. `onMessage` gets a sentence to show. */
@@ -67,11 +67,13 @@ export default function BackupRows({ onMessage }) {
       {folderBackupSupported() ? (
         <>
           <Divider />
-          <SettingRow key="folder" icon="📁" title="Backup folder" sub={st.backupError || (folder ? `${folder.name} · keeps the newest ${KEEP_BACKUPS}` : 'Pick a folder: Google Drive, memory card or any folder')} value={folder ? 'Change' : 'Pick'} disabled={!!busy} onPress={pickFolder} />
+          <SettingRow key="folder" icon="📁" title="Backup folder" sub={st.backupError || (folder ? `${folder.name} · keeps ${keepOf(st) ? `the newest ${keepOf(st)}` : 'every backup'}` : 'Pick a folder: Google Drive, memory card or any folder')} value={folder ? 'Change' : 'Pick'} disabled={!!busy} onPress={pickFolder} />
           {folder ? (
             <>
               <Divider />
               <PickRow icon="🔁" title="Automatic backup" value={st.backupAuto || 'daily'} display={(AUTO_CHOICES.find(([k]) => k === (st.backupAuto || 'daily')) || [])[1]} options={AUTO_CHOICES.map(([key, label]) => ({ key, label }))} onSelect={(k) => set({ backupAuto: k })} />
+              <Divider />
+              <PickRow icon="🗂️" title="Backups to keep" sheetTitle="How many backup files to keep" value={keepOf(st)} display={keepOf(st) ? `Newest ${keepOf(st)}` : 'All'} options={KEEP_CHOICES.map((k) => ({ key: k, label: k ? `Newest ${k}` : 'All (never delete)', sub: k ? 'Older files are deleted from the folder' : undefined }))} onSelect={(k) => set({ backupKeep: k })} />
               <Divider />
               <SettingRow key="now" icon="☁️" title="Back up now to the folder" sub={lastText} value={busy === 'folder' ? 'Saving…' : ''} disabled={!!busy} onPress={backupNow} />
             </>

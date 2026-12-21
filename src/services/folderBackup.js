@@ -2,14 +2,14 @@
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useStore } from '../state/store';
-import { isDue } from '../logic/folderBackupCore';
+import { isDue, keepOf } from '../logic/folderBackupCore';
 import { backupToFolder, folderBackupSupported } from './backup';
 
 /** Runs one backup and puts the outcome into db.settings (last time and file list, or the error). */
 export async function runFolderBackup(db, update) {
   const s = db.settings || {};
   try {
-    const r = await backupToFolder(db, s.backupFolder, s.backupFiles);
+    const r = await backupToFolder(db, s.backupFolder, s.backupFiles, keepOf(s));
     update((d) => ({ ...d, settings: { ...d.settings, backupLast: r.at, backupFiles: r.files, backupError: '' } }));
     return { ok: true, name: r.name };
   } catch (e) {

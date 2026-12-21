@@ -1,16 +1,20 @@
 /**
  * Backup to a folder the person picks (Android's folder picker: Google Drive, a memory card, any folder).
  * The settings kept in db.settings: backupFolder { uri, name }, backupAuto 'off' | 'daily' | 'weekly', backupLast (ISO),
- * backupFiles [{ uri, name, day }] (the files this app made there, newest last; Drive gives files opaque addresses, so the
+ * backupFiles [{ uri, name, day, at }], backupKeep (how many files to keep) (the files this app made there, newest last; Drive gives files opaque addresses, so the
  * app keeps its own list instead of reading names back), backupError.
  * Pure, so it is tested.
  */
-export const KEEP_BACKUPS = 7;                       // the newest this many files stay in the folder
+export const KEEP_BACKUPS = 7;                       // the default: the newest this many files stay in the folder
+export const KEEP_CHOICES = [3, 5, 7, 14, 30, 0];      // 0 = keep every file (nothing is ever deleted)
+/** How many files to keep: the person's choice, 0 meaning all. */
+export const keepOf = (settings) => { const k = Number(settings?.backupKeep); return Number.isFinite(k) && k >= 0 && settings?.backupKeep != null ? Math.floor(k) : KEEP_BACKUPS; };
 export const AUTO_CHOICES = [['off', 'Off'], ['daily', 'Every day'], ['weekly', 'Every week']];
 
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-/** The file name without its extension (the phone adds .json). */
-export const stampName = (now = new Date()) => `health-backup-${dayOf(now)}`;
+const two = (n) => String(n).padStart(2, '0');
+/** The file name without its extension: the day and the time, so a new backup is a new file and never replaces an older one. */
+export const stampName = (now = new Date()) => `health-backup-${dayOf(now)}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
 
 /** A readable name for a folder address. */
 export function folderLabel(uri) {
@@ -36,15 +40,12 @@ export function isDue(settings, now = new Date()) {
   return now.getTime() - last.getTime() >= 7 * 86400000 - 3600000;      // an hour of slack, so "every 7 days" is not missed by minutes
 }
 
-/** The list of files with this one added; a file made on the same day replaces the earlier one. Returns { files, replaced }. */
-export function addEntry(files, entry) {
-  const list = Array.isArray(files) ? files : [];
-  return { files: [...list.filter((f) => f.day !== entry.day), entry], replaced: list.filter((f) => f.day === entry.day) };
-}
+/** The list of files with this one added (older ones are never replaced). */
+export const addEntry = (files, entry) => [...(Array.isArray(files) ? files : []), entry];
 
-/** Which of the files to delete so that only the newest `keep` stay. Returns { keep, drop }. */
+/** Which of the files to delete so that only the newest `keep` stay (0 = keep all). Returns { keep, drop }. */
 export function trim(files, keep = KEEP_BACKUPS) {
-  const sorted = [...(files || [])].sort((a, b) => String(a.day).localeCompare(String(b.day)));
-  const n = Math.max(1, keep);
-  return { keep: sorted.slice(-n), drop: sorted.slice(0, Math.max(0, sorted.length - n)) };
+  const sorted = [...(files || [])].sort((a, b) => String(a.at || a.day).localeCompare(String(b.at || b.day)));
+  if (!(keep > 0)) return { keep: sorted, drop: [] };
+  return { keep: sorted.slice(-keep), drop: sorted.slice(0, Math.max(0, sorted.length - keep)) };
 }

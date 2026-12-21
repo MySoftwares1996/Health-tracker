@@ -1,5 +1,6 @@
 /** Export and import of the whole app's data as one JSON file (photos and PDFs travel inside it). */
 import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -73,6 +74,8 @@ export async function prepareImport(got) {
 /* ---------- backup to a folder the person picks (Android: Google Drive, memory card, any folder) ---------- */
 
 const SAF = Platform.OS === 'android' ? FileSystem.StorageAccessFramework : null;
+// The app's own writer (the phone's DocumentsContract): it can write where the generic file library is refused, such as Google Drive.
+const Native = Platform.OS === 'android' ? requireOptionalNativeModule('FolderBackup') : null;
 export const folderBackupSupported = () => !!SAF;
 
 /** Opens the phone's folder picker. Returns { uri, name } or null when cancelled. */
@@ -92,27 +95,38 @@ export async function backupToFolder(db, folder, files = [], now = new Date()) {
   const json = JSON.stringify(await buildBackup(db, readBase64));
   const day = dayOf(now);
   const stamp = stampName(now);
-  // Some folder providers refuse one file type: the same text is tried as a plain-text file too.
-  let uri; let ext = 'json'; let failure = null;
-  for (const [mime, e] of [['application/json', 'json'], ['text/plain', 'txt']]) {
-    let made = null;
-    try {
-      made = await SAF.createFileAsync(folder.uri, stamp, mime);
-      await SAF.writeAsStringAsync(made, json);
-      uri = made; ext = e; failure = null;
-      break;
-    } catch (err) {
-      failure = err;
-      quiet('folderBackup')(err);
-      if (made) await SAF.deleteAsync(made, { idempotent: true }).catch(() => {});   // no empty half file is left behind
+  // First the app's own writer; then the generic file library, as .json and then as plain text (some providers refuse one type).
+  let uri = null; let ext = 'json'; let failure = null;
+  if (Native) {
+    try { uri = await Native.writeFile(folder.uri, `${stamp}.json`, 'application/json', json); } catch (err) { failure = err; quiet('folderBackup')(err); }
+  }
+  if (!uri) {
+    for (const [mime, e] of [['application/json', 'json'], ['text/plain', 'txt']]) {
+      let made = null;
+      try {
+        made = await SAF.createFileAsync(folder.uri, stamp, mime);
+        await SAF.writeAsStringAsync(made, json);
+        uri = made; ext = e; failure = failure || null;
+        break;
+      } catch (err) {
+        failure = failure || err;
+        quiet('folderBackup')(err);
+        if (made) await SAF.deleteAsync(made, { idempotent: true }).catch(() => {});   // no empty half file is left behind
+      }
     }
   }
   if (!uri) {
     const why = String(failure?.message || failure || '').replace(/\s+/g, ' ').slice(0, 160);
-    throw new Error(`Could not write to the backup folder${why ? ` (${why})` : ''}. Pick the folder again, or choose another folder (a normal phone folder always works).`);
+    const drive = /com\.google\.android\.apps\.docs/.test(folder.uri);
+    throw new Error(drive
+      ? `Google Drive would not accept the backup here${why ? ` (${why})` : ''}. Pick a folder on the phone instead, then copy it to Drive, or use Save a backup and choose Drive in the share sheet.`
+      : `Could not write to the backup folder${why ? ` (${why})` : ''}. Pick the folder again, or choose another folder.`);
   }
   const { files: list, replaced } = addEntry(files, { uri, name: `${stamp}.${ext}`, day });
   const { keep, drop } = trim(list, KEEP_BACKUPS);
-  for (const f of [...replaced, ...drop]) await SAF.deleteAsync(f.uri, { idempotent: true }).catch(quiet('folderBackup'));
+  for (const f of [...replaced, ...drop]) {
+    if (Native && await Native.deleteFile(f.uri).catch(() => false)) continue;
+    await SAF.deleteAsync(f.uri, { idempotent: true }).catch(quiet('folderBackup'));
+  }
   return { name: `${stamp}.${ext}`, files: keep, at: now.toISOString() };
 }

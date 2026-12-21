@@ -9,6 +9,7 @@ import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
 import { peekQueuedDrinks, ackQueuedDrinks } from '../services/alarmTone';
 import { mergeQueued } from '../logic/water';
+import AutoFolderBackup from '../services/folderBackup';
 import { syncPlaces } from '../services/places';
 import { regionsFor } from '../logic/habitCore';
 import ScreenUsageSync from '../services/screenUsage';
@@ -79,6 +80,7 @@ function Root() {
     <StepsProvider>
       <Reminders />
       <ScreenUsageSync />
+      <AutoFolderBackup />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="medicines" options={{ title: t('Medicines') }} />

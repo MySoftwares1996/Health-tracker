@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { useStore } from '../state/store';
-import { SettingRow, Divider } from './Rows';
-import { exportBackup, pickBackup, prepareImport } from '../services/backup';
+import { SettingRow, Divider, PickRow } from './Rows';
+import { exportBackup, pickBackup, prepareImport, chooseBackupFolder, folderBackupSupported } from '../services/backup';
+import { runFolderBackup } from '../services/folderBackup';
+import { AUTO_CHOICES, KEEP_BACKUPS } from '../logic/folderBackupCore';
 import { applyBackup, describe } from '../logic/backupFile';
 
 /** Backup rows: save everything to one JSON file, or bring a saved file back. `onMessage` gets a sentence to show. */
@@ -16,6 +18,24 @@ export default function BackupRows({ onMessage }) {
     catch (e) { onMessage(e?.message || 'Could not make the backup. Try again.'); }
     setBusy('');
   };
+
+  const set = (patch) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
+  const st = db.settings || {};
+  const folder = st.backupFolder;
+  const pickFolder = async () => {
+    onMessage('');
+    try {
+      const f = await chooseBackupFolder(folder);
+      if (f) { set({ backupFolder: f, backupFiles: folder?.uri === f.uri ? st.backupFiles : [], backupError: '', backupAuto: st.backupAuto || 'daily' }); onMessage(`Backup folder: ${f.name}. A backup is made ${(st.backupAuto || 'daily') === 'weekly' ? 'every week' : 'every day'} when you open the app.`); }
+    } catch (e) { onMessage(e?.message || 'Could not open the folder picker.'); }
+  };
+  const backupNow = async () => {
+    setBusy('folder'); onMessage('');
+    const r = await runFolderBackup(db, update);
+    onMessage(r.ok ? `Saved ${r.name} in ${folder?.name || 'the folder'}.` : r.message);
+    setBusy('');
+  };
+  const lastText = st.backupLast ? `Last: ${new Date(st.backupLast).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'No backup made yet';
 
   const doImport = async () => {
     onMessage('');
@@ -43,6 +63,21 @@ export default function BackupRows({ onMessage }) {
   return (
     <>
       <SettingRow key="export" icon="📤" title="Save a backup" sub="Everything in one file, with photos" value={busy === 'export' ? 'Saving…' : ''} disabled={!!busy} onPress={doExport} />
+      <Divider />
+      {folderBackupSupported() ? (
+        <>
+          <Divider />
+          <SettingRow key="folder" icon="📁" title="Backup folder" sub={st.backupError || (folder ? `${folder.name} · keeps the newest ${KEEP_BACKUPS}` : 'Pick a folder: Google Drive, memory card or any folder')} value={folder ? 'Change' : 'Pick'} disabled={!!busy} onPress={pickFolder} />
+          {folder ? (
+            <>
+              <Divider />
+              <PickRow icon="🔁" title="Automatic backup" value={st.backupAuto || 'daily'} display={(AUTO_CHOICES.find(([k]) => k === (st.backupAuto || 'daily')) || [])[1]} options={AUTO_CHOICES.map(([key, label]) => ({ key, label }))} onSelect={(k) => set({ backupAuto: k })} />
+              <Divider />
+              <SettingRow key="now" icon="☁️" title="Back up now to the folder" sub={lastText} value={busy === 'folder' ? 'Saving…' : ''} disabled={!!busy} onPress={backupNow} />
+            </>
+          ) : null}
+        </>
+      ) : null}
       <Divider />
       <SettingRow key="import" icon="📥" title="Bring back a backup" sub="Add or replace from a saved file" value={busy === 'import' ? 'Importing…' : ''} disabled={!!busy} onPress={doImport} />
     </>

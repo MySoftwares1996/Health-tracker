@@ -4,6 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { quiet } from '../logic/errorLog';
+import { addEntry, trim, stampName, folderLabel, dayOf, KEEP_BACKUPS } from '../logic/folderBackupCore';
 import { buildBackup, readBackupFiles, resolveBlobs, unpackHealthRecords, describe } from '../logic/backupFile';
 
 const DIR = `${FileSystem.documentDirectory || ''}attachments/`;
@@ -67,4 +68,41 @@ export async function prepareImport(got) {
     data.healthRecords = await unpackHealthRecords(res.healthRecords, writeBase64);
   }
   return { data, missing, rows: describe(got.data) };
+}
+
+/* ---------- backup to a folder the person picks (Android: Google Drive, memory card, any folder) ---------- */
+
+const SAF = Platform.OS === 'android' ? FileSystem.StorageAccessFramework : null;
+export const folderBackupSupported = () => !!SAF;
+
+/** Opens the phone's folder picker. Returns { uri, name } or null when cancelled. */
+export async function chooseBackupFolder(current) {
+  if (!SAF) return null;
+  const r = await SAF.requestDirectoryPermissionsAsync(current?.uri || null);
+  if (!r?.granted || !r.directoryUri) return null;
+  return { uri: r.directoryUri, name: folderLabel(r.directoryUri) };
+}
+
+/**
+ * Writes today's backup into the folder (a file of the same day is replaced) and removes the oldest beyond KEEP_BACKUPS.
+ * `files` is the app's list of what it made there. Returns { name, files, at }; throws a plain sentence when the folder is gone.
+ */
+export async function backupToFolder(db, folder, files = [], now = new Date()) {
+  if (!SAF || !folder?.uri) throw new Error('Pick a backup folder first.');
+  const json = JSON.stringify(await buildBackup(db, readBase64));
+  const day = dayOf(now);
+  const stamp = stampName(now);
+  let uri;
+  try {
+    // A file of the same day is replaced: the old one goes only after the new one is written.
+    uri = await SAF.createFileAsync(folder.uri, stamp, 'application/json');
+    await SAF.writeAsStringAsync(uri, json);
+  } catch (e) {
+    quiet('folderBackup')(e);
+    throw new Error('Could not write to the backup folder. It may have been removed or the permission withdrawn: pick the folder again.');
+  }
+  const { files: list, replaced } = addEntry(files, { uri, name: `${stamp}.json`, day });
+  const { keep, drop } = trim(list, KEEP_BACKUPS);
+  for (const f of [...replaced, ...drop]) await SAF.deleteAsync(f.uri, { idempotent: true }).catch(quiet('folderBackup'));
+  return { name: `${stamp}.json`, files: keep, at: now.toISOString() };
 }

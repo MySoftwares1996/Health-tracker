@@ -92,17 +92,27 @@ export async function backupToFolder(db, folder, files = [], now = new Date()) {
   const json = JSON.stringify(await buildBackup(db, readBase64));
   const day = dayOf(now);
   const stamp = stampName(now);
-  let uri;
-  try {
-    // A file of the same day is replaced: the old one goes only after the new one is written.
-    uri = await SAF.createFileAsync(folder.uri, stamp, 'application/json');
-    await SAF.writeAsStringAsync(uri, json);
-  } catch (e) {
-    quiet('folderBackup')(e);
-    throw new Error('Could not write to the backup folder. It may have been removed or the permission withdrawn: pick the folder again.');
+  // Some folder providers refuse one file type: the same text is tried as a plain-text file too.
+  let uri; let ext = 'json'; let failure = null;
+  for (const [mime, e] of [['application/json', 'json'], ['text/plain', 'txt']]) {
+    let made = null;
+    try {
+      made = await SAF.createFileAsync(folder.uri, stamp, mime);
+      await SAF.writeAsStringAsync(made, json);
+      uri = made; ext = e; failure = null;
+      break;
+    } catch (err) {
+      failure = err;
+      quiet('folderBackup')(err);
+      if (made) await SAF.deleteAsync(made, { idempotent: true }).catch(() => {});   // no empty half file is left behind
+    }
   }
-  const { files: list, replaced } = addEntry(files, { uri, name: `${stamp}.json`, day });
+  if (!uri) {
+    const why = String(failure?.message || failure || '').replace(/\s+/g, ' ').slice(0, 160);
+    throw new Error(`Could not write to the backup folder${why ? ` (${why})` : ''}. Pick the folder again, or choose another folder (a normal phone folder always works).`);
+  }
+  const { files: list, replaced } = addEntry(files, { uri, name: `${stamp}.${ext}`, day });
   const { keep, drop } = trim(list, KEEP_BACKUPS);
   for (const f of [...replaced, ...drop]) await SAF.deleteAsync(f.uri, { idempotent: true }).catch(quiet('folderBackup'));
-  return { name: `${stamp}.json`, files: keep, at: now.toISOString() };
+  return { name: `${stamp}.${ext}`, files: keep, at: now.toISOString() };
 }

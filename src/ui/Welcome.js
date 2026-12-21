@@ -1,21 +1,41 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useStore } from '../state/store';
 import Logo from './Logo';
 import { Screen, Card, T, Row, Btn, Choice, Field, Note, Beat, t } from './kit';
 import { dobFromAge } from '../logic/healthStandards';
+import { pickBackup, prepareImport } from '../services/backup';
+import { applyBackup } from '../logic/backupFile';
 
 const STEPS = 3;
 
-/** Shown once, before anything else: a name, a little about the person (so goals fit), and what the app will ask for. */
+/** Shown once, before anything else: start fresh or bring a saved backup back; then a name, a little about the person (so goals fit), and what the app will ask for. */
 export default function Welcome() {
   const { update } = useStore();
+  const [mode, setMode] = useState('choose');          // 'choose' (start fresh or restore) | 'setup'
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [gender, setGender] = useState('');
   const [age, setAge] = useState('');
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
+
+  /** Brings a saved backup file back (it can be picked from Google Drive or any folder) and skips the questions. */
+  const restore = async () => {
+    setProblem('');
+    try {
+      const got = await pickBackup();
+      if (!got) return;
+      setBusy(true);
+      const { data } = await prepareImport(got);
+      update((d) => ({ ...applyBackup(d, data, 'replace'), settings: { ...d.settings, welcomed: true } }));
+    } catch (e) {
+      setProblem(e?.message || 'Could not read the backup. Pick the file you saved with Save a backup.');
+      setBusy(false);
+    }
+  };
 
   const finish = () => {
     const years = Number(age);
@@ -26,6 +46,30 @@ export default function Welcome() {
       settings: { ...d.settings, welcomed: true },
     }));
   };
+
+  if (mode === 'choose') {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <View style={{ alignItems: 'center', marginTop: 12, marginBottom: 8 }}><Beat><Logo size={88} /></Beat></View>
+        <T bold style={{ fontSize: 32, marginBottom: 6 }}>{`${t('Welcome')} 👋`}</T>
+        <T dim style={{ marginBottom: 18 }}>Your health, every day: steps, water, medicines and more. How would you like to begin?</T>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Start fresh')} disabled={busy} onPress={() => setMode('setup')}>
+          <Card>
+            <T bold style={{ fontSize: 22, marginBottom: 4 }}>✨ Start fresh</T>
+            <T dim>A new setup: your name, a little about you, and the permissions the app needs.</T>
+          </Card>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Restore from backup')} disabled={busy} onPress={restore}>
+          <Card>
+            <T bold style={{ fontSize: 22, marginBottom: 4 }}>{busy ? '⏳ Restoring…' : '♻️ Restore from backup'}</T>
+            <T dim>Pick your backup file (for example health-backup-….json from Google Drive). Your readings, medicines, records and settings come back as they were.</T>
+          </Card>
+        </Pressable>
+        {problem ? <Note tone="danger">{problem}</Note> : null}
+        <T dim small style={{ textAlign: 'center', marginTop: 6 }}>You will still be asked to allow steps and notifications afterwards: the phone never restores permissions from a backup.</T>
+      </Screen>
+    );
+  }
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -67,7 +111,7 @@ export default function Welcome() {
       ) : null}
 
       <Row style={{ marginTop: 6 }}>
-        {step > 0 ? <Btn kind="plain" title="Back" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
+        <Btn kind="plain" title="Back" onPress={() => (step > 0 ? setStep(step - 1) : setMode('choose'))} style={{ flex: 1 }} />
         {step < STEPS - 1
           ? <Btn title={step === 1 && !age && !gender ? 'Skip' : 'Next'} onPress={() => setStep(step + 1)} style={{ flex: 2 }} />
           : <Btn kind="good" title="Start" onPress={finish} style={{ flex: 2 }} />}

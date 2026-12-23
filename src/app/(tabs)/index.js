@@ -5,7 +5,7 @@ import { useStore } from '../../state/store';
 import { useSteps } from '../../services/steps';
 import Logo from '../../ui/Logo';
 import { IconBadge } from '../../ui/icons';
-import { Screen, Title, Section, Card, T, Row, Btn, Progress, ListItem, Pill, Beat, CountUp, useTheme, fmtNum, t, tf } from '../../ui/kit';
+import { Screen, Title, Section, Card, T, Row, Btn, Progress, Ring, ListItem, Pill, Beat, useTheme, fmtNum, t, tf } from '../../ui/kit';
 import { weekdayLong, dayMonth } from '../../logic/dateText';
 import { totalOn, goalOn, addDrink, withDefaults as waterDefaults } from '../../logic/water';
 import { todayStatus, markDose, lowStock, daysLeft, dayKey, timeWords } from '../../logic/medicineCore';
@@ -83,44 +83,36 @@ export default function Home() {
       <Section>Today</Section>
 
       <Card>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Steps')} onPress={() => router.navigate('/steps')} style={{ marginBottom: 16 }}>
-          <Row style={{ marginBottom: 8 }}>
-            <IconBadge e="👣" size={40} />
-            <View style={{ flex: 1 }}>
-              <Row gap={6} style={{ alignItems: 'baseline' }}><CountUp value={steps.today} style={{ fontSize: 26, fontWeight: '800', color: c.text }} /><T dim>{tf('of {goal}', { goal: fmtNum(steps.goal) })}</T></Row>
-              <T small dim>{toGo ? tf('{n} steps to go', { n: fmtNum(toGo) }) : t('Goal reached 🎉')}</T>
-            </View>
-            <T color={c.dim} style={{ fontSize: 22 }}>›</T>
-          </Row>
-          <Progress value={steps.today} goal={steps.goal} />
-        </Pressable>
-        <Row style={{ marginBottom: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Water')} onPress={() => router.navigate('/water')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <IconBadge e="💧" size={40} />
-            <View style={{ flex: 1 }}>
-              <T bold style={{ fontSize: 18 }}>{`${fmtNum(ml)} ml`}</T>
-              <T small dim>{waterLeft ? tf('{n} ml more to drink', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')}</T>
-            </View>
+        <Row style={{ alignItems: 'flex-start', justifyContent: 'space-around' }} gap={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${t('Steps')}: ${fmtNum(steps.today)} ${tf('of {goal}', { goal: fmtNum(steps.goal) })}`} onPress={() => router.navigate('/steps')} style={{ alignItems: 'center', flex: 1 }}>
+            <Ring size={136} stroke={14} value={steps.today} goal={steps.goal} count={steps.today} sub={tf('of {goal}', { goal: fmtNum(steps.goal) })} />
+            <Row gap={6} style={{ marginTop: 10 }}><IconBadge e="👣" size={24} /><T bold>{t('Steps')}</T></Row>
+            <T small dim style={{ textAlign: 'center' }}>{toGo ? tf('{n} to go', { n: fmtNum(toGo) }) : t('Goal reached 🎉')}</T>
           </Pressable>
-          <Btn small title={`+ ${w.glassMl} ml`} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} />
+          <View style={{ alignItems: 'center', flex: 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t('Water')}: ${fmtNum(ml)} ml ${tf('of {goal}', { goal: fmtNum(waterGoal) })}`} onPress={() => router.navigate('/water')} style={{ alignItems: 'center' }}>
+              <Ring size={136} stroke={14} value={ml} goal={waterGoal} color={c.water} count={ml} sub={`${t('of')} ${fmtNum(waterGoal)} ml`} />
+              <Row gap={6} style={{ marginTop: 10 }}><IconBadge e="💧" size={24} /><T bold>{t('Water')}</T></Row>
+              <T small dim style={{ textAlign: 'center' }}>{waterLeft ? tf('{n} ml to go', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')}</T>
+            </Pressable>
+            <Btn small title={`+ ${w.glassMl} ml`} style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} />
+          </View>
         </Row>
-        <Progress value={ml} goal={waterGoal} color={c.water} />
       </Card>
 
       {hasItems ? (
       <Task icon="💊" title="Medicines" line={due.length ? tf('{n} to take', { n: due.length }) : t('All taken for today ✓')} onOpen={() => router.navigate('/medicines')}>
-                {due.slice(0, 3).map((d) => (
-          <View key={`${d.item.id}${d.time}`} style={{ marginBottom: 10 }}>
-            <Row style={{ marginBottom: 8 }}>
-              <View style={{ flex: 1 }}>
-                <T bold>{d.item.name}</T>
-                <T small dim>{[timeWords(d.time), d.item.dose].filter(Boolean).join(' · ')}</T>
-              </View>
-              {d.missed ? <Pill text="Missed" tone="danger" /> : null}
-            </Row>
-            <Btn kind="good" title="I took it" icon="✓" onPress={() => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') }))} />
-          </View>
+        {due.slice(0, 3).map((d, i) => (
+          <Row key={`${d.item.id}${d.time}`} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <View style={{ flex: 1 }}>
+              <T bold>{d.item.name}</T>
+              <T small dim>{[timeWords(d.time), d.item.dose].filter(Boolean).join(' · ')}</T>
+              {d.missed ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><Pill text="Missed" tone="danger" /></View> : null}
+            </View>
+            <Btn kind="good" small title="Taken" icon="✓" onPress={() => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') }))} />
+          </Row>
         ))}
+        {due.length > 3 ? <T small dim style={{ marginTop: 6 }}>{tf('+ {n} more', { n: due.length - 3 })}</T> : null}
       </Task>
       ) : null}
 

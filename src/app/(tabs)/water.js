@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSection } from '../../state/store';
 import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, ListItem, Empty, Collapse, Note, FloatUp, useTheme, fmtNum, t } from '../../ui/kit';
 import {
@@ -60,7 +60,10 @@ export default function Water() {
           const k = DRINK_KINDS.find(([key]) => key === (x.kind || 'water'));
           return (
             <ListItem key={x.id} icon={k?.[3]} title={`${x.ml} ml ${t(k?.[1] || 'Water')}`} sub={`${timeText(x.at)}${x.kind && x.kind !== 'water' ? ` · ${t('counts as')} ${waterOf(x)} ml` : ''}`}
-              right={<Btn small kind="plain" title="Remove" onPress={() => setWater((cur) => removeDrink(cur, x.id, new Date(x.at)))} />} />
+              right={<Pressable accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${x.ml} ml`} hitSlop={10} style={{ minHeight: 44, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' }}
+                onPress={() => Alert.alert(t('Remove this drink?'), `${x.ml} ml · ${timeText(x.at)}`, [{ text: t('Cancel'), style: 'cancel' }, { text: t('Remove'), style: 'destructive', onPress: () => setWater((cur) => removeDrink(cur, x.id, new Date(x.at))) }])}>
+                <T color={c.danger}>{t('Remove')}</T>
+              </Pressable>} />
           );
         }) : <Empty>Nothing yet today. Tap the blue button after you drink.</Empty>}
         {tip ? <Note icon="💡">{`${t('You drink most between')} ${hourLabel(tip.peakFrom)} – ${hourLabel(tip.peakTo)}. ${t('Try a glass around')} ${tip.time}.`}</Note> : null}

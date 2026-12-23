@@ -67,7 +67,7 @@ export default function MedicineEdit() {
       </Card>
 
       <Card title="How to remind me">
-        <Choice options={ALERTS} value={form.alert === 'alarm' ? 'alarm' : 'notification'} onChange={(v) => set({ alert: v })} />
+        <Choice options={ALERTS.map((a) => ({ key: a.key, label: a.key === 'alarm' ? 'Alarm' : 'Notification' }))} value={form.alert === 'alarm' ? 'alarm' : 'notification'} onChange={(v) => set({ alert: v })} />
         {form.alert === 'alarm' ? (
           doseAlarmsSupported()
             ? <>

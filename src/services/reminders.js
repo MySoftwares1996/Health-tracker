@@ -19,7 +19,7 @@ import { reminderTimes as policyTimes, reminderText as policyText } from '../log
 import { tr } from '../logic/i18n';
 import { makeSerial } from '../logic/serialQueue';
 import { quiet } from '../logic/errorLog';
-import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms, uiStoredSupported, setAlarmUi } from './alarmTone';
+import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms, uiStoredSupported, setAlarmUi, doseAlarmsSupported, scheduleDoseAlarms, cancelDoseAlarms } from './alarmTone';
 
 const MAX_BOOKED = 60;
 const LONG_SLOTS = 12;
@@ -57,6 +57,7 @@ export async function setupNotifications() {
 /** The words on the native alarm screen, in the app's language. {n} {s} stand for the numbers the screen fills in. */
 const alarmWords = () => ({
   question: tr('How much will you drink?'), drink: tr('Drink'), sip: tr('seconds · sip slowly'), finished: tr('I finished'), cancel: tr('Cancel'),
+  taken: tr('Taken'), skip: tr('Skip'),
   hint: tr('You get {s} seconds to drink, then it is added to your water.'), snooze: tr('Snooze {n} min'), snoozeShort: tr('Snooze'), done: tr('Done'), iDrank: tr('I drank'),
 });
 const alarmItem = (wa, n, id, at, loopSec, extra = {}) => ({
@@ -74,6 +75,17 @@ export function plannedWaterAlarms(db, now = new Date()) {
     const m = waterMessage(w, at, now, steps);
     const day = waterDayKey(at);
     return { at, title: tr(m.title), body: m.body, data: { kind: 'water', ml: w.glassMl }, dayKey: day, goalMl: goalOn(w, at), baseMl: day === waterDayKey(now) ? totalOn(w, now) : 0, stopAtGoal: !!w.remind.stopAtGoal };
+  });
+}
+
+const DOSE_DAYS = 3;                  // medicine alarms are booked this many days ahead
+const DOSE_CAP = 60;
+
+/** The doses of medicines set to "Alarm", as native alarms: [{ at, title, body, med, day, time }]. */
+export function plannedDoseAlarms(db, now = new Date()) {
+  return upcomingReminders(db.medicines, now, DOSE_DAYS).filter((r) => r.item.alert === 'alarm').slice(0, DOSE_CAP).map((r) => {
+    const m = doseMessage(r.item, r.time);
+    return { at: r.at, title: m.title, body: m.body, med: r.item.id, day: r.day, time: r.time };
   });
 }
 
@@ -95,7 +107,7 @@ export function plannedNotifications(db, now = new Date()) {
   const meds = db.medicines;
   for (const r of upcomingReminders(meds, now, 2)) {
     const m = doseMessage(r.item, r.time);
-    out.push({ at: r.at, title: m.title, body: m.body, data: { kind: 'dose', id: r.item.id, day: r.day, time: r.time }, category: 'dose' });
+    out.push({ at: r.at, title: m.title, body: m.body, data: { kind: 'dose', id: r.item.id, day: r.day, time: r.time }, category: 'dose', doseAlarm: r.item.alert === 'alarm' });
   }
   for (const f of followUps(meds, now, 2)) {
     const m = followUpMessage(f.item, f.time);
@@ -147,10 +159,12 @@ export function rescheduleAll(db) {
   return serial(async () => {
     const wa = waterDefaults(db.water).alarm;
     const real = Platform.OS === 'android' && wa.enabled && alarmsSupported();   // water reminders ring as real alarms
+    const doseReal = Platform.OS === 'android' && doseAlarmsSupported();         // medicines set to Alarm ring full screen too
     const plan = plannedNotifications(db);
-    const rest = real ? plan.filter((x) => x.data.kind !== 'water') : plan;
+    const rest = plan.filter((x) => !(real && x.data.kind === 'water') && !(doseReal && x.doseAlarm));
     const alarms = real ? plannedWaterAlarms(db) : [];
-    const sig = JSON.stringify([rest.map((n) => [n.at.getTime(), n.title, n.body, n.category, n.alarm]), alarms.map((a) => [a.at.getTime(), a.body, a.goalMl, a.baseMl]), wa, Math.floor(Date.now() / REBOOK_MS), new Date().getTimezoneOffset(), alarmWords()]);
+    const doses = doseReal ? plannedDoseAlarms(db) : [];
+    const sig = JSON.stringify([rest.map((n) => [n.at.getTime(), n.title, n.body, n.category, n.alarm]), alarms.map((a) => [a.at.getTime(), a.body, a.goalMl, a.baseMl]), doses.map((a) => [a.at.getTime(), a.med, a.time, a.body]), wa, Math.floor(Date.now() / REBOOK_MS), new Date().getTimezoneOffset(), alarmWords()]);
     if (sig === lastPlan) return;
     lastPlan = '';
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -159,6 +173,11 @@ export function rescheduleAll(db) {
       if (uiStoredSupported()) setAlarmUi(alarmWords());   // the screen's words are stored once, not in each alarm
       scheduleAlarms(alarms.map((n) => alarmItem(wa, n, `w${n.at.getTime()}`, n.at.getTime(), wa.repeat ? wa.ringSec : wa.shortRingSec, { dayKey: n.dayKey, goalMl: n.goalMl, baseMl: n.baseMl, stopAtGoal: n.stopAtGoal })));
     } else if (Platform.OS === 'android') cancelAlarms();
+    if (doseReal) {
+      if (uiStoredSupported()) setAlarmUi(alarmWords());
+      scheduleDoseAlarms(doses.map((n) => ({ id: `m${n.at.getTime()}${n.med}`, at: n.at.getTime(), kind: 'dose', med: n.med, day: n.day, time: n.time, title: n.title, body: n.body, uri: wa.uri || '', volume: wa.volume, loopSec: wa.ringSec, snoozeMin: wa.snoozeMin, ...(uiStoredSupported() ? {} : { ui: alarmWords() }) })));
+      if (!doses.length) cancelDoseAlarms();
+    }
     for (const n of rest) {
       await Notifications.scheduleNotificationAsync({
         content: { title: n.title, body: n.body, data: n.data, sound: true, ...(n.category ? { categoryIdentifier: n.category } : {}) },

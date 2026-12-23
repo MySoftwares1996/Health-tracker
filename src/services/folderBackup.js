@@ -9,7 +9,7 @@ import { backupToFolder, folderBackupSupported } from './backup';
 export async function runFolderBackup(db, update) {
   const s = db.settings || {};
   try {
-    const r = await backupToFolder(db, s.backupFolder, s.backupFiles, keepOf(s));
+    const r = await backupToFolder(db, s.backupFolder, s.backupFiles, keepOf(s), new Date(), s.backupLock || null);
     update((d) => ({ ...d, settings: { ...d.settings, backupLast: r.at, backupFiles: r.files, backupError: '' } }));
     return { ok: true, name: r.name };
   } catch (e) {

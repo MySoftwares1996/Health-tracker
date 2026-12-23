@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '../state/store';
 import { StepsProvider } from '../services/steps';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
-import { peekQueuedDrinks, ackQueuedDrinks } from '../services/alarmTone';
+import { peekQueuedDrinks, ackQueuedDrinks, peekQueuedDoses, ackQueuedDoses } from '../services/alarmTone';
 import { mergeQueued } from '../logic/water';
 import AutoFolderBackup from '../services/folderBackup';
 import { syncPlaces } from '../services/places';
@@ -24,8 +24,19 @@ function Reminders() {
   const latest = useRef(db);
   useEffect(() => { latest.current = db; }, [db]);
   const handled = useRef(new Set());
+  const seenDoses = useRef(new Set());     // doses from the alarm already applied this session
+  const waitingDoses = useRef(new Map());  // ... and not yet known to be saved
   const waiting = useRef(new Set());   // drinks from the alarm taken into the data but not yet known to be saved
 
+  // A dose answered on the alarm is forgotten by the phone once it shows in the saved data (or its medicine is gone).
+  const ackDoneDoses = () => {
+    const done = [];
+    for (const [id, x] of waitingDoses.current) {
+      const gone = !(latest.current?.medicines?.items || []).some((m) => m.id === x.med);
+      if (gone || latest.current?.medicines?.log?.[x.day]?.[x.med]?.[x.time]?.status === x.status) done.push(id);
+    }
+    if (done.length) { ackQueuedDoses(done); done.forEach((id) => waitingDoses.current.delete(id)); }
+  };
   useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     setupNotifications().then(() => rescheduleAll(latest.current));
@@ -43,8 +54,17 @@ function Reminders() {
     const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
     const tick = setInterval(() => rescheduleAll(latest.current), 15 * 60000);
     const takeDrinks = () => { const q = peekQueuedDrinks(); if (q.length) { q.forEach((x) => waiting.current.add(x.id)); update((d) => ({ ...d, water: mergeQueued(d.water, q) })); } };
+    // Doses answered on the alarm (Taken / Skip) while the app was closed. Marking the same again is a no-op, so reading one twice is harmless.
+    const takeDoses = () => {
+      const q = peekQueuedDoses().filter((x) => !seenDoses.current.has(x.id));
+      if (!q.length) return;
+      q.forEach((x) => { seenDoses.current.add(x.id); waitingDoses.current.set(x.id, x); });
+      update((d) => q.reduce((acc, x) => applyAction(acc, { kind: 'dose', id: x.med, day: x.day, time: x.time }, x.status) || acc, d));
+      setTimeout(() => ackDoneDoses(), 2500);                // also when nothing changed (already marked)
+    };
     takeDrinks();
-    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { takeDrinks(); rescheduleAll(latest.current); } });
+    takeDoses();
+    const app = AppState.addEventListener('change', (st) => { if (st === 'active') { takeDrinks(); takeDoses(); rescheduleAll(latest.current); } });
     return () => { sub.remove(); clearInterval(tick); app.remove(); };
   }, [update]);
 
@@ -58,6 +78,12 @@ function Reminders() {
     }, 1500);                                              // the store writes 0.4 s after a change
     return () => clearTimeout(h);
   }, [db.water]);
+
+  useEffect(() => {
+    if (!waitingDoses.current.size) return undefined;
+    const h = setTimeout(ackDoneDoses, 1500);              // the store writes 0.4 s after a change
+    return () => clearTimeout(h);
+  }, [db.medicines]);
 
   const placesKey = JSON.stringify(regionsFor(db.habits));
   useEffect(() => { syncPlaces(latest.current.habits); }, [placesKey]);

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, useTheme, t } from '../ui/kit';
-import { makeMedicine, FOODS, nextFreeTime, timesList, withoutTime, similarMedicines, normalize } from '../logic/medicineCore';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, Note, useTheme, t } from '../ui/kit';
+import { doseAlarmsSupported, overlaySupported, canOverlay, openOverlaySettings } from '../services/alarmTone';
+import { makeMedicine, FOODS, ALERTS, nextFreeTime, timesList, withoutTime, similarMedicines, normalize } from '../logic/medicineCore';
 import { DateField, TimeField } from '../ui/Pickers';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/medicines'));
@@ -15,7 +16,7 @@ export default function MedicineEdit() {
   const existing = normalize(meds).items.find((x) => x.id === id);
   const [form, setForm] = useState(() => (existing
     ? { ...existing, stock: existing.stock ?? '', perDose: String(existing.perDose ?? 1), refillAt: String(existing.refillAt ?? 5), endDate: existing.endDate || '', timesText: '' }
-    : { name: '', person: '', dose: '', times: ['08:00'], food: 'after', startDate: '', endDate: '', stock: '', perDose: '1', refillAt: '5', note: '', timesText: '' }));
+    : { name: '', person: '', dose: '', times: ['08:00'], food: 'after', alert: 'notification', startDate: '', endDate: '', stock: '', perDose: '1', refillAt: '5', note: '', timesText: '' }));
   const [error, setError] = useState('');
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const times = timesList(form.times);
@@ -63,6 +64,23 @@ export default function MedicineEdit() {
           </Row>
         )}
         <Choice options={FOODS} value={form.food} onChange={(v) => set({ food: v })} />
+      </Card>
+
+      <Card title="How to remind me">
+        <Choice options={ALERTS} value={form.alert === 'alarm' ? 'alarm' : 'notification'} onChange={(v) => set({ alert: v })} />
+        {form.alert === 'alarm' ? (
+          doseAlarmsSupported()
+            ? <>
+                <T small dim>At each time the phone rings like an alarm, full screen, with Taken, Skip and Snooze. It uses the ringtone and volume from Settings, Reminders.</T>
+                {overlaySupported() && !canOverlay() ? (
+                  <View style={{ marginTop: 10 }}>
+                    <Note tone="warn" icon="⚠️">To open over the app you are using, allow “Display over other apps” for this app.</Note>
+                    <Btn kind="plain" small title="Allow it" onPress={openOverlaySettings} />
+                  </View>
+                ) : null}
+              </>
+            : <Note tone="info" icon="ℹ️">Full-screen medicine alarms need the newest version of the app. Until then this medicine rings as a notification.</Note>
+        ) : <T small dim>A normal notification with Taken and Skip buttons.</T>}
       </Card>
 
       <Card title="Dates and stock">

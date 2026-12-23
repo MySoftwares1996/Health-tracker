@@ -37,6 +37,14 @@ export const peekQueuedDrinks = () => { try { return alarmsSupported() ? JSON.pa
 /** Says these drinks are saved, so the phone can forget them. */
 export const ackQueuedDrinks = (ids) => safe((m) => m.ackQueued(JSON.stringify(ids)), undefined);
 
+/** Medicine doses as the same full-screen alarm (Taken / Skip / Snooze). They need the newer native part. */
+export const doseAlarmsSupported = () => !!Tone && typeof Tone.scheduleDoseAlarms === 'function';
+export const scheduleDoseAlarms = (items) => safe((m) => m.scheduleDoseAlarms(JSON.stringify(items)), undefined);
+export const cancelDoseAlarms = () => safe((m) => m.cancelDoseAlarms(), undefined);
+/** Doses answered on the alarm while the app was closed: [{ id, med, day, time, status }]. They stay in the phone's queue until ackQueuedDoses. */
+export const peekQueuedDoses = () => { try { return doseAlarmsSupported() ? JSON.parse(Tone.peekDoses() || '[]') : []; } catch (e) { quiet('alarmTone')(e); return []; } };
+export const ackQueuedDoses = (ids) => safe((m) => m.ackDoses(JSON.stringify(ids)), undefined);
+
 /** "Display over other apps": lets the alarm screen open on top while the phone is in use. */
 export const overlaySupported = () => !!Tone && typeof Tone.canOverlay === 'function';
 export const canOverlay = () => safe((m) => (typeof m.canOverlay === 'function' ? !!m.canOverlay() : true), true);

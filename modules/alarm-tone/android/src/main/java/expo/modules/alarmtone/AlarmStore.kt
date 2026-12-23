@@ -14,7 +14,7 @@ import java.util.Locale
  * The water alarms: real alarm-clock alarms (AlarmManager.setAlarmClock) that wake the phone and ring full screen.
  * Each item: { id, at (ms), title, body, uri, ml, loopSec, volume, amounts[], drinkSec, snoozeMin, ui{labels},
  * dayKey, goalMl, baseMl, stopAtGoal }. Ids starting with "w" are the planned water alarms (replaced as a set on every booking);
- * "snooze" and "test" are single ones. Items are kept so they can be booked again after a restart.
+ * "snooze-…" and "test" are single ones. kind "dose" (ids "m…") is a medicine dose: { med, day, time }. Items are kept so they can be booked again after a restart.
  * Every read-change-write of the saved lists runs under one lock (booking from the app and a ringing alarm run on different threads).
  */
 object AlarmStore {
@@ -50,17 +50,20 @@ object AlarmStore {
     am.cancel(pending(ctx, o))
   }
 
-  /** Replaces the planned water alarms (ids starting with "w") with [items]; other alarms stay. */
-  fun scheduleWater(ctx: Context, items: JSONArray) = synchronized(lock) {
+  /** Replaces the planned alarms whose ids start with [prefix] ("w" water, "m" medicine doses) with [items]; other alarms stay. */
+  private fun scheduleSet(ctx: Context, prefix: String, items: JSONArray) = synchronized(lock) {
     val keep = JSONArray()
     val old = loadItems(ctx)
     for (k in 0 until old.length()) {
       val o = old.getJSONObject(k)
-      if (o.optString("id").startsWith("w")) unbook(ctx, o) else keep.put(o)
+      if (o.optString("id").startsWith(prefix)) unbook(ctx, o) else keep.put(o)
     }
     for (k in 0 until items.length()) { val o = items.getJSONObject(k); book(ctx, o); keep.put(o) }
     saveItems(ctx, keep)
   }
+
+  fun scheduleWater(ctx: Context, items: JSONArray) = scheduleSet(ctx, "w", items)
+  fun scheduleDoses(ctx: Context, items: JSONArray) = scheduleSet(ctx, "m", items)
 
   fun scheduleOne(ctx: Context, o: JSONObject) = synchronized(lock) {
     val keep = JSONArray()
@@ -70,6 +73,7 @@ object AlarmStore {
   }
 
   fun cancelWater(ctx: Context) = scheduleWater(ctx, JSONArray())
+  fun cancelDoses(ctx: Context) = scheduleDoses(ctx, JSONArray())
 
   /** Drops an alarm that has rung from the saved list. */
   fun fired(ctx: Context, id: String) = synchronized(lock) {
@@ -105,7 +109,7 @@ object AlarmStore {
   fun current(ctx: Context): JSONObject = try { JSONObject(prefs(ctx).getString("current", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
 
   // ---- drinks tapped on the alarm while the app was closed: [{ id, at, ml, day }] until the app has saved them ----
-  private fun loadQueue(ctx: Context): JSONArray = try { JSONArray(prefs(ctx).getString("queue", "[]")) } catch (_: Exception) { JSONArray() }
+  private fun loadQueue(ctx: Context, key: String = "queue"): JSONArray = try { JSONArray(prefs(ctx).getString(key, "[]")) } catch (_: Exception) { JSONArray() }
 
   fun queueDrink(ctx: Context, ml: Int) = synchronized(lock) {
     val q = loadQueue(ctx)
@@ -115,16 +119,23 @@ object AlarmStore {
     prefs(ctx).edit().putString("queue", q.toString()).apply()
   }
 
-  /** The queue as it is; it is cleared only when the app says the drinks are saved (ackQueue). */
-  fun peekQueue(ctx: Context): String = synchronized(lock) { prefs(ctx).getString("queue", "[]") ?: "[]" }
+  /** A dose marked Taken / Skipped on the alarm: [{ id, med, day, time, status }] until the app has saved it. */
+  fun queueDose(ctx: Context, med: String, day: String, time: String, status: String) = synchronized(lock) {
+    val q = loadQueue(ctx, "doseQueue")
+    q.put(JSONObject().put("id", "dose-$med-$day-$time-$status").put("med", med).put("day", day).put("time", time).put("status", status))
+    prefs(ctx).edit().putString("doseQueue", q.toString()).apply()
+  }
 
-  fun ackQueue(ctx: Context, ids: JSONArray) = synchronized(lock) {
+  /** The queue as it is; it is cleared only when the app says the drinks are saved (ackQueue). */
+  fun peekQueue(ctx: Context, key: String = "queue"): String = synchronized(lock) { prefs(ctx).getString(key, "[]") ?: "[]" }
+
+  fun ackQueue(ctx: Context, ids: JSONArray, key: String = "queue") = synchronized(lock) {
     val gone = HashSet<String>()
     for (k in 0 until ids.length()) gone.add(ids.optString(k))
     val keep = JSONArray()
-    val q = loadQueue(ctx)
+    val q = loadQueue(ctx, key)
     for (k in 0 until q.length()) { val o = q.getJSONObject(k); if (!gone.contains(o.optString("id"))) keep.put(o) }
-    prefs(ctx).edit().putString("queue", keep.toString()).apply()
+    prefs(ctx).edit().putString(key, keep.toString()).apply()
   }
 
   private fun queuedMl(ctx: Context, day: String): Int {

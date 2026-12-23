@@ -23,7 +23,7 @@ export function allAttachments(patients = []) {
 }
 
 /** Rebuilds the tree with every attachment passed through `fn` (may be async). */
-async function mapAttachments(patients = [], fn) {
+export async function mapAttachments(patients = [], fn) {
   const out = [];
   for (const p of patients) {
     const doctors = [];

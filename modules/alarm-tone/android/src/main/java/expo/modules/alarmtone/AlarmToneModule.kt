@@ -140,6 +140,10 @@ class AlarmToneModule : Module() {
       }
     }
     Function("cancelAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelWater(c) } catch (_: Exception) { } } }
+    Function("scheduleDoseAlarms") { json: String -> val c = ctx(); if (c != null) { try { AlarmStore.scheduleDoses(c, org.json.JSONArray(json)) } catch (_: Exception) { } } }
+    Function("cancelDoseAlarms") { val c = ctx(); if (c != null) { try { AlarmStore.cancelDoses(c) } catch (_: Exception) { } } }
+    Function("peekDoses") { val c = ctx(); if (c == null) "[]" else AlarmStore.peekQueue(c, "doseQueue") }
+    Function("ackDoses") { json: String -> val c = ctx(); if (c != null) { try { AlarmStore.ackQueue(c, org.json.JSONArray(json), "doseQueue") } catch (_: Exception) { } } }
     Function("peekQueued") { val c = ctx(); if (c == null) "[]" else AlarmStore.peekQueue(c) }
     Function("ackQueued") { json: String -> val c = ctx(); if (c != null) { try { AlarmStore.ackQueue(c, org.json.JSONArray(json)) } catch (_: Exception) { } } }
 

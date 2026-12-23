@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { useStore } from '../state/store';
 import { SettingRow, Divider, PickRow } from './Rows';
-import { exportBackup, pickBackup, prepareImport, chooseBackupFolder, folderBackupSupported } from '../services/backup';
+import { exportBackup, pickBackup, prepareImport, chooseBackupFolder, folderBackupSupported, lockSupported, makeBackupLock, readNewestBackup, restoreFolderSupported } from '../services/backup';
+import { usePasswordPrompt } from './PasswordPrompt';
 import { runFolderBackup } from '../services/folderBackup';
 import { AUTO_CHOICES, KEEP_CHOICES, keepOf } from '../logic/folderBackupCore';
 import { applyBackup, describe } from '../logic/backupFile';
@@ -11,16 +12,18 @@ import { applyBackup, describe } from '../logic/backupFile';
 export default function BackupRows({ onMessage }) {
   const { db, update } = useStore();
   const [busy, setBusy] = useState('');
+  const st = db.settings || {};
+  const { ask, element } = usePasswordPrompt();
+  const askOpen = () => ask({ title: 'This backup has a password', message: 'Type the password you chose when you made it.', okText: 'Open' });
 
   const doExport = async () => {
     setBusy('export'); onMessage('');
-    try { const name = await exportBackup(db); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
+    try { const name = await exportBackup(db, st.backupLock || null); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
     catch (e) { onMessage(e?.message || 'Could not make the backup. Try again.'); }
     setBusy('');
   };
 
   const set = (patch) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
-  const st = db.settings || {};
   const folder = st.backupFolder;
   const pickFolder = async () => {
     onMessage('');
@@ -37,11 +40,38 @@ export default function BackupRows({ onMessage }) {
   };
   const lastText = st.backupLast ? `Last: ${new Date(st.backupLast).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'No backup made yet';
 
+  const setPassword = async () => {
+    onMessage('');
+    const pw = await ask({ title: st.backupLock ? 'Change the backup password' : 'Protect backups with a password', message: 'Backups you save from now on are locked with this password. Older backups stay as they are. If you forget it, a locked backup cannot be opened by anyone, so write it down.', confirm: true, okText: st.backupLock ? 'Change' : 'Lock backups' });
+    if (!pw) return;
+    setBusy('lock');
+    try { set({ backupLock: await makeBackupLock(pw) }); onMessage('Done. New backups are locked with your password.'); }
+    catch (e) { onMessage(e?.message || 'Could not set the password.'); }
+    setBusy('');
+  };
+  const removePassword = () => Alert.alert('Turn the password off?', 'New backups will be saved without a password. Backups already made stay locked and still need the old password.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Turn off', style: 'destructive', onPress: () => { set({ backupLock: null }); onMessage('New backups are saved without a password.'); } },
+  ]);
+  const restoreFromFolder = async () => {
+    onMessage(''); setBusy('newest');
+    try {
+      const got = await readNewestBackup(folder, askOpen);
+      if (got) await review(got);
+    } catch (e) { onMessage(e?.message || 'Could not read the backup.'); }
+    setBusy('');
+  };
+
   const doImport = async () => {
     onMessage('');
     try {
-      const got = await pickBackup();
+      const got = await pickBackup(askOpen);
       if (!got) return;
+      await review(got);
+    } catch (e) { onMessage(e?.message || 'Could not read the backup.'); }
+  };
+  const review = async (got) => {
+    try {
       const rows = describe(got.data);
       const apply = async (mode) => {
         setBusy('import');
@@ -62,6 +92,7 @@ export default function BackupRows({ onMessage }) {
 
   return (
     <>
+      {element}
       <SettingRow key="export" icon="📤" title="Save a backup" sub="Everything in one file, with photos" value={busy === 'export' ? 'Saving…' : ''} disabled={!!busy} onPress={doExport} />
       <Divider />
       {folderBackupSupported() ? (
@@ -75,12 +106,21 @@ export default function BackupRows({ onMessage }) {
               <Divider />
               <PickRow icon="🗂️" title="Backups to keep" sheetTitle="How many backup files to keep" value={keepOf(st)} display={keepOf(st) ? `Newest ${keepOf(st)}` : 'All'} options={KEEP_CHOICES.map((k) => ({ key: k, label: k ? `Newest ${k}` : 'All (never delete)', sub: k ? 'Older files are deleted from the folder' : undefined }))} onSelect={(k) => set({ backupKeep: k })} />
               <Divider />
+              <SettingRow key="newest" icon="⏪" title="Restore the newest backup" sub={restoreFolderSupported() ? 'From this folder, in one tap' : 'Update the app to use this'} value={busy === 'newest' ? 'Opening…' : ''} disabled={!!busy || !restoreFolderSupported()} onPress={restoreFromFolder} />
+              <Divider />
               <SettingRow key="now" icon="☁️" title="Back up now to the folder" sub={lastText} value={busy === 'folder' ? 'Saving…' : ''} disabled={!!busy} onPress={backupNow} />
             </>
           ) : null}
         </>
       ) : null}
       <Divider />
+      {lockSupported() ? (
+        <>
+          <SettingRow key="lock" icon="🔐" title="Password for backups" sub={st.backupLock ? 'On: new backups are locked' : 'Off: anyone with the file can read it'} value={st.backupLock ? 'Change' : 'Set'} disabled={!!busy} onPress={setPassword} />
+          {st.backupLock ? <><Divider /><SettingRow key="unlock" icon="🔓" title="Turn the password off" sub="New backups will not be locked" disabled={!!busy} onPress={removePassword} /></> : null}
+          <Divider />
+        </>
+      ) : null}
       <SettingRow key="import" icon="📥" title="Bring back a backup" sub="Add or replace from a saved file" value={busy === 'import' ? 'Importing…' : ''} disabled={!!busy} onPress={doImport} />
     </>
   );

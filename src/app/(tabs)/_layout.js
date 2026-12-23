@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../ui/kit';
 
 /** A tab icon: outlined when idle, filled and with a little bounce when chosen. */
@@ -16,8 +17,9 @@ const icon = (name) => function Render({ focused, color }) { return <TabIcon nam
 
 export default function TabsLayout() {
   const c = useTheme();
+  const { bottom } = useSafeAreaInsets();          // phones with gesture bars or on-screen buttons: the tabs sit above them
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 11, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 68, paddingTop: 6, paddingBottom: 8 } }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 11, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 60 + Math.max(bottom, 8), paddingTop: 6, paddingBottom: Math.max(bottom, 8) } }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />
       <Tabs.Screen name="water" options={{ title: 'Water', tabBarIcon: icon('water') }} />

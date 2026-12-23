@@ -12,6 +12,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
 
+/** The alarm screen's colours and sizes in one place. */
+private object Look {
+  const val BACKGROUND = "#0A2540"
+  const val GOOD = "#1E9E5A"
+  const val SNOOZE = "#3A6EA5"
+  const val NEUTRAL = "#5B6770"
+  const val ICON_SIZE = 72f
+  const val TITLE_SIZE = 26f
+  const val BODY_SIZE = 17f
+  const val PAD = 24
+}
+
 /**
  * The alarm screen's content, used both by the full-screen activity (phone locked / screen off) and by the overlay window the
  * service draws directly on top of whatever is open (phone in use). Pick an amount: the sound stops and a drinking timer runs;
@@ -24,8 +36,8 @@ class AlarmUi(private val ctx: Context, private val item: JSONObject, private va
   private var drinkingMl = 0
 
   init {
-    root.setBackgroundColor(Color.parseColor("#0A2540"))
-    showChoices()
+    root.setBackgroundColor(Color.parseColor(Look.BACKGROUND))
+    if (item.optString("kind") == "dose") showDose() else showChoices()
   }
 
   private fun ui(key: String, def: String): String = item.optJSONObject("ui")?.optString(key, def)?.ifEmpty { def } ?: def
@@ -59,7 +71,7 @@ class AlarmUi(private val ctx: Context, private val item: JSONObject, private va
     val col = LinearLayout(ctx)
     col.orientation = LinearLayout.VERTICAL
     col.gravity = Gravity.CENTER
-    col.setPadding(dp(24), dp(24), dp(24), dp(24))
+    col.setPadding(dp(Look.PAD), dp(Look.PAD), dp(Look.PAD), dp(Look.PAD))
     return col
   }
 
@@ -77,14 +89,26 @@ class AlarmUi(private val ctx: Context, private val item: JSONObject, private va
     val row = LinearLayout(ctx)
     row.orientation = LinearLayout.HORIZONTAL
     for (ml in amounts()) {
-      val b = button("$ml ml", "#1E9E5A", 72, 20f) { startDrinking(ml) }
+      val b = button("$ml ml", Look.GOOD, 72, 20f) { startDrinking(ml) }
       b.layoutParams = LinearLayout.LayoutParams(0, dp(72), 1f).also { it.marginStart = dp(4); it.marginEnd = dp(4); it.topMargin = dp(12) }
       row.addView(b)
     }
     col.addView(row)
     col.addView(label(ui("hint", "You get {s} seconds to drink, then it is added to your water.").replace("{s}", drinkSeconds().toString()), 13f, false, 0.7f).also { it.setPadding(0, dp(8), 0, dp(14)) })
-    col.addView(button(ui("snooze", "Snooze {n} min").replace("{n}", snoozeMinutes().toString()), "#3A6EA5") { logged = true; send(AlarmService.ACTION_SNOOZE, 0); close() })
-    col.addView(button(ui("done", "Done"), "#5B6770") { logged = true; send(AlarmService.ACTION_DONE, 0); close() })
+    col.addView(button(ui("snooze", "Snooze {n} min").replace("{n}", snoozeMinutes().toString()), Look.SNOOZE) { logged = true; send(AlarmService.ACTION_SNOOZE, 0); close() })
+    col.addView(button(ui("done", "Done"), Look.NEUTRAL) { logged = true; send(AlarmService.ACTION_DONE, 0); close() })
+    show(col)
+  }
+
+  /** A medicine dose: Taken / Skip / Snooze. The answer is kept by the phone until the app has saved it. */
+  private fun showDose() {
+    val col = column()
+    col.addView(label("💊", Look.ICON_SIZE, false))
+    col.addView(label(item.optString("title", "Time for your medicine"), Look.TITLE_SIZE, true))
+    col.addView(label(item.optString("body"), Look.BODY_SIZE, false, 0.85f))
+    col.addView(button(ui("taken", "Taken"), Look.GOOD, 64, 22f) { logged = true; send(AlarmService.ACTION_TAKEN, 0); close() })
+    col.addView(button(ui("skip", "Skip"), Look.NEUTRAL) { logged = true; send(AlarmService.ACTION_SKIP, 0); close() })
+    col.addView(button(ui("snooze", "Snooze {n} min").replace("{n}", snoozeMinutes().toString()), Look.SNOOZE) { logged = true; send(AlarmService.ACTION_SNOOZE, 0); close() })
     show(col)
   }
 
@@ -105,8 +129,8 @@ class AlarmUi(private val ctx: Context, private val item: JSONObject, private va
     val secs = label(drinkSeconds().toString(), 88f, true)
     col.addView(secs)
     col.addView(label(ui("sip", "seconds · sip slowly"), 16f, false, 0.8f))
-    col.addView(button(ui("finished", "I finished"), "#1E9E5A") { finishDrink() })
-    col.addView(button(ui("cancel", "Cancel"), "#5B6770") { logged = true; timer?.cancel(); send(AlarmService.ACTION_DONE, 0); close() })
+    col.addView(button(ui("finished", "I finished"), Look.GOOD) { finishDrink() })
+    col.addView(button(ui("cancel", "Cancel"), Look.NEUTRAL) { logged = true; timer?.cancel(); send(AlarmService.ACTION_DONE, 0); close() })
     show(col)
     timer = object : CountDownTimer(drinkSeconds() * 1000L, 1000L) {
       override fun onTick(ms: Long) { secs.text = ((ms + 999) / 1000).toString() }

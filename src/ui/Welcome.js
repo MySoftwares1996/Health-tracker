@@ -4,7 +4,8 @@ import { useStore } from '../state/store';
 import Logo from './Logo';
 import { Screen, Card, T, Row, Btn, Choice, Field, Note, Beat, t } from './kit';
 import { dobFromAge } from '../logic/healthStandards';
-import { pickBackup, prepareImport } from '../services/backup';
+import { pickBackup, prepareImport, chooseBackupFolder, readNewestBackup, restoreFolderSupported } from '../services/backup';
+import { usePasswordPrompt } from './PasswordPrompt';
 import { applyBackup } from '../logic/backupFile';
 
 const STEPS = 3;
@@ -12,6 +13,8 @@ const STEPS = 3;
 /** Shown once, before anything else: start fresh or bring a saved backup back; then a name, a little about the person (so goals fit), and what the app will ask for. */
 export default function Welcome() {
   const { update } = useStore();
+  const { ask, element } = usePasswordPrompt();
+  const askOpen = () => ask({ title: 'This backup has a password', message: 'Type the password you chose when you made it.', okText: 'Open' });
   const [mode, setMode] = useState('choose');          // 'choose' (start fresh or restore) | 'setup'
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -22,19 +25,28 @@ export default function Welcome() {
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
 
-  /** Brings a saved backup file back (it can be picked from Google Drive or any folder) and skips the questions. */
-  const restore = async () => {
+  /** Brings a saved backup back and skips the questions. `folder` (when the backup came from a folder) stays the automatic backup folder. */
+  const bringBack = async (read, folder = null) => {
     setProblem('');
     try {
-      const got = await pickBackup();
+      const got = await read();
       if (!got) return;
       setBusy(true);
       const { data } = await prepareImport(got);
-      update((d) => ({ ...applyBackup(d, data, 'replace'), settings: { ...d.settings, welcomed: true } }));
+      update((d) => ({ ...applyBackup(d, data, 'replace'), settings: { ...d.settings, welcomed: true, ...(folder ? { backupFolder: folder, backupAuto: 'daily', backupFiles: [], backupError: '' } : {}) } }));
     } catch (e) {
       setProblem(e?.message || 'Could not read the backup. Pick the file you saved with Save a backup.');
       setBusy(false);
     }
+  };
+  const restore = () => bringBack(() => pickBackup(askOpen));
+  /** Pick the folder the backups were saved in: the newest one comes back, and the folder keeps backing up from now on. */
+  const restoreFolder = async () => {
+    setProblem('');
+    try {
+      const folder = await chooseBackupFolder(null);
+      if (folder) await bringBack(() => readNewestBackup(folder, askOpen), folder);
+    } catch (e) { setProblem(e?.message || 'Could not open the folder.'); }
   };
 
   const finish = () => {
@@ -65,7 +77,16 @@ export default function Welcome() {
             <T dim>Pick your backup file (for example health-backup-….json from Google Drive). Your readings, medicines, records and settings come back as they were.</T>
           </Card>
         </Pressable>
+        {restoreFolderSupported() ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Restore the newest backup from a folder" disabled={busy} onPress={restoreFolder}>
+            <Card>
+              <T bold style={{ fontSize: 20, marginBottom: 4 }}>📁 Newest backup from a folder</T>
+              <T dim>Pick the folder (Google Drive or the phone). The latest backup in it comes back, and the folder keeps backing up from now on.</T>
+            </Card>
+          </Pressable>
+        ) : null}
         {problem ? <Note tone="danger">{problem}</Note> : null}
+        {element}
         <T dim small style={{ textAlign: 'center', marginTop: 6 }}>You will still be asked to allow steps and notifications afterwards: the phone never restores permissions from a backup.</T>
       </Screen>
     );

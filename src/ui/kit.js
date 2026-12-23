@@ -3,7 +3,7 @@
  * Emoji in any text are shown as vector icons (see icons.js). The app is in English only.
  */
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
@@ -35,7 +35,13 @@ export const fmtNum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\
 /** Fades and slides its content up when it first appears. */
 function Enter({ children, style, delay = 0 }) {
   const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start(); }, [v, delay]);
+  useEffect(() => {
+    let live = true;
+    // People who switched animations off in the phone's accessibility settings get the content at once.
+    const run = (reduce) => { if (live) Animated.timing(v, { toValue: 1, duration: reduce ? 0 : 380, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start(); };
+    AccessibilityInfo.isReduceMotionEnabled().then(run, () => run(false));
+    return () => { live = false; };
+  }, [v, delay]);
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>{children}</Animated.View>;
 }
 
@@ -44,7 +50,7 @@ function Press({ children, onPress, disabled, style, inner, label, role = 'butto
   const [op] = useState(() => new Animated.Value(1));
   const to = (v, d) => Animated.timing(op, { toValue: v, duration: d, useNativeDriver: NATIVE }).start();
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} onPressIn={() => to(0.55, 60)} onPressOut={() => to(1, 220)} style={style}>
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} hitSlop={6} onPress={onPress} onPressIn={() => to(0.55, 60)} onPressOut={() => to(1, 220)} style={style}>
       <Animated.View style={[inner, { opacity: op }]}>{children}</Animated.View>
     </Pressable>
   );

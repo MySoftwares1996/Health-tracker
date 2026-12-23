@@ -56,7 +56,7 @@ export default function Family() {
         <Section title="Documents" rows={v.documents} tone={soon} />
         <Section title="Insurance" rows={v.insurance} tone={soon} />
         <Section title="Health records" rows={v.records} tone={() => null} />
-        {!v.medicines.length && !v.documents.length && !v.insurance.length && !v.records.length ? <Card><Empty>Nothing saved for this person yet.</Empty></Card> : null}
+        {!v.medicines.length && !v.documents.length && !v.insurance.length && !v.records.length ? <Card><Empty icon="👨‍👩‍👧">Nothing saved for this person yet.</Empty></Card> : null}
       </>
     );
   })();
@@ -74,7 +74,7 @@ export default function Family() {
             {p.upcoming ? <Pill text={`${p.upcoming} ${t('coming up')}`} tone="warn" /> : null}
             <Glyph name="chevron-forward" size={16} color={c.dim} />
           </Pressable>
-        )) : <Empty>No one yet. People appear here from Body readings, Doctor visits, Medicines and Papers.</Empty>}
+        )) : <Empty icon="👨‍👩‍👧">No one yet. People appear here from Body readings, Doctor visits, Medicines and Papers.</Empty>}
       </Card>
       <Detail open={!!key} title={t('Person')} onClose={() => setKey(null)}>{page}</Detail>
     </Screen>

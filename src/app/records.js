@@ -121,7 +121,7 @@ function RecordView({ rec, onDoctor, onEdit, onDelete, onImage }) {
               </Pressable>
             )))}
           </View>
-        ) : <Empty>No files on this record.</Empty>}
+        ) : <Empty icon="🗂">No files on this record.</Empty>}
       </Card>
       <Btn title="Edit this record" icon="✏️" onPress={onEdit} style={{ marginBottom: 10 }} />
       <Btn kind="danger" title="Delete this record" onPress={onDelete} />
@@ -144,7 +144,7 @@ function DoctorView({ doctor, patient, onRecord }) {
       <Card title={`Records (${rows.length})`}>
         {rows.length ? rows.map((r) => (
           <ListItem key={r.doc.id} icon={iconOf(r.docType)} title={r.doc.title} sub={[shortDate(r.doc.date), r.doc.attachments?.length ? `📎 ${r.doc.attachments.length}` : ''].filter(Boolean).join(' · ')} onPress={() => onRecord(r)} right={<Glyph name="chevron-forward" size={18} color="#8E8E93" />} />
-        )) : <Empty>No records from this doctor yet.</Empty>}
+        )) : <Empty icon="🗂">No records from this doctor yet.</Empty>}
       </Card>
     </>
   );
@@ -185,7 +185,7 @@ export default function Records() {
         {patients.map((p) => <Chip key={p.id} label={p.name} on={patient?.id === p.id} onPress={() => { setPid(p.id); setMode(null); }} />)}
         <Chip label="+ Person" onPress={() => setMode('person')} />
       </ScrollView>
-      {!patient && mode !== 'person' ? <Card><Empty>Keep prescriptions, lab reports and vaccinations for each person in the family, with photos or PDFs.</Empty></Card> : null}
+      {!patient && mode !== 'person' ? <Card><Empty icon="🗂">Keep prescriptions, lab reports and vaccinations for each person in the family, with photos or PDFs.</Empty></Card> : null}
 
       {patient ? (
         <>
@@ -205,7 +205,7 @@ export default function Records() {
                   sub={[shortDate(doc.date), doctor.name, doc.attachments?.length ? `📎 ${doc.attachments.length}` : ''].filter(Boolean).join(' · ')} />
               ))}
             </Card>
-          )) : <Card><Empty>No records yet.</Empty></Card>}
+          )) : <Card><Empty icon="🗂">No records yet.</Empty></Card>}
           <Collapse title="Manage this person"><Btn kind="danger" title={`${t('Delete')} ${patient.name}`} onPress={deletePerson} /></Collapse>
         </>
       ) : null}

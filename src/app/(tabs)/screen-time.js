@@ -44,7 +44,7 @@ export default function ScreenTime() {
       <Screen>
       <Title>Screen time</Title>
         {allow}
-        <Card><Empty>No screen time saved yet. {usageSupported() ? 'Turn on usage access above and it will fill in.' : 'Import a backup in Settings → Backup to see your days here.'}</Empty></Card>
+        <Card><Empty icon="📱">No screen time saved yet. {usageSupported() ? 'Turn on usage access above and it will fill in.' : 'Import a backup in Settings → Backup to see your days here.'}</Empty></Card>
       </Screen>
     );
   }
@@ -116,7 +116,7 @@ export default function ScreenTime() {
             </Row>
             <Progress value={a.ms} goal={day.screenMs || a.ms} color={c.accent} />
           </Pressable>
-        )) : <Empty>No app details for this day.</Empty>}
+        )) : <Empty icon="📱">No app details for this day.</Empty>}
       </Card>
 
       {cats.length ? (

@@ -91,7 +91,7 @@ export default function Medicines() {
               );
             })}
           </View>
-        )) : <Empty>No medicines yet. Tap the blue button above to add one.</Empty>}
+        )) : <Empty icon="💊">No medicines yet. Tap the blue button above to add one.</Empty>}
       </Card>
 
       {groups.length ? (

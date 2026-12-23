@@ -42,7 +42,7 @@ export default function Report() {
       </Card>
       <Collapse title="What the doctor will see">
         <Card>
-          {r.latest.length ? r.latest.map((x) => <ListItem key={x.kind} title={t(x.label)} sub={`${x.text} · ${shortDate(x.at)}`} right={<Pill text={x.levelLabel} tone={x.tone} />} />) : <Empty>No readings yet.</Empty>}
+          {r.latest.length ? r.latest.map((x) => <ListItem key={x.kind} title={t(x.label)} sub={`${x.text} · ${shortDate(x.at)}`} right={<Pill text={x.levelLabel} tone={x.tone} />} />) : <Empty icon="🩺">No readings yet.</Empty>}
           <T bold style={{ marginTop: 8 }}>Medicines now</T>
           {r.taking.length ? r.taking.map((m) => <T key={m.name} small>{`${m.name}${m.taken != null ? ` · ${m.taken}% ${t('taken')}` : ''}${m.missed ? ` · ${m.missed} ${t('missed')}` : ''}`}</T>) : <T small dim>None recorded in the app.</T>}
         </Card>

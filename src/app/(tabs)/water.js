@@ -65,7 +65,7 @@ export default function Water() {
                 <T color={c.danger}>{t('Remove')}</T>
               </Pressable>} />
           );
-        }) : <Empty>Nothing yet today. Tap the blue button after you drink.</Empty>}
+        }) : <Empty icon="💧">Nothing yet today. Tap the blue button after you drink.</Empty>}
         {tip ? <Note icon="💡">{`${t('You drink most between')} ${hourLabel(tip.peakFrom)} – ${hourLabel(tip.peakTo)}. ${t('Try a glass around')} ${tip.time}.`}</Note> : null}
       </Card>
 

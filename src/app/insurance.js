@@ -157,7 +157,7 @@ export default function Insurance() {
                   sub={[p.sumInsured ? `${t('Cover')} ${inr(p.sumInsured)}` : '', p.premium ? `${inr(yearlyPremium(p))}/${t('yr')}` : '', p.insured].filter(Boolean).join(' · ')}
                   right={<Row gap={6}><Pill text={renewalWords(p)} tone={TONE[r.state]} /><Glyph name="chevron-forward" size={16} color={c.dim} /></Row>} />
               );
-            }) : <Empty>No policies yet.</Empty>}
+            }) : <Empty icon="🛡">No policies yet.</Empty>}
           </Card>
         </>
       ) : (

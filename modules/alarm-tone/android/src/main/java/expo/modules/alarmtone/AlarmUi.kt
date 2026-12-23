@@ -77,7 +77,11 @@ class AlarmUi(private val ctx: Context, private val item: JSONObject, private va
 
   private fun show(v: View) {
     root.removeAllViews()
-    root.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    // Scrollable, so every button stays reachable on a short screen (landscape, large text).
+    val sv = android.widget.ScrollView(ctx)
+    sv.isFillViewport = true
+    sv.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+    root.addView(sv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
   }
 
   private fun showChoices() {

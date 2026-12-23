@@ -37,6 +37,7 @@ class AlarmService : Service() {
     const val ACTION_TAKEN = "expo.modules.alarmtone.TAKEN"
     const val ACTION_SKIP = "expo.modules.alarmtone.SKIP"
     private const val CHANNEL = "water-alarm-ring"
+    private const val QUIET = "water-alarm-quiet"
     private const val FALLBACK = "water-alarm-fallback"
     private const val NOTE_ID = 7301
 
@@ -106,12 +107,17 @@ class AlarmService : Service() {
   }
 
   /** While the phone is in use: draw the alarm screen directly over whatever is open. Needs "Display over other apps". */
-  private fun showOverlay(): Boolean {
-    removeOverlay()
+  /** True when the phone is in use and unlocked and "Display over other apps" is allowed: the alarm screen can be drawn directly. */
+  private fun canShowOverlay(): Boolean {
     if (!Settings.canDrawOverlays(this)) return false
     val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
     val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    if (!pm.isInteractive || km.isKeyguardLocked) return false
+    return pm.isInteractive && !km.isKeyguardLocked
+  }
+
+  private fun showOverlay(): Boolean {
+    removeOverlay()
+    if (!canShowOverlay()) return false
     return try {
       val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
       val ui = AlarmUi(this, item, { a, m -> handle(a, m) }, { removeOverlay() })
@@ -151,21 +157,34 @@ class AlarmService : Service() {
       ch.enableVibration(false)
       nm.createNotificationChannel(ch)
     }
-    val full = PendingIntent.getActivity(this, 1, screenIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    val note = Notification.Builder(this, CHANNEL)
-      .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-      .setContentTitle(title).setContentText(item.optString("body"))
-      .setCategory(Notification.CATEGORY_ALARM)
-      .setOngoing(true)
-      .setContentIntent(full)
-      .setFullScreenIntent(full, true)
-    val dose = item.optString("kind") == "dose"
-    if (dose) {
-      note.addAction(action(ACTION_TAKEN, ui("taken", "Taken"), 5)).addAction(action(ACTION_SKIP, ui("skip", "Skip"), 6)).addAction(action(ACTION_SNOOZE, ui("snoozeShort", "Snooze"), 3))
-    } else {
-      note.addAction(action(ACTION_DRANK, ui("iDrank", "I drank"), 2)).addAction(action(ACTION_SNOOZE, ui("snoozeShort", "Snooze"), 3)).addAction(action(ACTION_DONE, ui("done", "Done"), 4))
+    if (nm.getNotificationChannel(QUIET) == null) {
+      val q = NotificationChannel(QUIET, "Water alarm (screen is open)", NotificationManager.IMPORTANCE_LOW)   // never a banner
+      q.setSound(null, null)
+      q.enableVibration(false)
+      nm.createNotificationChannel(q)
     }
-    val built = note.build()
+    val full = PendingIntent.getActivity(this, 1, screenIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val dose = item.optString("kind") == "dose"
+    // [pop]: the loud notification with a full-screen intent (opens the screen when the phone is locked or off). When the alarm screen
+    // is drawn right away over the open app, the notification stays quiet, so there is one screen, not a banner on top of it.
+    fun buildNote(pop: Boolean): Notification {
+      val b = Notification.Builder(this, if (pop) CHANNEL else QUIET)
+        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        .setContentTitle(title).setContentText(item.optString("body"))
+        .setCategory(Notification.CATEGORY_ALARM)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(full)
+      if (pop) b.setFullScreenIntent(full, true)
+      if (dose) {
+        b.addAction(action(ACTION_TAKEN, ui("taken", "Taken"), 5)).addAction(action(ACTION_SKIP, ui("skip", "Skip"), 6)).addAction(action(ACTION_SNOOZE, ui("snoozeShort", "Snooze"), 3))
+      } else {
+        b.addAction(action(ACTION_DRANK, ui("iDrank", "I drank"), 2)).addAction(action(ACTION_SNOOZE, ui("snoozeShort", "Snooze"), 3)).addAction(action(ACTION_DONE, ui("done", "Done"), 4))
+      }
+      return b.build()
+    }
+    val overlayFirst = canShowOverlay()
+    val built = buildNote(!overlayFirst)
     if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, built, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(NOTE_ID, built)
 
     // The chosen ringing volume is applied each time, so a lowered phone volume cannot silence the alarm.
@@ -179,6 +198,7 @@ class AlarmService : Service() {
     }
     // While the phone is in use a full-screen intent only shows a banner; with "Display over other apps" allowed the screen opens itself.
     if (!showOverlay()) {
+      if (overlayFirst) nm.notify(NOTE_ID, buildNote(true))     // the overlay could not open after all: the loud notification opens the screen instead
       try { startActivity(screenIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } catch (_: Exception) { }
     }
     try {

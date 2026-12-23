@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { useSection } from '../state/store';
-import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, Stat, Pill, useTheme, t } from '../ui/kit';
+import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Stat, Pill, useTheme, t } from '../ui/kit';
 import Detail from '../ui/Detail';
 import { Glyph } from '../ui/icons';
 import { KINDS, ICONS, RADII, makeHabit, makePlace, mark, statusOn, streak, bestStreak, lastDays, pruneLog, dayKey, alertsFor } from '../logic/habitCore';
 import { askPlacesPermission, hereNow, readPlaceAlerts } from '../services/places';
 import { weekdayShort } from '../logic/dateText';
+
+/** Ideas for a first habit; each fills in the form below. */
+const STARTERS = [
+  { name: 'No smoking', icon: '🚭', kind: 'quit' },
+  { name: 'Less sugar', icon: '🍬', kind: 'quit' },
+  { name: 'Walk 20 minutes', icon: '🏃', kind: 'build' },
+  { name: 'Read 10 pages', icon: '📖', kind: 'build' },
+  { name: 'Sleep by 11 pm', icon: '😴', kind: 'build' },
+  { name: 'Phone off at night', icon: '📵', kind: 'quit' },
+];
 
 export default function Habits() {
   const [habits, setHabits] = useSection('habits');
@@ -96,7 +106,14 @@ export default function Habits() {
             </Row>
           </Card>
         );
-      }) : <Card><Empty>No habits yet. Add one below.</Empty></Card>}
+      }) : (
+        <Card title="Start with one">
+          <T dim style={{ marginBottom: 10 }}>Small, clear habits stick best. Tap one to fill it in below, then change it if you like.</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {STARTERS.map((x) => <Chip key={x.name} label={`${x.icon} ${x.name}`} on={form.name === x.name} onPress={() => setForm(x)} />)}
+          </View>
+        </Card>
+      )}
 
       <Card title="New habit">
         <Choice options={KINDS} value={form.kind} onChange={(v) => setForm((f) => ({ ...f, kind: v }))} />

@@ -100,7 +100,7 @@ export default function Measures() {
           );
           return { item, kind: x.key, level: res.level, bad: res.level !== 'normal' && res.level !== 'info' };
         });
-        if (!rows.length) return <Card><Empty>No readings yet.</Empty></Card>;
+        if (!rows.length) return <Card><Empty icon="🩺" hint="Tap Add a reading above: blood pressure, sugar, weight and more.">No readings yet.</Empty></Card>;
         const bad = rows.filter((r) => r.bad); const ok = rows.filter((r) => !r.bad);
         return (
           <>

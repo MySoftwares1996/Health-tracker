@@ -353,8 +353,18 @@ export function Pill({ text, tone }) {
     </View>
   );
 }
-export function Empty({ children }) {
-  return <T dim style={{ textAlign: 'center', paddingVertical: 20 }}>{children}</T>;
+/** Nothing here yet: a soft icon and one friendly sentence (`icon` is an emoji; `hint` says what to do next). */
+export function Empty({ children, icon = '🌱', hint }) {
+  const c = useTheme();
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: 22, paddingHorizontal: 12 }}>
+      <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+        <Icon e={icon} size={30} />
+      </View>
+      <T dim style={{ textAlign: 'center' }}>{children}</T>
+      {hint ? <T small dim style={{ textAlign: 'center', marginTop: 4 }}>{hint}</T> : null}
+    </View>
+  );
 }
 
 export function Ring({ value, goal, size = 160, stroke = 16, color, label, sub, count, suffix = '' }) {

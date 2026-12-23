@@ -32,7 +32,16 @@ export default function Medicines() {
 
   return (
     <Screen edges={[]}>
-      <T dim style={{ marginBottom: 12 }}>{status.total ? `${status.taken} ${t('taken')} · ${status.pending} ${t('still to take')}${status.missed ? ` · ${status.missed} ${t('missed')}` : ''}` : 'Add your medicines and the app will remind you.'}</T>
+      {status.total ? (
+        <Row gap={10} style={{ marginBottom: 14 }}>
+          {[[status.taken, 'Taken', c.ok], [status.pending, 'To take', c.accent], [status.missed, 'Missed', status.missed ? c.danger : c.dim]].map(([n, label, color]) => (
+            <View key={label} accessible accessibilityLabel={`${n} ${t(label)}`} style={{ flex: 1, backgroundColor: c.card, borderRadius: 16, paddingVertical: 12, alignItems: 'center' }}>
+              <T bold color={color} style={{ fontSize: 28 }}>{String(n)}</T>
+              <T small dim>{label}</T>
+            </View>
+          ))}
+        </Row>
+      ) : <T dim style={{ marginBottom: 12 }}>Add your medicines and the app will remind you.</T>}
 
       <Btn title="Add a medicine" icon="+" onPress={() => router.push('/medicine-edit')} style={{ marginBottom: 16 }} />
 
@@ -51,7 +60,7 @@ export default function Medicines() {
                 {d.missed ? <Pill text="Missed" tone="danger" /> : null}
               </Row>
               <Row>
-                <Btn style={{ flex: 1 }} kind={d.status === 'taken' ? 'good' : 'primary'} title={d.status === 'taken' ? 'Taken' : 'I took it'} icon="✓" onPress={() => markIt(d, 'taken')} />
+                <Btn style={{ flex: 1 }} kind="good" title={d.status === 'taken' ? 'Taken' : 'I took it'} icon="✓" onPress={() => markIt(d, 'taken')} />
                 <Btn style={{ flex: 1 }} kind={d.status === 'skipped' ? 'danger' : 'plain'} title={d.status === 'skipped' ? 'Skipped' : 'Skip'} onPress={() => markIt(d, 'skipped')} />
               </Row>
             </View>
@@ -76,7 +85,7 @@ export default function Medicines() {
               return (
                 <View key={m.id} style={{ opacity: m.active === false ? 0.55 : 1 }}>
                   <ListItem title={`${m.name}${m.dose ? ` · ${m.dose}` : ''}`} onPress={() => setView(m.id)}
-                    sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${dateYear(m.endDate)}` : ''].filter(Boolean).join(' · ')}
+                    sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${dateYear(m.endDate)}` : '', m.alert === 'alarm' ? `⏰ ${t('Alarm')}` : ''].filter(Boolean).join(' · ')}
                     right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <Glyph name="chevron-forward" size={18} color={c.dim} />} />
                 </View>
               );

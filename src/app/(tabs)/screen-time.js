@@ -133,7 +133,7 @@ export default function ScreenTime() {
 
       {tips.length ? (
         <Card title="Ways to cut down">
-          {tips.map((tip) => <ListItem key={tip.id} icon={tip.icon} title={tip.title} sub={`${tip.stat}. ${tip.body}`} />)}
+          {tips.map((tip) => <ListItem key={tip.id} icon={tip.icon} title={tip.title} sub={[tip.stat, tip.body].filter(Boolean).join('. ')} />)}
         </Card>
       ) : null}
 

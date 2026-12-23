@@ -45,10 +45,10 @@ export function SettingRow({ icon, title, sub, value, onPress, right, chevron = 
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 10, paddingHorizontal: 14 }}>
       {icon ? <Badge icon={icon} /> : null}
       <View style={{ flex: 1, paddingRight: 8 }}>
-        <Text style={{ color: tone === 'danger' ? c.danger : c.text, fontSize: 17 }}>{title}</Text>
+        <Text style={{ color: tone === 'danger' ? c.danger : c.text, fontSize: 17, flexShrink: 1 }}>{title}</Text>
         {sub ? <Text style={{ color: c.dim, fontSize: 14, marginTop: 1 }}>{sub}</Text> : null}
       </View>
-      {value != null ? <Text style={{ color: c.dim, fontSize: 17, marginRight: chevron ? 4 : 0, maxWidth: '45%' }} numberOfLines={1}>{value}</Text> : null}
+      {value != null ? <Text style={{ color: c.dim, fontSize: 17, marginRight: chevron ? 4 : 0, maxWidth: sub ? '34%' : '45%', flexShrink: 0 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{value}</Text> : null}
       {right}
       {chevron ? <Glyph name="chevron-forward" size={18} color={c.dim} /> : null}
     </View>

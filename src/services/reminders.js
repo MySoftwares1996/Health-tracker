@@ -78,15 +78,16 @@ export function plannedWaterAlarms(db, now = new Date()) {
   });
 }
 
-const DOSE_DAYS = 3;                  // medicine alarms are booked this many days ahead
-const DOSE_CAP = 60;
+const DOSE_DAYS = 7;                  // medicine alarms are booked this many days ahead, like the water ones, so a week away from the app still rings
+const DOSE_CAP = 120;
 
 /** The doses of medicines set to "Alarm", as native alarms: [{ at, title, body, med, day, time }]. */
 export function plannedDoseAlarms(db, now = new Date()) {
-  return upcomingReminders(db.medicines, now, DOSE_DAYS).filter((r) => r.item.alert === 'alarm').slice(0, DOSE_CAP).map((r) => {
-    const m = doseMessage(r.item, r.time);
-    return { at: r.at, title: m.title, body: m.body, med: r.item.id, day: r.day, time: r.time };
-  });
+  const mine = (r) => r.item.alert === 'alarm';
+  const due = upcomingReminders(db.medicines, now, DOSE_DAYS).filter(mine).map((r) => ({ ...r, msg: doseMessage(r.item, r.time) }));
+  // "You have not taken it" reminders of an alarm medicine ring as alarms too (a few days ahead only: they depend on what is marked).
+  const late = followUps(db.medicines, now, 2).filter(mine).map((r) => ({ ...r, msg: followUpMessage(r.item, r.time) }));
+  return [...due, ...late].sort((a, b) => a.at - b.at).slice(0, DOSE_CAP).map((r) => ({ at: r.at, title: r.msg.title, body: r.msg.body, med: r.item.id, day: r.day, time: r.time }));
 }
 
 /** Everything that should be booked now, soonest first: [{ at: Date, title, body, data, category }]. */
@@ -111,7 +112,7 @@ export function plannedNotifications(db, now = new Date()) {
   }
   for (const f of followUps(meds, now, 2)) {
     const m = followUpMessage(f.item, f.time);
-    out.push({ at: f.at, title: m.title, body: m.body, data: { kind: 'dose', id: f.item.id, day: f.day, time: f.time }, category: 'dose' });
+    out.push({ at: f.at, title: m.title, body: m.body, data: { kind: 'dose', id: f.item.id, day: f.day, time: f.time }, category: 'dose', doseAlarm: f.item.alert === 'alarm' });
   }
   const [rh, rm] = refillTimeOf(meds).split(':').map(Number);
   for (let d = 0; d < 2; d++) {

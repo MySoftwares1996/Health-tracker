@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { useStore } from '../state/store';
 import { SettingRow, Divider, PickRow } from './Rows';
-import { exportBackup, pickBackup, prepareImport, chooseBackupFolder, folderBackupSupported, lockSupported, makeBackupLock, readNewestBackup, restoreFolderSupported } from '../services/backup';
+import { exportBackup, pickBackup, prepareImport, chooseBackupFolder, folderBackupSupported, lockSupported, makeBackupLock, discardImport, saveBackupLock, forgetBackupLock, loadBackupLock, readNewestBackup, restoreFolderSupported } from '../services/backup';
 import { usePasswordPrompt } from './PasswordPrompt';
 import { runFolderBackup } from '../services/folderBackup';
 import { AUTO_CHOICES, KEEP_CHOICES, keepOf } from '../logic/folderBackupCore';
@@ -18,7 +18,7 @@ export default function BackupRows({ onMessage }) {
 
   const doExport = async () => {
     setBusy('export'); onMessage('');
-    try { const name = await exportBackup(db, st.backupLock || null); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
+    try { const name = await exportBackup(db, await loadBackupLock(st)); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
     catch (e) { onMessage(e?.message || 'Could not make the backup. Try again.'); }
     setBusy('');
   };
@@ -45,13 +45,13 @@ export default function BackupRows({ onMessage }) {
     const pw = await ask({ title: st.backupLock ? 'Change the backup password' : 'Protect backups with a password', message: 'Backups you save from now on are locked with this password. Older backups stay as they are. If you forget it, a locked backup cannot be opened by anyone, so write it down.', confirm: true, okText: st.backupLock ? 'Change' : 'Lock backups' });
     if (!pw) return;
     setBusy('lock');
-    try { set({ backupLock: await makeBackupLock(pw) }); onMessage('Done. New backups are locked with your password.'); }
+    try { set({ backupLock: await saveBackupLock(await makeBackupLock(pw)) }); onMessage('Done. New backups are locked with your password.'); }
     catch (e) { onMessage(e?.message || 'Could not set the password.'); }
     setBusy('');
   };
   const removePassword = () => Alert.alert('Turn the password off?', 'New backups will be saved without a password. Backups already made stay locked and still need the old password.', [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Turn off', style: 'destructive', onPress: () => { set({ backupLock: null }); onMessage('New backups are saved without a password.'); } },
+    { text: 'Turn off', style: 'destructive', onPress: () => { forgetBackupLock(); set({ backupLock: null }); onMessage('New backups are saved without a password.'); } },
   ]);
   const restoreFromFolder = async () => {
     onMessage(''); setBusy('newest');
@@ -83,10 +83,10 @@ export default function BackupRows({ onMessage }) {
         setBusy('');
       };
       Alert.alert('Bring back this backup?', `${rows.length ? `It has: ${rows.join(', ')}.\n\n` : ''}Add keeps what is on this phone and adds what is missing. Replace puts the backup in place of what is on this phone.`, [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'Cancel', style: 'cancel', onPress: () => { discardImport(); } },
         { text: 'Add to my data', onPress: () => apply('merge') },
         { text: 'Replace', style: 'destructive', onPress: () => apply('replace') },
-      ]);
+      ], { cancelable: true, onDismiss: () => { discardImport(); } });
     } catch (e) { onMessage(e?.message || 'Could not read the backup.'); }
   };
 
@@ -116,7 +116,7 @@ export default function BackupRows({ onMessage }) {
       <Divider />
       {lockSupported() ? (
         <>
-          <SettingRow key="lock" icon="🔐" title="Password for backups" sub={st.backupLock ? 'On: new backups are locked' : 'Off: anyone with the file can read it'} value={st.backupLock ? 'Change' : 'Set'} disabled={!!busy} onPress={setPassword} />
+          <SettingRow key="lock" icon="🔐" title="Password for backups" sub={st.backupLock ? 'On · new backups are locked' : 'Off · files can be read'} value={st.backupLock ? 'Change' : 'Set'} disabled={!!busy} onPress={setPassword} />
           {st.backupLock ? <><Divider /><SettingRow key="unlock" icon="🔓" title="Turn the password off" sub="New backups will not be locked" disabled={!!busy} onPress={removePassword} /></> : null}
           <Divider />
         </>

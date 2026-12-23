@@ -31,6 +31,24 @@ class FolderBackupModule : Module() {
 
   private fun ctx(): Context = appContext.reactContext ?: throw IOException("The app is not ready.")
 
+  /** Reads one JSON value of any kind into org.json types. */
+  private fun readAny(r: android.util.JsonReader): Any? = when (r.peek()) {
+    android.util.JsonToken.BEGIN_OBJECT -> {
+      val o = org.json.JSONObject(); r.beginObject()
+      while (r.hasNext()) { val k = r.nextName(); o.put(k, readAny(r)) }
+      r.endObject(); o
+    }
+    android.util.JsonToken.BEGIN_ARRAY -> {
+      val a = org.json.JSONArray(); r.beginArray()
+      while (r.hasNext()) a.put(readAny(r))
+      r.endArray(); a
+    }
+    android.util.JsonToken.STRING -> r.nextString()
+    android.util.JsonToken.NUMBER -> { val t = r.nextString(); t.toLongOrNull() ?: t.toDouble() }
+    android.util.JsonToken.BOOLEAN -> r.nextBoolean()
+    else -> { r.skipValue(); org.json.JSONObject.NULL }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("FolderBackup")
 
@@ -89,8 +107,46 @@ class FolderBackupModule : Module() {
     // Reads the text of a file (used to restore the newest backup from the folder).
     AsyncFunction("readFile") { uri: String ->
       val cr = ctx().contentResolver
-      (cr.openInputStream(Uri.parse(uri)) ?: throw IOException("The file would not open.")).use { String(it.readBytes(), Charsets.UTF_8) }
+      val ins = if (uri.startsWith("/")) File(uri).inputStream() else cr.openInputStream(Uri.parse(uri))
+      (ins ?: throw IOException("The file would not open.")).use { String(it.readBytes(), Charsets.UTF_8) }
     }
+    // Splits a backup file without holding it whole: everything except the photo / PDF pieces comes back as "head" (small),
+    // and each piece's text is written to its own file in outDir. Returns { head: {...}, pieces: [{ id, n, of, file }] } as JSON.
+    AsyncFunction("explode") { uri: String, outDir: String ->
+      val dir = File(outDir.removePrefix("file://"))
+      dir.mkdirs()
+      val head = org.json.JSONObject()
+      val pieces = org.json.JSONArray()
+      (ctx().contentResolver.openInputStream(Uri.parse(uri)) ?: throw IOException("The file would not open.")).use { ins ->
+        val r = android.util.JsonReader(java.io.InputStreamReader(ins, Charsets.UTF_8))
+        r.beginObject()
+        while (r.hasNext()) {
+          val name = r.nextName()
+          if (name == "pieces" && r.peek() == android.util.JsonToken.BEGIN_ARRAY) {
+            r.beginArray()
+            while (r.hasNext()) {
+              r.beginObject()
+              var id = ""; var n = 0; var of = 1; var file: String? = null
+              while (r.hasNext()) {
+                when (r.nextName()) {
+                  "id" -> id = r.nextString()
+                  "n" -> n = r.nextInt()
+                  "of" -> of = r.nextInt()
+                  "data" -> { val f = File(dir, "p" + pieces.length() + ".txt"); f.bufferedWriter(Charsets.UTF_8).use { w -> w.write(r.nextString()) }; file = f.absolutePath }
+                  else -> r.skipValue()
+                }
+              }
+              r.endObject()
+              if (file != null) pieces.put(org.json.JSONObject().put("id", id).put("n", n).put("of", of).put("file", file))
+            }
+            r.endArray()
+          } else head.put(name, readAny(r))
+        }
+        r.endObject()
+      }
+      org.json.JSONObject().put("head", head).put("pieces", pieces).toString()
+    }
+
     // The files in the folder, newest first: [{ uri, name, at }] as JSON.
     AsyncFunction("listFolder") { treeUri: String ->
       val cr = ctx().contentResolver

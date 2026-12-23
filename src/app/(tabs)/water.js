@@ -38,7 +38,7 @@ export default function Water() {
           <FloatUp tick={pop.tick} text={pop.text} color={c.water} />
           <Ring size={220} stroke={20} value={ml} goal={goal} color={c.water} count={ml} suffix=" ml" sub={`${t('of')} ${fmtNum(goal)} ml`} />
           <T bold style={{ fontSize: 19, marginTop: 14, textAlign: 'center' }}>{ml >= goal ? 'You reached today\'s goal! 🎉' : `${fmtNum(goal - ml)} ml ${t('more to drink today')}`}</T>
-          {pace.behind > 0 && ml < goal ? <T dim small style={{ textAlign: 'center', marginTop: 4 }}>{`${t('A little behind for this time of day')}`}</T> : null}
+          {pace.behind > 0 && ml < goal ? <T dim small style={{ textAlign: 'center', marginTop: 4, alignSelf: 'stretch' }}>{`${t('A little behind for this time of day')}`}</T> : null}
         </View>
         <Btn title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => drink(w.glassMl)} />
       </Card>

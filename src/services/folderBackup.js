@@ -3,13 +3,14 @@ import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useStore } from '../state/store';
 import { isDue, keepOf } from '../logic/folderBackupCore';
-import { backupToFolder, folderBackupSupported } from './backup';
+import { backupToFolder, folderBackupSupported, loadBackupLock, migrateBackupLock } from './backup';
 
 /** Runs one backup and puts the outcome into db.settings (last time and file list, or the error). */
 export async function runFolderBackup(db, update) {
   const s = db.settings || {};
   try {
-    const r = await backupToFolder(db, s.backupFolder, s.backupFiles, keepOf(s), new Date(), s.backupLock || null);
+    const lock = await loadBackupLock(s);                 // throws when a password was set but its key is gone: never saves an unlocked file by accident
+    const r = await backupToFolder(db, s.backupFolder, s.backupFiles, keepOf(s), new Date(), lock);
     update((d) => ({ ...d, settings: { ...d.settings, backupLast: r.at, backupFiles: r.files, backupError: '' } }));
     return { ok: true, name: r.name };
   } catch (e) {
@@ -32,6 +33,7 @@ export default function AutoFolderBackup() {
       busy.current = true;
       try { await runFolderBackup(cur, update); } finally { busy.current = false; }
     };
+    migrateBackupLock(latest.current?.settings).then((pub) => { if (pub) update((d) => ({ ...d, settings: { ...d.settings, backupLock: pub } })); });
     const first = setTimeout(check, 8000);                // not while the app is still starting
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
     return () => { clearTimeout(first); sub.remove(); };

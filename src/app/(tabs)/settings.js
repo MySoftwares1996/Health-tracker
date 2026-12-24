@@ -8,6 +8,7 @@ import UpdateRow from '../../ui/UpdatesCard';
 import BackupRows from '../../ui/BackupCard';
 import { Group, SettingRow, SwitchRow, PickRow } from '../../ui/Rows';
 import { appLockAvailable, confirmOwner } from '../../services/appLock';
+import { privacyScreenSupported } from '../../services/privacyScreen';
 import Detail from '../../ui/Detail';
 import { TimeField } from '../../ui/Pickers';
 import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/kit';
@@ -140,6 +141,7 @@ export default function Settings() {
       </Detail>
 
       <Group title="Your data" footer="Everything you enter stays on this phone.">
+        {privacyScreenSupported() ? <SwitchRow icon="🙈" title="Hide in screenshots and recent apps" sub="Blocks screenshots and blanks the app's preview. Turn it off to take screenshots" value={!!db.settings?.privacyScreen} onChange={(v) => set({ privacyScreen: v })} /> : null}
         {lockOk || db.settings?.appLock ? <SwitchRow icon="🔒" title="Lock the app" sub="Ask for your fingerprint, face or phone PIN when the app opens" value={!!db.settings?.appLock} onChange={lockApp} /> : null}
         <SettingRow icon="💾" title="Backup and restore" sub={db.settings?.backupLast ? `Last backup ${new Date(db.settings.backupLast).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : 'Save your data, or bring it back'} onPress={() => setBackupOpen(true)} />
       </Group>

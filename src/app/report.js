@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { shareText } from '../services/openOut';
+import { Pressable, View } from 'react-native';
 import { useStore } from '../state/store';
 import { visitPrep } from '../logic/insightsCore';
 import { Screen, Card, T, Btn, Chip, Field, Choice, Collapse, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
@@ -32,7 +33,7 @@ export default function Report() {
   const questions = db.settings?.visitQuestions || [];
   const setQuestions = (list) => update((d) => ({ ...d, settings: { ...d.settings, visitQuestions: list } }));
   const addQuestion = () => { const q = draft.trim(); if (q) { setQuestions([...questions, q].slice(0, 20)); setDraft(''); } };
-  const shareVisit = () => Share.share({ message: visitPrep(db, personId, questions, new Date()).text });
+  const shareVisit = () => shareText(visitPrep(db, personId, questions, new Date()).text);
   const shareSummary = async (n) => { setBusy(true); try { await shareHealthSummary(db, personId, n); } finally { setBusy(false); } };
 
   return (

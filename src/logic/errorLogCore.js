@@ -24,7 +24,7 @@ export function pushEntry(list = [], entry) {
 }
 
 /** Errors that only mean "no connection right now": not worth a line in the problem log. */
-export const isNoise = (error) => /network request failed|network error|offline|unavailable|timed out|timeout|failed to fetch|no internet|no such file|not found|does not exist|enoent|cancell?ed|aborted|is not a function|undefined is not|cannot read propert|null is not an object|native module|not available|not supported/i.test(String(error?.message ?? error ?? '')) || /unavailable|network/.test(String(error?.code || ''));
+export const isNoise = (error) => /network request failed|network error|offline|unavailable|timed out|timeout|failed to fetch|no internet|no such file|not found|does not exist|enoent|cancell?ed|aborted|native module|not available|not supported/i.test(String(error?.message ?? error ?? '')) || /unavailable|network/i.test(String(error?.code || ''));
 
 /**
  * What to do with an error nobody caught (a timer, a listener, a callback): once the app is up, such an error is written to the problem log and the

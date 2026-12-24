@@ -221,7 +221,7 @@ export function suggestions(st, now = new Date(), max = 5) {
     const sums = new Map();
     for (const d of days) for (const a of d.apps) if (a.pkg !== '*other') { const s = sums.get(a.pkg) || { ...a, ms: 0 }; s.ms += a.ms; sums.set(a.pkg, s); }
     const top = [...sums.values()].sort((x, y) => y.ms - x.ms)[0];
-    if (top && top.ms / days.length >= 45 * MIN && !cur.limits.some((l) => l.pkg === top.pkg)) add('topapp', '⏳', 'One app takes most of your time', 'Set a daily limit on it. When you get close, this page tells you, so you stop on purpose instead of by accident.', `${top.label}: ${duration(top.ms / days.length)} a day on average`);
+    if (top && top.ms / days.length >= 45 * MIN && !cur.limits.some((l) => l.pkg === top.pkg)) add('topapp', '⏳', 'One app takes most of your time', 'Set a daily limit on it. When you get close, this page tells you, so you stop on purpose instead of by accident.', `${top.label}: ${duration(top.ms / days.length)} a day on average over the last ${days.length} days`);
     const broke = cur.limits.map((l) => ({ l, n: days.filter((d) => (d.apps.find((a) => a.pkg === l.pkg)?.ms || 0) > l.min * MIN).length })).filter((x) => x.n >= 3).sort((x, y) => y.n - x.n)[0];
     if (broke) add('limit', '🚧', 'You keep passing a limit', 'A limit you always break is too easy to ignore. Raise it to something you can keep, or move the app off your home screen.', `${broke.l.label}: over ${duration(broke.l.min * MIN)} on ${broke.n} days`);
     const late = days.reduce((s, d) => s + lateMs(d), 0) / days.length;

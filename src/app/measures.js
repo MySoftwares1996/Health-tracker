@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { plausibleHeight, canTypeHeight } from '../logic/bodyLimits';
 import { Alert, ScrollView, View } from 'react-native';
 import { useStore } from '../state/store';
 import Detail from '../ui/Detail';
@@ -26,9 +27,9 @@ function PersonForm({ onSave, onCancel }) {
       <Field label="Relation" value={p.relation} onChangeText={(v) => set({ relation: v })} placeholder="e.g. Mother" />
       <DateField label="Date of birth" maximumDate={new Date()} value={p.dob} onChange={(v) => set({ dob: v })} hint="Ranges depend on age; adult ranges are used without it." />
       <Choice options={GENDERS} value={p.gender} onChange={(v) => set({ gender: v })} />
-      <Field label="Height (cm)" value={p.heightCm} onChangeText={(v) => set({ heightCm: v })} keyboardType="decimal-pad" />
+      <Field label="Height (cm)" value={p.heightCm} onChangeText={(v) => { if (canTypeHeight(v)) set({ heightCm: v }); }} keyboardType="decimal-pad" />
       <Row>
-        <Btn title="Save" disabled={!p.name.trim()} onPress={() => onSave({ ...p, id: `p${uid()}`, name: p.name.trim(), heightCm: Number(p.heightCm) || null, dob: /^\d{4}-\d{2}-\d{2}$/.test(p.dob) ? p.dob : null })} />
+        <Btn title="Save" disabled={!p.name.trim()} onPress={() => onSave({ ...p, id: `p${uid()}`, name: p.name.trim(), heightCm: plausibleHeight(p.heightCm), dob: /^\d{4}-\d{2}-\d{2}$/.test(p.dob) ? p.dob : null })} />
         <Btn kind="plain" title="Cancel" onPress={onCancel} />
       </Row>
     </Card>

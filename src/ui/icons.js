@@ -22,7 +22,7 @@ const MAP = {
   '🩸': ['water', RED], '🧈': ['cube', AMBER], '🔻': ['caret-down', RED], '🔺': ['caret-up', GREEN], '🛢': ['cube', SLATE], '🫘': ['ellipse', BROWN], '🍺': ['beer', AMBER], '📵': ['phone-portrait', RED],
   '🍟': ['fast-food', ORANGE], '🧘': ['body', TEAL], '🥗': ['nutrition', GREEN], '🎮': ['game-controller', VIOLET], '🎧': ['headset', VIOLET], '🎬': ['film', VIOLET], '💬': ['chatbubble', BLUE],
   '📰': ['newspaper', SLATE], '🗺': ['map', GREEN], '🧰': ['briefcase', SLATE], '♿': ['accessibility', BLUE], '🚧': ['construct', AMBER], '🖐': ['hand-left', AMBER], '💼': ['briefcase', SLATE],
-  '💳': ['card', BLUE], '🗳': ['checkbox', BLUE], '🆘': ['alert-circle', RED], '⏳': ['hourglass', AMBER], '❤‍🩹': ['heart', RED],
+  '💳': ['card', BLUE], '🗳': ['checkbox', BLUE], '🆘': ['alert-circle', RED], '⏳': ['hourglass', AMBER], '🙈': ['eye-off', SLATE], '❤‍🩹': ['heart', RED],
 };
 
 // One emoji, with its optional variation selector, or a joined family of them.

@@ -64,9 +64,9 @@ export function makeMedicine(input = {}, now = new Date()) {
   if (endDate && !isDayKey(endDate)) return { error: 'The end date must be like 2026-10-31.' };
   if (endDate && endDate < startDate) return { error: 'The end date is before the start date.' };
   const stock = numOrNull(input.stock);
-  if (stock != null && (!Number.isFinite(stock) || stock < 0)) return { error: 'Stock must be a number of tablets (or empty).' };
+  if (stock != null && (!Number.isFinite(stock) || stock < 0 || stock > 10000)) return { error: 'Stock must be a number of tablets, up to 10,000 (or empty).' };
   const perDose = numOrNull(input.perDose) ?? 1;
-  if (!Number.isFinite(perDose) || perDose <= 0) return { error: 'Per dose must be more than 0.' };
+  if (!Number.isFinite(perDose) || perDose <= 0 || perDose > 20) return { error: 'Per dose must be more than 0 and at most 20.' };
   const refillAt = numOrNull(input.refillAt) ?? DEFAULT_REFILL_AT;
   if (!Number.isFinite(refillAt) || refillAt < 0) return { error: 'The refill alert level must be a number.' };
   return {

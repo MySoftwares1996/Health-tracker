@@ -10,13 +10,24 @@ import { applyBackup, describe } from '../logic/backupFile';
 
 /** Backup rows: save everything to one JSON file, or bring a saved file back. `onMessage` gets a sentence to show. */
 export default function BackupRows({ onMessage }) {
-  const { db, update } = useStore();
+  const { db, update, blocked, unblock } = useStore();
   const [busy, setBusy] = useState('');
   const st = db.settings || {};
   const { ask, element } = usePasswordPrompt();
   const askOpen = () => ask({ title: 'This backup has a password', message: 'Type the password you chose when you made it.', okText: 'Open' });
 
+  // The first backup without a password asks once whether to protect it: the file holds the records and photos in plain form.
+  const offerPassword = () => new Promise((resolve) => {
+    if (st.backupLock || st.backupAskedLock || !lockSupported()) { resolve('skip'); return; }
+    set({ backupAskedLock: true });
+    Alert.alert('Protect your backups?', 'A backup holds your health records and photos. Without a password, anyone who gets the file can read it. You can change this later in Settings.', [
+      { text: 'Not now', style: 'cancel', onPress: () => resolve('skip') },
+      { text: 'Set a password', onPress: () => resolve('set') },
+    ], { cancelable: true, onDismiss: () => resolve('skip') });
+  });
+
   const doExport = async () => {
+    if ((await offerPassword()) === 'set') { await setPassword(); return; }
     setBusy('export'); onMessage('');
     try { const name = await exportBackup(db, await loadBackupLock(st)); update((d) => ({ ...d, settings: { ...d.settings, backupLast: new Date().toISOString() } })); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
     catch (e) { onMessage(e?.message || 'Could not make the backup. Try again.'); }
@@ -30,6 +41,7 @@ export default function BackupRows({ onMessage }) {
     try {
       const f = await chooseBackupFolder(folder);
       if (f) { set({ backupFolder: f, backupFiles: folder?.uri === f.uri ? st.backupFiles : [], backupError: '', backupAuto: st.backupAuto || 'daily' }); onMessage(`Backup folder: ${f.name}. A backup is made ${(st.backupAuto || 'daily') === 'weekly' ? 'every week' : 'every day'} when you open the app.`); }
+      if (f && (await offerPassword()) === 'set') await setPassword();
     } catch (e) { onMessage(e?.message || 'Could not open the folder picker.'); }
   };
   const backupNow = async () => {
@@ -78,6 +90,7 @@ export default function BackupRows({ onMessage }) {
         try {
           const { data, missing } = await prepareImport(got);
           update((d) => applyBackup(d, data, mode));
+          if (blocked) unblock();
           onMessage(`Done. ${mode === 'replace' ? 'Your data was replaced' : 'Your data was added'} from the backup.${missing ? ` ${missing} photo or PDF was not in the file${missing > 1 ? 's' : ''} you picked and was left out. Pick all the parts of the backup together to include them.` : ''}`);
         } catch (e) { onMessage(e?.message || 'Could not read the backup.'); }
         setBusy('');

@@ -250,7 +250,7 @@ export function IosSwitch({ value, onValueChange, label }) {
   const [x] = useState(() => new Animated.Value(value ? 1 : 0));
   useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 200, useNativeDriver: false }).start(); }, [value, x]);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onValueChange && onValueChange(!value)} hitSlop={8}>
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onValueChange && onValueChange(!value)} hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}>
       <Animated.View style={{ width: 51, height: 31, borderRadius: 16, justifyContent: 'center', backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.track, IOS.green] }) }}>
         <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 2, shadowOffset: { width: 0, height: 2 }, elevation: 3, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [2, 22] }) }] }} />
       </Animated.View>

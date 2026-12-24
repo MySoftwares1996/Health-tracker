@@ -3,6 +3,7 @@
  * and your weight, blood pressure and sleep from Health Measures. Pure, so it is
  * tested; src/screens/HealthDashboard.js draws it.
  */
+import { plausibleWeight, plausibleHeight } from './bodyLimits';
 import { withDefaults as waterDefaults } from './water';
 import { ME, bmiValue } from './healthMeasures';
 
@@ -77,11 +78,11 @@ function myReadings(hm, kind, days, now) {
 /** Weight: latest, the change over 30 days, BMI, and the points for a trend line. */
 function weightSummary(db = {}, now = new Date()) {
   const rs = myReadings(db.healthMeasures, 'weight', 365, now).map((r) => ({ at: r.at, value: Number(r.v?.value) })).filter((p) => p.value > 0);
-  const latest = rs[rs.length - 1]?.value ?? (Number(db.steps?.weightKg) || null);
+  const latest = rs[rs.length - 1]?.value ?? plausibleWeight(db.steps?.weightKg);
   const monthAgo = back(now, 30).toISOString();
   const before = [...rs].reverse().find((p) => p.at <= monthAgo) || rs[0];
   const change = before && rs.length > 1 && latest != null ? round1(latest - before.value) : null;
-  const bmi = latest ? bmiValue(latest, Number(db.steps?.heightCm) || 0) : null;
+  const bmi = latest ? bmiValue(latest, plausibleHeight(db.steps?.heightCm) || 0) : null;
   return { latest, change, bmi: bmi ? round1(bmi) : null, points: rs.slice(-30), fromSettings: !rs.length && latest != null };
 }
 

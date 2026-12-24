@@ -302,7 +302,7 @@ export function coreOf(data) {
  * as saved, so the next save writes it again instead of treating the disk as up to date for ever.
  * `isBlocked` stops all writing (data that could not be read must not be overwritten with empty defaults).
  */
-export function createSaver({ slices = SLICES, core = coreOf, write = (w) => writeStored(w), isBlocked = () => false, onError = () => {} } = {}) {
+export function createSaver({ slices = SLICES, core = coreOf, write = (w) => writeStored(w), isBlocked = () => false, onError = () => {}, onSaved = () => {} } = {}) {
   const last = {};
   let lastCore = '';
   let chain = Promise.resolve();
@@ -325,6 +325,7 @@ export function createSaver({ slices = SLICES, core = coreOf, write = (w) => wri
     if (!writes.length) return;
     try {
       await write(writes);
+      onSaved();
     } catch (e) {
       onError(e);
       for (const [key] of writes) {

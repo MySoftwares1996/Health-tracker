@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Share, View } from 'react-native';
+import { shareText } from '../services/openOut';
+import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSection, useStore } from '../state/store';
 import { usualTimes, refillText } from '../logic/insightsCore';
@@ -80,7 +81,7 @@ export default function Medicines() {
 
       {low.length ? (
         <Card title="⚠️ Running low">
-          {refillMsg ? <Btn kind="plain" small title="Message the pharmacy" icon="📤" onPress={() => Share.share({ message: refillMsg })} style={{ marginBottom: 8 }} /> : null}
+          {refillMsg ? <Btn kind="plain" small title="Message the pharmacy" icon="📤" onPress={() => shareText(refillMsg)} style={{ marginBottom: 8 }} /> : null}
           {low.map((m) => <ListItem key={m.id} title={runsOutText(m, now) || m.name} sub={`${m.stock} ${t('left')}`} right={<Btn small title="Bought more" onPress={() => refill(m)} />} />)}
         </Card>
       ) : null}
@@ -107,7 +108,7 @@ export default function Medicines() {
 
       {groups.length ? (
         <Collapse title="More">
-          <Btn kind="plain" title="Share my medicine list" onPress={() => Share.share({ message: medicineListText(meds, { say: t, now }) })} />
+          <Btn kind="plain" title="Share my medicine list" onPress={() => shareText(medicineListText(meds, { say: t, now }))} />
           <T dim small style={{ marginTop: 12 }}>You get a reminder at each dose time, and one more 30 minutes later if you have not marked it.</T>
         </Collapse>
       ) : null}

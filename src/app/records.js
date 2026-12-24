@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, View, Modal } from 'react-native';
+import { openCall } from '../services/openOut';
+import { Alert, Image, Pressable, ScrollView, View, Modal } from 'react-native';
 import { useSection } from '../state/store';
 import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, Collapse, Pill, useTheme, t } from '../ui/kit';
 import AttachButtons from '../ui/AttachButtons';
@@ -139,7 +140,7 @@ function DoctorView({ doctor, patient, onRecord }) {
         <Fact label="Speciality" value={doctor.speciality} />
         <Fact label="Hospital or clinic" value={doctor.hospital} />
         <Fact label="Phone" value={doctor.phone} />
-        {doctor.phone ? <Btn title="Call" icon="📞" onPress={() => Linking.openURL(`tel:${String(doctor.phone).replace(/[^0-9+]/g, '')}`)} /> : null}
+        {doctor.phone ? <Btn title="Call" icon="📞" onPress={() => openCall(`tel:${String(doctor.phone).replace(/[^0-9+]/g, '')}`)} /> : null}
       </Card>
       <Card title={`Records (${rows.length})`}>
         {rows.length ? rows.map((r) => (

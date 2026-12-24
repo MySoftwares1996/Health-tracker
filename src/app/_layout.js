@@ -15,6 +15,7 @@ import { regionsFor } from '../logic/habitCore';
 import ScreenUsageSync from '../services/screenUsage';
 import Welcome from '../ui/Welcome';
 import AppLock from '../ui/AppLock';
+import StoreAlert from '../ui/StoreAlert';
 import { useTheme, t } from '../ui/kit';
 
 const ROUTE_OF = { review: '/', water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/papers', policy: '/papers', habit: '/habits' };
@@ -102,13 +103,14 @@ function Root() {
   const c = useTheme();
   if (!db) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator /></View>;
   // The first time: a short welcome before anything asks for permissions. People who already have a name skip it.
-  if (!db.settings?.welcomed && !db.profile?.displayName) return <Welcome />;
+  if (!db.settings?.welcomed && !db.profile?.displayName) return <View style={{ flex: 1 }}><StoreAlert onWelcome /><Welcome /></View>;
   return (
     <AppLock>
     <StepsProvider>
       <Reminders />
       <ScreenUsageSync />
       <AutoFolderBackup />
+      <StoreAlert />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="medicines" options={{ title: t('Medicines') }} />

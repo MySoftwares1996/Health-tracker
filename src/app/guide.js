@@ -1,4 +1,5 @@
 import React from 'react';
+import { plausibleWeight } from '../logic/bodyLimits';
 import { useStore } from '../state/store';
 import { Screen, Card, T, Choice, Toggle, Pill, Row, Collapse, useTheme, toneColor, t } from '../ui/kit';
 import { ME, peopleOf, riskInputs, withDefaults, contextOf, LEVELS } from '../logic/healthMeasures';
@@ -14,7 +15,7 @@ export default function Guide() {
   const idrs = idrsScore(inputs);
   const lai = laiRisk(inputs);
   const ctx = contextOf(me);
-  const water = waterNeeds(ctx, Number(db.steps.weightKg) || null);
+  const water = waterNeeds(ctx, plausibleWeight(db.steps.weightKg));
   const act = activityNeeds(ctx);
   const sleep = sleepNeeds(ctx);
 

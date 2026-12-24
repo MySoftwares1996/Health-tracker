@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, View, Pressable } from 'react-native';
 import { useStore } from '../../state/store';
-import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum } from '../../ui/kit';
+import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Progress, Choice, Collapse, Note, Empty, Pill, ListItem, useTheme, fmtNum, t } from '../../ui/kit';
 import { Glyph } from '../../ui/icons';
 import Detail from '../../ui/Detail';
 import { usageSupported, hasUsageAccess, openUsageSettings, syncScreenTime } from '../../services/screenUsage';
@@ -106,7 +106,7 @@ export default function ScreenTime() {
         {cmp.changePct != null ? <T dim small style={{ marginTop: 10 }}>{`${cmp.changePct > 0 ? 'Up' : 'Down'} ${Math.abs(cmp.changePct)}% compared with the week before.`}</T> : null}
       </Card>
 
-      <Card title="Most used apps">
+      <Card title={`${t('Most used apps')} · ${shortDate(parseKey(key))}`}>
         {apps.length ? apps.map((a) => (
           <Pressable key={a.pkg} accessibilityRole="button" accessibilityLabel={`${a.label}, ${duration(a.ms)}`} onPress={() => setAppKey(a.pkg)} style={({ pressed }) => ({ marginBottom: 14, opacity: pressed ? 0.55 : 1 })}>
             <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>

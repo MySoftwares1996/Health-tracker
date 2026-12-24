@@ -4,6 +4,7 @@ import { useStore } from '../state/store';
 import { Btn, T, useTheme, t } from './kit';
 import Logo from './Logo';
 import { confirmOwner, RELOCK_AFTER_MS } from '../services/appLock';
+import { setPrivacyScreen } from '../services/privacyScreen';
 
 /** Covers the app with a lock screen while `settings.appLock` is on. The app underneath stays running, so reminders and counting go on. */
 export default function AppLock({ children }) {
@@ -13,6 +14,8 @@ export default function AppLock({ children }) {
   const [locked, setLocked] = useState(on);
   const left = useRef(null);
   const asking = useRef(false);
+  const privacy = !!db?.settings?.privacyScreen;
+  useEffect(() => { setPrivacyScreen(privacy); }, [privacy]);
 
   const ask = useCallback(async () => {
     if (asking.current) return;

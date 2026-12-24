@@ -19,7 +19,7 @@ export default function TabsLayout() {
   const c = useTheme();
   const { bottom } = useSafeAreaInsets();          // phones with gesture bars or on-screen buttons: the tabs sit above them
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 11, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 60 + Math.max(bottom, 8), paddingTop: 6, paddingBottom: Math.max(bottom, 8) } }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim, tabBarLabelStyle: { fontSize: 12, fontWeight: '700' }, tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 60 + Math.max(bottom, 8), paddingTop: 6, paddingBottom: Math.max(bottom, 8) } }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />
       <Tabs.Screen name="water" options={{ title: 'Water', tabBarIcon: icon('water') }} />

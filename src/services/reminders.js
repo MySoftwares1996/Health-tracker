@@ -17,6 +17,7 @@ import { todayKey } from '../logic/storeCore';
 import { reminderTimes as docTimes, reminderText as docText, withDefaults as docsOf } from '../logic/documentCore';
 import { reminderTimes as policyTimes, reminderText as policyText } from '../logic/insuranceCore';
 import { tr } from '../logic/i18n';
+import { weeklyReview, weeklyLine } from '../logic/insightsCore';
 import { makeSerial } from '../logic/serialQueue';
 import { quiet } from '../logic/errorLog';
 import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms, uiStoredSupported, setAlarmUi, doseAlarmsSupported, scheduleDoseAlarms, cancelDoseAlarms } from './alarmTone';
@@ -139,6 +140,13 @@ export function plannedNotifications(db, now = new Date()) {
       const m = policyText(p, r.daysBefore);
       out.push({ at: r.at, title: m.title, body: m.body, data: { kind: 'policy', id: p.id } });
     }
+  }
+
+  // Sunday evening: this week against the one before. Booked only in the day before, so the numbers are fresh.
+  const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((7 - now.getDay()) % 7), 19, 0);
+  if (sunday > now && sunday - now < 30 * 3600000) {
+    const review = weeklyReview(db, sunday);
+    if (review.hasData) out.push({ at: sunday, title: tr('📊 Your week'), body: `${weeklyLine(review, tr)}. ${tr(review.tip)}`, data: { kind: 'review' } });
   }
 
   // Renewals can be months away: they keep a share of the slots, so two days of water and doses never push them out.

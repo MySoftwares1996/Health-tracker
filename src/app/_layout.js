@@ -16,7 +16,7 @@ import ScreenUsageSync from '../services/screenUsage';
 import Welcome from '../ui/Welcome';
 import { useTheme, t } from '../ui/kit';
 
-const ROUTE_OF = { water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/papers', policy: '/papers', habit: '/habits' };
+const ROUTE_OF = { review: '/', water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/papers', policy: '/papers', habit: '/habits' };
 
 /** Keeps the booked notifications in step with the data, and carries out a notification's buttons. */
 function Reminders() {

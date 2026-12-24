@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 import { useStore } from '../state/store';
-import { Screen, Card, T, Btn, Chip, Choice, Collapse, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
+import { visitPrep } from '../logic/insightsCore';
+import { Screen, Card, T, Btn, Chip, Field, Choice, Collapse, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
 import { ME, peopleOf } from '../logic/healthMeasures';
 import { doctorReport, doctorReportPdf } from '../logic/doctorReport';
 import { shareHealthSummary } from '../logic/healthSummary';
@@ -10,7 +11,8 @@ import { alertTr } from '../logic/alertTr';
 import { shortDate } from '../logic/dateText';
 
 export default function Report() {
-  const { db } = useStore();
+  const { db, update } = useStore();
+  const [draft, setDraft] = useState('');
   const c = useTheme();
   const [personId, setPersonId] = useState(ME);
   const [days, setDays] = useState(90);
@@ -27,6 +29,10 @@ export default function Report() {
       alertTr('Could not make the summary', e?.message || 'Try again.');
     } finally { setBusy(false); }
   };
+  const questions = db.settings?.visitQuestions || [];
+  const setQuestions = (list) => update((d) => ({ ...d, settings: { ...d.settings, visitQuestions: list } }));
+  const addQuestion = () => { const q = draft.trim(); if (q) { setQuestions([...questions, q].slice(0, 20)); setDraft(''); } };
+  const shareVisit = () => Share.share({ message: visitPrep(db, personId, questions, new Date()).text });
   const shareSummary = async (n) => { setBusy(true); try { await shareHealthSummary(db, personId, n); } finally { setBusy(false); } };
 
   return (
@@ -39,6 +45,18 @@ export default function Report() {
         <Choice options={[{ key: 30, label: '30 days' }, { key: 90, label: '90 days' }, { key: 180, label: '180 days' }]} value={days} onChange={setDays} />
         <Btn title={busy ? 'Making the PDF…' : 'Share with my doctor'} icon="📤" disabled={busy} onPress={shareReport} style={{ marginTop: 6 }} />
         <Btn kind="plain" title="Short text summary (7 days)" disabled={busy} onPress={() => shareSummary(7)} style={{ marginTop: 8 }} />
+      </Card>
+      <Card title="Before the visit">
+        <T dim style={{ marginBottom: 8 }}>Write what you want to ask. The notes you share hold your readings, medicines and these questions.</T>
+        {questions.map((q, i) => (
+          <View key={`${i}${q}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
+            <T style={{ flex: 1 }}>{`${i + 1}. ${q}`}</T>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${q}`} hitSlop={10} onPress={() => setQuestions(questions.filter((_, j) => j !== i))} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}><T color={c.danger}>✕</T></Pressable>
+          </View>
+        ))}
+        <Field value={draft} onChangeText={setDraft} placeholder="e.g. Is my dose still right?" />
+        <Btn kind="plain" title="Add question" icon="+" disabled={!draft.trim()} onPress={addQuestion} />
+        <Btn title="Share visit notes" icon="📤" onPress={shareVisit} style={{ marginTop: 8 }} />
       </Card>
       <Collapse title="What the doctor will see">
         <Card>

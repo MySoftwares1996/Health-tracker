@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
 import { Alert, Share, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSection } from '../state/store';
+import { useSection, useStore } from '../state/store';
+import { usualTimes, refillText } from '../logic/insightsCore';
 import Detail from '../ui/Detail';
 import { Glyph } from '../ui/icons';
 import { Screen, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, useTheme, t } from '../ui/kit';
 import { dateYear } from '../logic/dateText';
 import {
   todayStatus, markDose, dayKey, byPerson, adherence, missedCount, daysLeft, lowStock, runsOutText, setActive, refillStock,
-  suggestedRefill, timeWords, foodHint, medicineListText,
+  suggestedRefill, timeWords, foodHint, medicineListText, replaceTime,
 } from '../logic/medicineCore';
 
 export default function Medicines() {
   const [meds, setMeds] = useSection('medicines');
+  const { db } = useStore();
   const c = useTheme();
   const now = new Date();
   const [view, setView] = useState(null);
@@ -20,6 +22,9 @@ export default function Medicines() {
   const status = todayStatus(meds, day, now);
   const low = lowStock(meds, day);
   const groups = byPerson(meds);
+  const usual = usualTimes(meds, now);
+  const refillMsg = refillText(db, now, t);
+  const moveTime = (u) => setMeds((m) => ({ ...m, items: m.items.map((x) => (x.id === u.id ? { ...x, times: replaceTime(x.times, x.times.indexOf(u.time), u.suggested) } : x)) }));
 
   const markIt = (d, st) => setMeds((m) => markDose(m, day, d.item.id, d.time, st));
   const refill = (item) => {
@@ -47,6 +52,11 @@ export default function Medicines() {
 
       {status.total && status.pending === 0 ? <Note tone="ok" icon="✓">You have taken everything for today. Well done!</Note> : null}
 
+      {usual.slice(0, 2).map((u) => (
+        <Note key={`${u.id}${u.time}`} tone="info" icon="💡">{`${t('You usually take')} ${u.name} ${t('around')} ${timeWords(u.suggested)}, ${t('not')} ${timeWords(u.time)}. ${t('Move the reminder?')}`}</Note>
+      ))}
+      {usual.slice(0, 2).map((u) => <Btn key={`b${u.id}${u.time}`} kind="plain" small title={`${t('Move to')} ${timeWords(u.suggested)}`} onPress={() => moveTime(u)} style={{ marginBottom: 10 }} />)}
+
       {status.doses.length ? (
         <Card title="Take today">
           {status.doses.map((d) => (
@@ -70,6 +80,7 @@ export default function Medicines() {
 
       {low.length ? (
         <Card title="⚠️ Running low">
+          {refillMsg ? <Btn kind="plain" small title="Message the pharmacy" icon="📤" onPress={() => Share.share({ message: refillMsg })} style={{ marginBottom: 8 }} /> : null}
           {low.map((m) => <ListItem key={m.id} title={runsOutText(m, now) || m.name} sub={`${m.stock} ${t('left')}`} right={<Btn small title="Bought more" onPress={() => refill(m)} />} />)}
         </Card>
       ) : null}

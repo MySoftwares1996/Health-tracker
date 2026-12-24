@@ -178,7 +178,11 @@ export default function Records() {
     { text: t('Delete'), style: 'destructive', onPress: () => { recordsOf(patient).forEach((r) => (r.doc.attachments || []).forEach(deleteAttachment)); setPatients((list) => list.filter((p) => p.id !== patient.id)); setPid(null); } },
   ]);
 
-  const groups = patient ? groupByMonth(recordsOf(patient)) : [];
+  const [showAllRecords, setShowAllRecords] = useState(false);
+  const allGroups = patient ? groupByMonth(recordsOf(patient)) : [];
+  // The newest 40 records first; older ones on request, so a long history does not slow the screen.
+  const totalRows = allGroups.reduce((n, g) => n + g.rows.length, 0);
+  const groups = showAllRecords ? allGroups : (() => { let left = 40; return allGroups.map((g) => { const rows = g.rows.slice(0, Math.max(0, left)); left -= rows.length; return { ...g, rows }; }).filter((g) => g.rows.length); })();
   return (
     <Screen edges={[]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
@@ -206,6 +210,7 @@ export default function Records() {
               ))}
             </Card>
           )) : <Card><Empty icon="🗂">No records yet.</Empty></Card>}
+          {!showAllRecords && totalRows > 40 ? <Btn kind="plain" title={`Show older records (${totalRows - 40} more)`} onPress={() => setShowAllRecords(true)} /> : null}
           <Collapse title="Manage this person"><Btn kind="danger" title={`${t('Delete')} ${patient.name}`} onPress={deletePerson} /></Collapse>
         </>
       ) : null}

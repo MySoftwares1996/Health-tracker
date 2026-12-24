@@ -329,7 +329,7 @@ export function Progress({ value, goal, color }) {
   const [w] = useState(() => new Animated.Value(0));
   useEffect(() => { Animated.timing(w, { toValue: share, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [share, w]);
   return (
-    <View accessibilityRole="progressbar" style={{ height: 12, borderRadius: 6, backgroundColor: c.track, overflow: 'hidden' }}>
+    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} style={{ height: 12, borderRadius: 6, backgroundColor: c.track, overflow: 'hidden' }}>
       <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: 12, borderRadius: 6, backgroundColor: color || c.accent }} />
     </View>
   );
@@ -375,8 +375,10 @@ export function Ring({ value, goal, size = 160, stroke = 16, color, label, sub, 
   const [prog] = useState(() => new Animated.Value(0));
   useEffect(() => { Animated.timing(prog, { toValue: share, duration: 1000, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [share, prog]);
   const big = { color: c.text, fontSize: size / 5.5, fontWeight: '800' };
+  // One spoken summary, so TalkBack does not read the counting-up number or the graphic piece by piece.
+  const spoken = [label ? t(label) : '', `${Math.round(Number(count ?? value) || 0)}${suffix} ${t('of')} ${Math.round(Number(goal) || 0)}`, sub ? t(sub) : ''].filter(Boolean).join(', ');
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={spoken} accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.track} strokeWidth={stroke} fill="none" />
         <Arc cx={size / 2} cy={size / 2} r={r} stroke={color || c.accent} strokeWidth={stroke} fill="none" strokeLinecap="round"
@@ -400,7 +402,7 @@ export function Bars({ values, labels = [], goal = 0, height = 130, color, selec
   const bw = Math.max(2, (w - gap * (n - 1)) / n);
   const chartH = height - 20;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={`${t('Bar chart')}: ${values.length} ${t('values')}, ${t('highest')} ${Math.round(Math.max(0, ...values))}${values.length ? `, ${t('latest')} ${Math.round(Number(values[values.length - 1]) || 0)}` : ''}${goal ? `, ${t('goal')} ${Math.round(goal)}` : ''}`} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height }}>
       {w > 0 ? (
         <Svg width={w} height={height}>
           {goal > 0 ? <Rect x={0} y={chartH - (goal / max) * chartH} width={w} height={1.5} fill={c.dim} opacity={0.6} /> : null}

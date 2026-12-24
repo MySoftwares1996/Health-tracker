@@ -14,6 +14,7 @@ import { syncPlaces } from '../services/places';
 import { regionsFor } from '../logic/habitCore';
 import ScreenUsageSync from '../services/screenUsage';
 import Welcome from '../ui/Welcome';
+import AppLock from '../ui/AppLock';
 import { useTheme, t } from '../ui/kit';
 
 const ROUTE_OF = { review: '/', water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/papers', policy: '/papers', habit: '/habits' };
@@ -103,6 +104,7 @@ function Root() {
   // The first time: a short welcome before anything asks for permissions. People who already have a name skip it.
   if (!db.settings?.welcomed && !db.profile?.displayName) return <Welcome />;
   return (
+    <AppLock>
     <StepsProvider>
       <Reminders />
       <ScreenUsageSync />
@@ -130,6 +132,7 @@ function Root() {
         <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal' }} />
       </Stack>
     </StepsProvider>
+    </AppLock>
   );
 }
 

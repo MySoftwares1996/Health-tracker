@@ -7,6 +7,7 @@ import Logo from '../../ui/Logo';
 import UpdateRow from '../../ui/UpdatesCard';
 import BackupRows from '../../ui/BackupCard';
 import { Group, SettingRow, SwitchRow, PickRow } from '../../ui/Rows';
+import { appLockAvailable, confirmOwner } from '../../services/appLock';
 import Detail from '../../ui/Detail';
 import { TimeField } from '../../ui/Pickers';
 import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/kit';
@@ -31,6 +32,9 @@ export default function Settings() {
   const [tones, setTones] = useState(false);
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [lockOk, setLockOk] = useState(false);
+  useEffect(() => { appLockAvailable().then(setLockOk); }, []);
+  const lockApp = async (v) => { if (v && !(await confirmOwner(t('Turn on the app lock')))) return; set({ appLock: v }); };
   const [testNote, setTestNote] = useState('');
   const [, setBack] = useState(0);
   useEffect(() => { const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setBack((n) => n + 1); }); return () => sub.remove(); }, []);   // re-read the "Display over other apps" state after the phone's settings page
@@ -136,6 +140,7 @@ export default function Settings() {
       </Detail>
 
       <Group title="Your data" footer="Everything you enter stays on this phone.">
+        {lockOk || db.settings?.appLock ? <SwitchRow icon="🔒" title="Lock the app" sub="Ask for your fingerprint, face or phone PIN when the app opens" value={!!db.settings?.appLock} onChange={lockApp} /> : null}
         <SettingRow icon="💾" title="Backup and restore" sub={db.settings?.backupLast ? `Last backup ${new Date(db.settings.backupLast).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : 'Save your data, or bring it back'} onPress={() => setBackupOpen(true)} />
       </Group>
 

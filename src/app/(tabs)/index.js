@@ -14,6 +14,7 @@ import { flagged, measureOf } from '../../logic/healthMeasures';
 import { dietFor } from '../../logic/dietAdvice';
 import { summary as docSummary, withDefaults as docsOf } from '../../logic/documentCore';
 import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
+import { backupNudge } from '../../logic/folderBackupCore';
 import { dailyScore, weeklyReview, trendAlerts } from '../../logic/insightsCore';
 
 const hello = (h) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
@@ -73,6 +74,8 @@ export default function Home() {
   });
   trendAlerts(db, now).slice(0, 2).forEach((a) => attention.push({ key: `trend${a.personId}${a.kind}`, icon: '📈', title: `${t(a.label)}${a.self ? '' : ` · ${a.person}`}: ${t('getting worse')}`, sub: a.steps.join(' → '), to: '/body' }));
   if (flagList.length > 4) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} more readings to look at', { n: flagList.length - 4 }), sub: t('Tap to see them'), to: '/body' });
+  const nudge = backupNudge(db, now, t);
+  if (nudge) attention.push({ key: 'backup', icon: '💾', title: nudge.title, sub: nudge.sub, to: '/settings' });
   if (docs.expired || docs.soon) attention.push({ key: 'docs', icon: '🪪', title: docs.expired ? tf('{n} papers have expired', { n: docs.expired }) : tf('{n} papers expire soon', { n: docs.soon }), sub: t('Tap to renew'), to: '/papers' });
   if (policy && /^(Ends|Expired)/.test(renewalWords(policy))) attention.push({ key: 'policy', icon: '🛡️', title: `${[policy.insurer, policy.name].filter(Boolean).join(' ')}`, sub: t(renewalWords(policy)), to: '/papers' });
 

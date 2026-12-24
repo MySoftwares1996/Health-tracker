@@ -152,6 +152,9 @@ const minutesOf = (hhmm, fallback) => {
 export const activeTier = (steps) => (Number(steps) >= 10000 ? 2 : Number(steps) >= 6000 ? 1 : 0);
 const TIER_STEP = [1, 0.75, 0.6];
 
+/** A reminder due within this many minutes after a logged drink is skipped. */
+export const QUIET_AFTER_DRINK_MIN = 30;
+
 export function reminderTimes(w, now = new Date(), days = 2, cap = 40, steps = 0) {
   const cur = withDefaults(w);
   const r = cur.remind;
@@ -179,9 +182,13 @@ export function reminderTimes(w, now = new Date(), days = 2, cap = 40, steps = 0
       if (at.getTime() > now.getTime() + 1000) out.push(at);
     }
   }
+  // A reminder that would come within 30 minutes of a drink just logged is left out: the person has just drunk.
+  const last = drinksOn(cur, now)[0];
+  const lastMs = last ? new Date(last.at).getTime() : NaN;
+  const fresh = Number.isFinite(lastMs) ? out.filter((at) => !(at.getTime() > lastMs && at.getTime() - lastMs < QUIET_AFTER_DRINK_MIN * 60000)) : out;
   // Inside the tool's quiet hours a reminder waits for the end of the window (several that fall in it become one).
   const q = toolQuietOf(cur.quiet);
-  return (quietActive(q) ? shiftAllOutOfQuiet(q, out) : out).slice(0, cap);
+  return (quietActive(q) ? shiftAllOutOfQuiet(q, fresh) : fresh).slice(0, cap);
 }
 
 /**

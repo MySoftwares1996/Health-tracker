@@ -49,3 +49,23 @@ export function trim(files, keep = KEEP_BACKUPS) {
   if (!(keep > 0)) return { keep: sorted, drop: [] };
   return { keep: sorted.slice(-keep), drop: sorted.slice(0, Math.max(0, sorted.length - keep)) };
 }
+
+export const BACKUP_STALE_DAYS = 7;
+
+/**
+ * A reminder for Home when the data has no recent copy: { title, sub } or null. A phone lost, reset or replaced takes everything with it
+ * (Android's own backup is off for this app on purpose), so a week without any backup is worth a nudge. Nothing to protect yet: no nudge.
+ */
+export function backupNudge(db = {}, now = new Date(), say = (s) => s) {
+  const s = db.settings || {};
+  const hasData = !!(db.profile?.displayName || db.medicines?.items?.length || db.healthMeasures?.readings?.length || db.documents?.items?.length || db.healthRecords?.patients?.length);
+  if (!hasData) return null;
+  const last = s.backupLast ? new Date(s.backupLast) : null;
+  const valid = last && !Number.isNaN(last.getTime());
+  const days = valid ? Math.floor((now.getTime() - last.getTime()) / 86400000) : null;
+  if (valid && days < BACKUP_STALE_DAYS) return null;
+  if (valid && s.backupFolder?.uri && (s.backupAuto === 'daily' || s.backupAuto === 'weekly') && days < BACKUP_STALE_DAYS * 2) return null;   // the automatic backup is working, give it time
+  return valid
+    ? { title: say('Back up your data'), sub: `${say('Last backup')} ${days} ${say(days === 1 ? 'day ago' : 'days ago')}` }
+    : { title: say('Your data is only on this phone'), sub: say('Pick a backup folder so a lost phone does not lose your records') };
+}

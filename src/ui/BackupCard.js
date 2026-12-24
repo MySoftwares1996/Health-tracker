@@ -18,7 +18,7 @@ export default function BackupRows({ onMessage }) {
 
   const doExport = async () => {
     setBusy('export'); onMessage('');
-    try { const name = await exportBackup(db, await loadBackupLock(st)); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
+    try { const name = await exportBackup(db, await loadBackupLock(st)); update((d) => ({ ...d, settings: { ...d.settings, backupLast: new Date().toISOString() } })); onMessage(`Saved ${name}. Keep it somewhere safe, such as Drive or email.`); }
     catch (e) { onMessage(e?.message || 'Could not make the backup. Try again.'); }
     setBusy('');
   };

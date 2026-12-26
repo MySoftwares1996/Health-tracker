@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from '../ui/Toast';
 import { shareText } from '../services/openOut';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
@@ -27,7 +28,7 @@ export default function Medicines() {
   const refillMsg = refillText(db, now, t);
   const moveTime = (u) => setMeds((m) => ({ ...m, items: m.items.map((x) => (x.id === u.id ? { ...x, times: replaceTime(x.times, x.times.indexOf(u.time), u.suggested) } : x)) }));
 
-  const markIt = (d, st) => setMeds((m) => markDose(m, day, d.item.id, d.time, st));
+  const markIt = (d, st) => { const apply = () => setMeds((m) => markDose(m, day, d.item.id, d.time, st)); apply(); if (d.status !== st) toast(`${d.item.name} · ${st === 'taken' ? t('taken') : t('skipped')}`, { action: { label: 'Undo', onPress: apply } }); };
   const refill = (item) => {
     const qty = suggestedRefill(item);
     Alert.alert(t('Bought more?'), `${t('Add')} ${qty} ${t('to the stock of')} ${item.name}?`, [

@@ -7,7 +7,8 @@ import Logo from '../../ui/Logo';
 import { IconBadge } from '../../ui/icons';
 import { Screen, Title, Section, Card, T, Row, Btn, Progress, Ring, ListItem, Pill, Beat, Collapse, useTheme, fmtNum, t, tf } from '../../ui/kit';
 import { weekdayLong, dayMonth } from '../../logic/dateText';
-import { totalOn, goalOn, addDrink, withDefaults as waterDefaults } from '../../logic/water';
+import { totalOn, goalOn, addDrink, removeDrink, withDefaults as waterDefaults } from '../../logic/water';
+import { toast, newDrink } from '../../ui/Toast';
 import { todayStatus, markDose, lowStock, daysLeft, dayKey, timeWords } from '../../logic/medicineCore';
 import { todaySummary, statusOn, mark, dayKey as habitDay } from '../../logic/habitCore';
 import { flagged, measureOf } from '../../logic/healthMeasures';
@@ -103,7 +104,7 @@ export default function Home() {
               <Row gap={6} style={{ marginTop: 10 }}><IconBadge e="💧" size={24} /><T bold>{t('Water')}</T></Row>
               <T small dim style={{ textAlign: 'center' }}>{waterLeft ? tf('{n} ml to go', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')}</T>
             </Pressable>
-            <Btn small title={`+ ${w.glassMl} ml`} style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => update((d) => ({ ...d, water: addDrink(d.water, w.glassMl) }))} />
+            <Btn small title={`+ ${w.glassMl} ml`} style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => { const { id, at } = newDrink(); update((d) => ({ ...d, water: addDrink(d.water, w.glassMl, at, id) })); toast(`+${w.glassMl} ml`, { action: { label: 'Undo', onPress: () => update((d) => ({ ...d, water: removeDrink(d.water, id, at) })) } }); }} />
           </View>
         </Row>
       </Card>
@@ -147,7 +148,7 @@ export default function Home() {
               <T small dim>{[timeWords(d.time), d.item.dose].filter(Boolean).join(' · ')}</T>
               {d.missed ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><Pill text="Missed" tone="danger" /></View> : null}
             </View>
-            <Btn kind="good" small title="Taken" icon="✓" onPress={() => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') }))} />
+            <Btn kind="good" small title="Taken" icon="✓" onPress={() => { const mark = () => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') })); mark(); toast(`${d.item.name} · ${t('taken')}`, { action: { label: 'Undo', onPress: mark } }); }} />
           </Row>
         ))}
         {due.length > 3 ? <T small dim style={{ marginTop: 6 }}>{tf('+ {n} more', { n: due.length - 3 })}</T> : null}

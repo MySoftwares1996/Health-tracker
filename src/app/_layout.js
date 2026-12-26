@@ -16,6 +16,7 @@ import ScreenUsageSync from '../services/screenUsage';
 import Welcome from '../ui/Welcome';
 import AppLock from '../ui/AppLock';
 import StoreAlert from '../ui/StoreAlert';
+import ToastHost from '../ui/Toast';
 import { useTheme, t } from '../ui/kit';
 
 const ROUTE_OF = { review: '/', water: '/water', dose: '/medicines', refill: '/medicines', walk: '/walk', document: '/papers', policy: '/papers', habit: '/habits' };
@@ -133,6 +134,7 @@ function Root() {
         <Stack.Screen name="insurance" options={{ title: t('Insurance') }} />
         <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
+      <ToastHost />
     </StepsProvider>
     </AppLock>
   );

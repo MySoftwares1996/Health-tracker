@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { toast, newDrink } from '../../ui/Toast';
 import { Alert, Pressable, View } from 'react-native';
 import { useSection } from '../../state/store';
 import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, ListItem, Empty, Collapse, Note, FloatUp, useTheme, fmtNum, t } from '../../ui/kit';
 import {
-  withDefaults, totalOn, goalOn, addDrink, removeDrink, drinksOn, lastDays, streak, waterOf, DRINK_KINDS,
+  withDefaults, totalOn, goalOn, addDrink, removeDrink, restoreDrink, drinksOn, lastDays, streak, waterOf, DRINK_KINDS,
   topAmounts, paceNow, plantOf, nextReminder,
 } from '../../logic/water';
 import { hourLabel, hydrationTip, hourPattern } from '../../logic/waterLiveCore';
@@ -26,7 +27,7 @@ export default function Water() {
   const tip = hydrationTip(hourPattern(w, 14, now));
   const next = nextReminder(w, now);
 
-  const drink = (amount) => { setWater((x) => addDrink(x, amount, new Date(), undefined, kind)); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); if (kind !== 'water') setKind('water'); };
+  const drink = (amount) => { const { id, at } = newDrink(); setWater((x) => addDrink(x, amount, at, id, kind)); toast(`+${amount} ml`, { action: { label: 'Undo', onPress: () => setWater((x) => removeDrink(x, id, at)) } }); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); if (kind !== 'water') setKind('water'); };
 
   const tail = drinksOn(w, now);
   return (
@@ -61,7 +62,7 @@ export default function Water() {
           return (
             <ListItem key={x.id} icon={k?.[3]} title={`${x.ml} ml ${t(k?.[1] || 'Water')}`} sub={`${timeText(x.at)}${x.kind && x.kind !== 'water' ? ` · ${t('counts as')} ${waterOf(x)} ml` : ''}`}
               right={<Pressable accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${x.ml} ml`} hitSlop={10} style={{ minHeight: 44, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' }}
-                onPress={() => Alert.alert(t('Remove this drink?'), `${x.ml} ml · ${timeText(x.at)}`, [{ text: t('Cancel'), style: 'cancel' }, { text: t('Remove'), style: 'destructive', onPress: () => setWater((cur) => removeDrink(cur, x.id, new Date(x.at))) }])}>
+                onPress={() => Alert.alert(t('Remove this drink?'), `${x.ml} ml · ${timeText(x.at)}`, [{ text: t('Cancel'), style: 'cancel' }, { text: t('Remove'), style: 'destructive', onPress: () => { setWater((cur) => removeDrink(cur, x.id, new Date(x.at))); toast(t('Drink removed'), { action: { label: 'Undo', onPress: () => setWater((cur) => restoreDrink(cur, x)) } }); } }])}>
                 <T color={c.danger}>{t('Remove')}</T>
               </Pressable>} />
           );

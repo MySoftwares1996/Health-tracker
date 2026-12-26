@@ -3,7 +3,7 @@
  * one row per setting with its value on the right. A setting with several choices opens a sheet instead of a long row of buttons.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { IosSwitch, useTheme } from './kit';
 import { Icon, Glyph, colorOf } from './icons';
 
@@ -14,20 +14,22 @@ export function Group({ title, footer, children }) {
   return (
     <View style={{ marginBottom: 22 }}>
       {title ? <Text accessibilityRole="header" style={{ color: c.dim, fontSize: 13, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 16, marginBottom: 8 }}>{title}</Text> : null}
-      <View style={{ backgroundColor: c.card, borderRadius: 18, overflow: 'hidden' }}>
-        {rows.map((r, i) => (
-          <View key={r.key || i}>
-            {i > 0 ? <View style={{ height: 1, backgroundColor: c.line, marginLeft: 62 }} /> : null}
-            {r}
-          </View>
-        ))}
+      <View style={{ borderRadius: 24, backgroundColor: c.card, shadowColor: c.shadow, shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2 }}>
+        <View style={{ borderRadius: 24, overflow: 'hidden' }}>
+          {rows.map((r, i) => (
+            <View key={r.key || i}>
+              {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginLeft: 66 }} /> : null}
+              {r}
+            </View>
+          ))}
+        </View>
       </View>
       {footer ? <Text style={{ color: c.dim, fontSize: 14, lineHeight: 20, marginTop: 8, marginHorizontal: 16 }}>{footer}</Text> : null}
     </View>
   );
 }
 
-export const Divider = () => { const c = useTheme(); return <View style={{ height: 1, backgroundColor: c.line, marginLeft: 62 }} />; };
+export const Divider = () => { const c = useTheme(); return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginLeft: 66 }} />; };
 
 /** The small coloured square with a white icon. */
 export function Badge({ icon, size = 34 }) {
@@ -54,7 +56,7 @@ export function SettingRow({ icon, title, sub, value, onPress, right, chevron = 
     </View>
   );
   if (!onPress) return body;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}${value != null ? `, ${value}` : ''}`} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.45 : pressed ? 0.55 : 1 })}>{body}</Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}${value != null ? `, ${value}` : ''}`} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ opacity: disabled ? 0.45 : 1, backgroundColor: pressed ? c.chip : 'transparent' })}>{body}</Pressable>;
 }
 
 /** A row with an on/off switch. */
@@ -67,15 +69,16 @@ export function OptionSheet({ open, title, options, value, onSelect, onClose }) 
   const c = useTheme();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
-      <View style={{ backgroundColor: c.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 16, paddingBottom: 26, maxHeight: '75%' }}>
-        <Text style={{ color: c.text, fontSize: 19, fontWeight: '700', textAlign: 'center', marginBottom: 6 }}>{title}</Text>
+      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.32)' }} onPress={onClose} />
+      <View style={{ backgroundColor: c.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingTop: 10, paddingBottom: 28, maxHeight: '75%' }}>
+        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: c.track, marginBottom: 12 }} />
+        <Text style={{ color: c.text, fontSize: 19, fontWeight: '700', textAlign: 'center', marginBottom: 6, letterSpacing: -0.3 }}>{title}</Text>
         <ScrollView>
           {options.map((o, i) => {
             const on = o.key === value;
             return (
               <Pressable key={String(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { onSelect(o.key); onClose(); }}
-                style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, minHeight: 54, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center' })}>
+                style={({ pressed }) => ({ backgroundColor: pressed ? c.chip : 'transparent', borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: c.line, minHeight: 56, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center' })}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: c.text, fontSize: 17, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
                   {o.sub ? <Text style={{ color: c.dim, fontSize: 14 }}>{o.sub}</Text> : null}

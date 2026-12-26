@@ -111,7 +111,7 @@ function Root() {
       <ScreenUsageSync />
       <AutoFolderBackup />
       <StoreAlert />
-      <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
+      <Stack screenOptions={{ animation: 'ios_from_right', headerTintColor: c.accent, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontWeight: '700' }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="medicines" options={{ title: t('Medicines') }} />
         <Stack.Screen name="body" options={{ title: t('Body health') }} />
@@ -131,7 +131,7 @@ function Root() {
         <Stack.Screen name="labs" options={{ title: t('Blood test results') }} />
         <Stack.Screen name="documents" options={{ title: t('Important papers') }} />
         <Stack.Screen name="insurance" options={{ title: t('Insurance') }} />
-        <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal' }} />
+        <Stack.Screen name="medicine-edit" options={{ title: t('Medicine'), presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
     </StepsProvider>
     </AppLock>
@@ -139,11 +139,10 @@ function Root() {
 }
 
 export default function Layout() {
-  const c = useTheme();
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style={c.bg === '#000000' ? 'light' : 'dark'} />
+        <StatusBar style="auto" />
         <Root />
       </StoreProvider>
     </SafeAreaProvider>

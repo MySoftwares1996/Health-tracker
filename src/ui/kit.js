@@ -14,8 +14,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
 
 // Calm colours, strong contrast: dark text on a light card, one blue for "do this", green for done.
-const LIGHT = { bg: '#F3F6FB', card: '#FFFFFF', text: '#14213D', dim: '#55607A', line: '#E2E8F2', accent: '#007AFF', soft: '#E5F0FF', water: '#1E9BE8', ok: '#1E9E4A', warn: '#B86E00', danger: '#D62F2F', chip: '#E8EDF6', track: '#DDE5F0' };
-const DARK = { bg: '#0B1220', card: '#16203A', text: '#F2F5FB', dim: '#A5B0C6', line: '#2A3656', accent: '#0A84FF', soft: '#1B2A4A', water: '#47B8FF', ok: '#3DD16F', warn: '#FFC247', danger: '#FF6B6B', chip: '#222F50', track: '#2A3656' };
+const LIGHT = { bg: '#F2F4F9', card: '#FFFFFF', glass: 'rgba(255,255,255,0.97)', text: '#14213D', dim: '#5A6580', line: 'rgba(60,70,100,0.12)', accent: '#007AFF', soft: '#E6F0FF', water: '#1E9BE8', ok: '#1E9E4A', warn: '#B86E00', danger: '#D62F2F', chip: '#EAEEF5', track: '#DFE6F1', shadow: '#1B2A4A' };
+const DARK = { bg: '#000000', card: '#1C1C1E', glass: 'rgba(28,28,30,0.97)', text: '#F5F5F7', dim: '#A1A1AA', line: 'rgba(255,255,255,0.12)', accent: '#0A84FF', soft: '#10253F', water: '#47B8FF', ok: '#3DD16F', warn: '#FFC247', danger: '#FF6B6B', chip: '#2C2C2E', track: '#3A3A3C', shadow: '#000000' };
 
 export function useTheme() {
   return useColorScheme() === 'dark' ? DARK : LIGHT;
@@ -38,20 +38,20 @@ function Enter({ children, style, delay = 0 }) {
   useEffect(() => {
     let live = true;
     // People who switched animations off in the phone's accessibility settings get the content at once.
-    const run = (reduce) => { if (live) Animated.timing(v, { toValue: 1, duration: reduce ? 0 : 380, delay: reduce ? 0 : delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start(); };
+    const run = (reduce) => { if (live) Animated.timing(v, { toValue: 1, duration: reduce ? 0 : 520, delay: reduce ? 0 : delay, easing: Easing.out(Easing.exp), useNativeDriver: NATIVE }).start(); };
     AccessibilityInfo.isReduceMotionEnabled().then(run, () => run(false));
     return () => { live = false; };
   }, [v, delay]);
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>{children}</Animated.View>;
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-/** The iOS touch: a button fades while the finger is on it and fades back when let go. */
+/** The iOS touch: the button sinks a little and dims while the finger is on it, then springs back when let go. */
 function Press({ children, onPress, disabled, style, inner, label, role = 'button', state }) {
-  const [op] = useState(() => new Animated.Value(1));
-  const to = (v, d) => Animated.timing(op, { toValue: v, duration: d, useNativeDriver: NATIVE }).start();
+  const [v] = useState(() => new Animated.Value(0));
+  const to = (x) => Animated.spring(v, { toValue: x, useNativeDriver: NATIVE, speed: 40, bounciness: x ? 0 : 8 }).start();
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} hitSlop={6} onPress={onPress} onPressIn={() => to(0.55, 60)} onPressOut={() => to(1, 220)} style={style}>
-      <Animated.View style={[inner, { opacity: op }]}>{children}</Animated.View>
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} hitSlop={6} onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)} style={style}>
+      <Animated.View style={[inner, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.965] }) }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -119,14 +119,18 @@ export function FloatUp({ tick, text, color }) {
 
 /** Set by a Hub: the screens inside it share one page, so they skip their own scroll area and big title. */
 export const NestedContext = React.createContext(false);
+/** Set by the tab bar: how much room the floating tab bar takes at the bottom, so the last card is never hidden behind it. */
+export const TabInsetContext = React.createContext(0);
 
 export function Screen({ children, scroll = true, edges = ['top'] }) {
   const c = useTheme();
   const nested = React.useContext(NestedContext);
+  const inset = React.useContext(TabInsetContext);
   if (nested) return <View>{children}</View>;
+  const pad = [s.screen, { paddingBottom: 48 + inset }];
   const body = scroll
-    ? <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-    : <View style={[s.screen, { flex: 1 }]}>{children}</View>;
+    ? <ScrollView contentContainerStyle={pad} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic">{children}</ScrollView>
+    : <View style={[pad, { flex: 1 }]}>{children}</View>;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {Platform.OS === 'ios' ? <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{body}</KeyboardAvoidingView> : body}
@@ -204,25 +208,33 @@ export function Chip({ label, on, onPress }) {
   );
 }
 /** One choice out of a few: options [{ key, label }]. */
-export function Choice({ options, value, onChange }) {
+/** The iOS segmented control: a soft track with a white thumb that glides under the chosen option. */
+function Segmented({ options, value, onChange }) {
   const c = useTheme();
+  const [w, setW] = useState(0);
+  const n = options.length;
+  const idx = Math.max(0, options.findIndex((o) => o.key === value));
+  const [x] = useState(() => new Animated.Value(idx));
+  useEffect(() => { Animated.spring(x, { toValue: idx, useNativeDriver: NATIVE, speed: 24, bounciness: 5 }).start(); }, [idx, x]);
+  const seg = w ? (w - 6) / n : 0;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[s.seg, { backgroundColor: c.chip }]}>
+      {seg ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: 19, backgroundColor: c.card, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2, transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, n - 1)], outputRange: [0, seg * Math.max(1, n - 1)] }) }] }} /> : null}
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable key={String(o.key)} accessibilityRole="button" accessibilityLabel={String(o.label)} accessibilityState={{ selected: on }} onPress={() => onChange(o.key)} style={s.segItem}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{rich(String(o.label), 16)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Choice({ options, value, onChange }) {
   const short = options.length <= 4 && options.every((o) => String(o.label).length <= 12) && options.reduce((n, o) => n + String(o.label).length, 0) <= 30;
-  if (short) {
-    // iOS segmented control: a grey track with a white thumb under the chosen option.
-    return (
-      <View style={[s.seg, { backgroundColor: c.chip }]}>
-        {options.map((o) => {
-          const on = o.key === value;
-          return (
-            <Pressable key={String(o.key)} accessibilityRole="button" accessibilityLabel={String(o.label)} accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-              style={[s.segItem, on && { backgroundColor: c.card, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }]}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{rich(String(o.label), 16)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    );
-  }
+  if (short) return <Segmented options={options} value={value} onChange={onChange} />;
   return (
     <View style={s.wrap}>
       {options.map((o) => <Chip key={String(o.key)} label={o.label} on={o.key === value} onPress={() => onChange(o.key)} />)}
@@ -238,7 +250,7 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, m
       <TextInput value={value == null ? '' : String(value)} onChangeText={onChangeText} placeholder={placeholder ? t(placeholder) : undefined}
         accessibilityLabel={label ? t(label) : placeholder ? t(placeholder) : undefined}
         placeholderTextColor={c.dim} keyboardType={keyboardType} multiline={multiline}
-        style={[s.input, { color: c.text, borderColor: c.line, backgroundColor: c.card }, multiline && { minHeight: 90, textAlignVertical: 'top' }]} />
+        style={[s.input, { color: c.text, backgroundColor: c.chip }, multiline && { minHeight: 90, textAlignVertical: 'top' }]} />
       {hint ? <Text style={{ color: c.dim, fontSize: 14, marginTop: 4 }}>{t(hint)}</Text> : null}
     </View>
   );
@@ -329,8 +341,8 @@ export function Progress({ value, goal, color }) {
   const [w] = useState(() => new Animated.Value(0));
   useEffect(() => { Animated.timing(w, { toValue: share, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [share, w]);
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} style={{ height: 12, borderRadius: 6, backgroundColor: c.track, overflow: 'hidden' }}>
-      <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: 12, borderRadius: 6, backgroundColor: color || c.accent }} />
+    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} style={{ height: 10, borderRadius: 5, backgroundColor: c.track, overflow: 'hidden' }}>
+      <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: 10, borderRadius: 5, backgroundColor: color || c.accent }} />
     </View>
   );
 }
@@ -348,7 +360,7 @@ export function Pill({ text, tone }) {
   const c = useTheme();
   const col = toneColor(c, tone);
   return (
-    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: col + '22' }}>
+    <View style={{ paddingHorizontal: 11, paddingVertical: 4, borderRadius: 14, backgroundColor: col + '1F' }}>
       <Text style={{ color: col, fontSize: 14, fontWeight: '700' }}>{rich(t(text), 15)}</Text>
     </View>
   );
@@ -420,19 +432,19 @@ export function Bars({ values, labels = [], goal = 0, height = 130, color, selec
 
 export const s = StyleSheet.create({
   screen: { padding: 18, paddingBottom: 48 },
-  title: { fontSize: 32, fontWeight: '800' },
-  card: { borderRadius: 20, padding: 18, marginBottom: 14, shadowColor: '#14213D', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.6 },
+  card: { borderRadius: 26, padding: 20, marginBottom: 16, shadowColor: '#1B2A4A', shadowOpacity: 0.07, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  cardTitle: { fontSize: 20, fontWeight: '700', flexShrink: 1 },
-  btn: { minHeight: 50, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 22 },
+  cardTitle: { fontSize: 21, fontWeight: '700', flexShrink: 1, letterSpacing: -0.3 },
+  btn: { minHeight: 52, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 22 },
   chip: { minHeight: 44, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 2, marginBottom: 12 },
-  segItem: { flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  seg: { flexDirection: 'row', borderRadius: 22, padding: 3, marginBottom: 14 },
+  segItem: { flex: 1, minHeight: 40, borderRadius: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, minHeight: 54 },
+  input: { borderWidth: 0, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, fontSize: 17, minHeight: 54 },
   toggle: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth },
   item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth },
-  tile: { minHeight: 150, borderRadius: 20, padding: 16, shadowColor: '#14213D', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  collapse: { minHeight: 58, borderRadius: 18, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tile: { minHeight: 150, borderRadius: 26, padding: 18, shadowColor: '#1B2A4A', shadowOpacity: 0.07, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  collapse: { minHeight: 58, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

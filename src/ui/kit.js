@@ -419,13 +419,13 @@ export function Bars({ values, labels = [], goal = 0, height = 130, color, selec
       {w > 0 ? (
         <Svg width={w} height={height}>
           {goal > 0 ? <Rect x={0} y={chartH - (goal / max) * chartH} width={w} height={1.5} fill={c.dim} opacity={0.6} /> : null}
-          {values.map((v, i) => <Rect key={`bg${i}`} x={i * (bw + gap)} y={0} width={bw} height={chartH} rx={Math.min(8, bw / 2)} fill={c.track} opacity={0.45} />)}
+          {values.map((v, i) => <Rect key={`bg${i}`} x={i * (bw + gap)} y={0} width={bw} height={chartH} rx={Math.min(8, bw / 2)} fill={c.track} opacity={n > 14 ? 0.18 : n > 8 ? 0.28 : 0.45} />)}
           {values.map((v, i) => {
             const h = v > 0 ? Math.max(3, (v / max) * chartH) : 0;
             return <Rect key={i} x={i * (bw + gap)} y={chartH - h} width={bw} height={h} rx={Math.min(8, bw / 2)} fill={color || c.accent} opacity={selected != null ? (i === selected ? 1 : 0.4) : goal > 0 && v < goal ? 0.45 : 1} />;
           })}
           {onSelect ? values.map((v, i) => <Rect key={`t${i}`} x={i * (bw + gap) - gap / 2} y={0} width={bw + gap} height={height} fill="#000" opacity={0.001} onPress={() => onSelect(i)} />) : null}
-          {labels.map((l, i) => (l ? <SvgText key={`l${i}`} x={i * (bw + gap) + bw / 2} y={height - 3} fontSize={12} fontFamily={CHART_FONT} fill={c.dim} textAnchor="middle">{String(l)}</SvgText> : null))}
+          {labels.map((l, i) => (l ? <SvgText key={`l${i}`} x={Math.min(w - 2, Math.max(2, i * (bw + gap) + bw / 2))} y={height - 3} fontSize={12} fontFamily={CHART_FONT} fill={c.dim} textAnchor={i * (bw + gap) + bw / 2 < 24 ? 'start' : i * (bw + gap) + bw / 2 > w - 24 ? 'end' : 'middle'}>{String(l)}</SvgText> : null))}
         </Svg>
       ) : null}
     </View>

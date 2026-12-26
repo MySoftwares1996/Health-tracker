@@ -3,12 +3,13 @@
  * Emoji in any text are shown as vector icons (see icons.js). The app is in English only.
  */
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, LayoutAnimation, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
 
 const NATIVE = Platform.OS !== 'web';
+const CHART_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Inter, sans-serif' : undefined;
 const IOS = { red: '#FF3B30', green: '#34C759' };
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
@@ -129,7 +130,7 @@ export function Screen({ children, scroll = true, edges = ['top'] }) {
   if (nested) return <View>{children}</View>;
   const pad = [s.screen, { paddingBottom: 48 + inset }];
   const body = scroll
-    ? <ScrollView contentContainerStyle={pad} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic">{children}</ScrollView>
+    ? <ScrollView contentContainerStyle={pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic">{children}</ScrollView>
     : <View style={[pad, { flex: 1 }]}>{children}</View>;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
@@ -317,7 +318,7 @@ export function Collapse({ title = 'More details', children, open: start = false
   const [open, setOpen] = useState(start);
   return (
     <View style={{ marginBottom: 12 }}>
-      <Press label={title} state={{ expanded: open }} onPress={() => setOpen((o) => !o)} inner={[s.collapse, { backgroundColor: c.card }]}>
+      <Press label={title} state={{ expanded: open }} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); }} inner={[s.collapse, { backgroundColor: c.card }]}>
         <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{title}</Text>
         <Glyph name={open ? 'chevron-up' : 'chevron-down'} size={22} color={c.accent} />
       </Press>
@@ -418,12 +419,13 @@ export function Bars({ values, labels = [], goal = 0, height = 130, color, selec
       {w > 0 ? (
         <Svg width={w} height={height}>
           {goal > 0 ? <Rect x={0} y={chartH - (goal / max) * chartH} width={w} height={1.5} fill={c.dim} opacity={0.6} /> : null}
+          {values.map((v, i) => <Rect key={`bg${i}`} x={i * (bw + gap)} y={0} width={bw} height={chartH} rx={Math.min(8, bw / 2)} fill={c.track} opacity={0.45} />)}
           {values.map((v, i) => {
             const h = v > 0 ? Math.max(3, (v / max) * chartH) : 0;
-            return <Rect key={i} x={i * (bw + gap)} y={chartH - h} width={bw} height={h} rx={Math.min(5, bw / 2)} fill={color || c.accent} opacity={selected != null ? (i === selected ? 1 : 0.4) : goal > 0 && v < goal ? 0.45 : 1} />;
+            return <Rect key={i} x={i * (bw + gap)} y={chartH - h} width={bw} height={h} rx={Math.min(8, bw / 2)} fill={color || c.accent} opacity={selected != null ? (i === selected ? 1 : 0.4) : goal > 0 && v < goal ? 0.45 : 1} />;
           })}
           {onSelect ? values.map((v, i) => <Rect key={`t${i}`} x={i * (bw + gap) - gap / 2} y={0} width={bw + gap} height={height} fill="#000" opacity={0.001} onPress={() => onSelect(i)} />) : null}
-          {labels.map((l, i) => (l ? <SvgText key={`l${i}`} x={i * (bw + gap) + bw / 2} y={height - 3} fontSize={12} fill={c.dim} textAnchor="middle">{String(l)}</SvgText> : null))}
+          {labels.map((l, i) => (l ? <SvgText key={`l${i}`} x={i * (bw + gap) + bw / 2} y={height - 3} fontSize={12} fontFamily={CHART_FONT} fill={c.dim} textAnchor="middle">{String(l)}</SvgText> : null))}
         </Svg>
       ) : null}
     </View>

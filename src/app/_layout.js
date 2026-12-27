@@ -140,6 +140,9 @@ function Root() {
   );
 }
 
+/** If any screen fails while drawing, show a calm message with Try again instead of a blank screen (expo-router uses this for everything below this layout). */
+export { default as ErrorBoundary } from '../ui/CrashScreen';
+
 export default function Layout() {
   return (
     <SafeAreaProvider>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { dayKey } from '../logic/medicineCore';
 import { openCall } from '../services/openOut';
 import { Alert, Image, Pressable, ScrollView, View, Modal } from 'react-native';
 import { useSection } from '../state/store';
@@ -14,7 +15,7 @@ import { DateField } from '../ui/Pickers';
 
 const TYPES = [{ key: 'prescriptions', label: 'Prescription', icon: '💊' }, { key: 'reports', label: 'Report', icon: '🧪' }, { key: 'vaccinations', label: 'Vaccination', icon: '💉' }];
 const iconOf = (k) => TYPES.find((x) => x.key === k)?.icon || '📄';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayKey(new Date());   // the phone's own date, not the UTC one (that would be yesterday in India until 5:30 am)
 
 function PatientForm({ onSave, onCancel }) {
   const [p, setP] = useState({ name: '', relation: '', dob: '', bloodGroup: '' });

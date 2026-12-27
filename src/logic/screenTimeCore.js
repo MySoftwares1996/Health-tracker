@@ -80,11 +80,24 @@ export function putDay(st, key, raw, now = new Date()) {
   return { ...cur, days };
 }
 
+/** A saved day that is not in the shape the screens read (an older or damaged backup) is rebuilt from what it has; good days are left as they are. */
+const isDay = (d) => d && typeof d === 'object' && Array.isArray(d.apps) && Array.isArray(d.hours) && d.hours.length === 24 && Number.isFinite(d.screenMs);
+function fixDays(days) {
+  if (!days || typeof days !== 'object' || Array.isArray(days)) return {};
+  let out = days;
+  for (const k of Object.keys(days)) {
+    if (isDay(days[k])) continue;
+    if (out === days) out = { ...days };
+    out[k] = { ...summariseDay(days[k]), readAt: Number(days[k]?.readAt) || 0 };
+  }
+  return out;
+}
+
 export function withDefaults(st) {
   const s = st && typeof st === 'object' ? st : {};
   return {
     goalMin: GOAL_CHOICES.includes(Number(s.goalMin)) ? Number(s.goalMin) : DEFAULT_GOAL_MIN,
-    days: s.days && typeof s.days === 'object' ? s.days : {},
+    days: fixDays(s.days),
     limits: Array.isArray(s.limits) ? s.limits.filter((l) => l && l.pkg && Number(l.min) > 0) : [],
   };
 }

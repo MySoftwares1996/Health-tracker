@@ -49,7 +49,8 @@
     "web": "expo start --web",
     "test": "node tests/run-all.mjs",
     "lint": "expo lint",
-    "test:screens": "node tests/screens/smoke.cjs"
+    "test:screens": "node tests/screens/smoke.cjs",
+    "test:stress": "node --max-old-space-size=4096 tests/stress/stress.mjs"
   },
   "private": true,
   "devDependencies": {

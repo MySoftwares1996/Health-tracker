@@ -28,7 +28,7 @@ export default function Medicines() {
   const refillMsg = refillText(db, now, t);
   const moveTime = (u) => setMeds((m) => ({ ...m, items: m.items.map((x) => (x.id === u.id ? { ...x, times: replaceTime(x.times, x.times.indexOf(u.time), u.suggested) } : x)) }));
 
-  const markIt = (d, st) => { const apply = () => setMeds((m) => markDose(m, day, d.item.id, d.time, st)); apply(); if (d.status !== st) toast(`${d.item.name} · ${st === 'taken' ? t('taken') : t('skipped')}`, { action: { label: 'Undo', onPress: apply } }); };
+  const markIt = (d, st) => { const before = d.status || null; setMeds((m) => markDose(m, day, d.item.id, d.time, st)); if (before !== st) toast(`${d.item.name} · ${st === 'taken' ? t('taken') : t('skipped')}`, { action: { label: 'Undo', onPress: () => setMeds((m) => markDose(m, day, d.item.id, d.time, before)) } }); };   // Undo puts the dose back to what it was: not marked, or skipped
   const refill = (item) => {
     const qty = suggestedRefill(item);
     Alert.alert(t('Bought more?'), `${t('Add')} ${qty} ${t('to the stock of')} ${item.name}?`, [

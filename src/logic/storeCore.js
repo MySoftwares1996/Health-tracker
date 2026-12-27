@@ -7,6 +7,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { formatMoney } from './currency';
+import { cleanLists } from './cleanLists';
+export { cleanLists };
 
 export const KEY = 'MPT_DB_V1';
 
@@ -401,7 +403,7 @@ export function assemble(core, slices) {
     const v = slices[s.key];
     if (v !== undefined && v !== null) out = s.write(out, v);
   }
-  return out;
+  return cleanLists(out);
 }
 
 /**

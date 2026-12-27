@@ -148,7 +148,7 @@ export default function Home() {
               <T small dim>{[timeWords(d.time), d.item.dose].filter(Boolean).join(' · ')}</T>
               {d.missed ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}><Pill text="Missed" tone="danger" /></View> : null}
             </View>
-            <Btn kind="good" small title="Taken" icon="✓" onPress={() => { const mark = () => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') })); mark(); toast(`${d.item.name} · ${t('taken')}`, { action: { label: 'Undo', onPress: mark } }); }} />
+            <Btn kind="good" small title="Taken" icon="✓" onPress={() => { const before = d.status || null; update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, 'taken') })); if (before !== 'taken') toast(`${d.item.name} · ${t('taken')}`, { action: { label: 'Undo', onPress: () => update((x) => ({ ...x, medicines: markDose(x.medicines, day, d.item.id, d.time, before) })) } }); }} />
           </Row>
         ))}
         {due.length > 3 ? <T small dim style={{ marginTop: 6 }}>{tf('+ {n} more', { n: due.length - 3 })}</T> : null}

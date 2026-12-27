@@ -16,7 +16,7 @@ export default function CrashScreen({ error, retry }) {
   const goTo = (path) => () => { try { router.replace(path); } catch {} retry(); };
   const btn = (title, onPress, primary) => (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: primary ? c.accent : c.chip, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginTop: 12, backgroundColor: primary ? c.fill : c.chip, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ color: primary ? '#fff' : c.accent, fontSize: 17, fontWeight: '700' }}>{title}</Text>
     </Pressable>
   );

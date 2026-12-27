@@ -42,7 +42,7 @@ function PasswordBox({ state, pw, setPw, again, setAgain, problem, setProblem, s
   return (
     <Modal visible={!!state} transparent animationType="fade" onRequestClose={() => close(null)}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 22 }}>
-        <View style={{ backgroundColor: c.card, borderRadius: 20, padding: 20 }}>
+        <View style={{ backgroundColor: c.sheet, borderRadius: 28, borderWidth: 1, borderColor: c.edge, padding: 22 }}>
           <Text accessibilityRole="header" style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>{state?.title}</Text>
           {state?.message ? <Text style={{ color: c.dim, fontSize: 15, marginTop: 6, lineHeight: 21 }}>{state.message}</Text> : null}
           <TextInput accessibilityLabel="Password" value={pw} onChangeText={(v) => { setPw(v); setProblem(''); }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} autoFocus
@@ -59,7 +59,7 @@ function PasswordBox({ state, pw, setPw, again, setAgain, problem, setProblem, s
             <Pressable accessibilityRole="button" onPress={() => close(null)} style={{ flex: 1, minHeight: 50, borderRadius: 14, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: c.accent, fontSize: 17, fontWeight: '600' }}>Cancel</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={submit} style={{ flex: 1, minHeight: 50, borderRadius: 14, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={submit} style={{ flex: 1, minHeight: 50, borderRadius: 14, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#fff', fontSize: 17, fontWeight: '600' }}>{state?.okText || 'OK'}</Text>
             </Pressable>
           </View>

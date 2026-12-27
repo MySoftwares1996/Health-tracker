@@ -24,12 +24,12 @@ export default function TabsLayout() {
   return (
     <TabInsetContext.Provider value={BAR_H + lift}>
       <Tabs screenOptions={{
-        headerShown: false, animation: 'fade',
+        headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: c.bg },
         tabBarActiveTintColor: c.accent, tabBarInactiveTintColor: c.dim,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '700', marginTop: 1 },
         tabBarItemStyle: { paddingVertical: 4 },
         // A soft capsule that floats over the content, like the iOS tab bar.
-        tabBarStyle: { position: 'absolute', left: 14, right: 14, bottom: lift, height: BAR_H, borderRadius: BAR_H / 2, backgroundColor: c.glass, borderTopWidth: 0, paddingTop: 4, paddingBottom: 4, shadowColor: c.shadow, shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
+        tabBarStyle: { position: 'absolute', left: 14, right: 14, bottom: lift, height: BAR_H, borderRadius: BAR_H / 2, backgroundColor: c.glass, borderWidth: 1, borderTopWidth: 1, borderColor: c.edge, paddingTop: 4, paddingBottom: 4, shadowColor: c.shadow, shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
       }}>
         <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
         <Tabs.Screen name="steps" options={{ title: 'Steps', tabBarIcon: icon('footsteps') }} />

@@ -5,18 +5,18 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, LayoutAnimation, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Rect, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
 
 const NATIVE = Platform.OS !== 'web';
 const CHART_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Inter, sans-serif' : undefined;
-const IOS = { red: '#FF3B30', green: '#34C759' };
+const IOS = { red: '#D62F2F', green: '#15803D' };   // fills for white text: both are 4.5:1 or better
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
 
 // Calm colours, strong contrast: dark text on a light card, one blue for "do this", green for done.
-const LIGHT = { bg: '#F2F4F9', card: '#FFFFFF', glass: 'rgba(255,255,255,0.97)', text: '#14213D', dim: '#5A6580', line: 'rgba(60,70,100,0.12)', accent: '#007AFF', soft: '#E6F0FF', water: '#1E9BE8', ok: '#1E9E4A', warn: '#B86E00', danger: '#D62F2F', chip: '#EAEEF5', track: '#DFE6F1', shadow: '#1B2A4A' };
-const DARK = { bg: '#000000', card: '#1C1C1E', glass: 'rgba(28,28,30,0.97)', text: '#F5F5F7', dim: '#A1A1AA', line: 'rgba(255,255,255,0.12)', accent: '#0A84FF', soft: '#10253F', water: '#47B8FF', ok: '#3DD16F', warn: '#FFC247', danger: '#FF6B6B', chip: '#2C2C2E', track: '#3A3A3C', shadow: '#000000' };
+const LIGHT = { bg: '#E4ECFF', grad: ['#E4ECFF', '#EEE6FF', '#FFE8F0'], card: 'rgba(255,255,255,0.74)', edge: 'rgba(255,255,255,0.92)', solid: '#FFFFFF', sheet: 'rgba(252,252,255,0.98)', glass: 'rgba(255,255,255,0.93)', text: '#14213D', dim: '#566079', line: 'rgba(90,100,140,0.15)', accent: '#0A64F0', accent2: '#6A4DF4', fill: '#0A64F0', soft: 'rgba(10,100,240,0.12)', water: '#0E8FD8', ok: '#15803D', warn: '#B86E00', danger: '#D62F2F', chip: 'rgba(110,125,170,0.14)', track: 'rgba(110,125,170,0.24)', shadow: '#3C3282' };
+const DARK = { bg: '#0B1226', grad: ['#0B1226', '#1A1038', '#2A0F2C'], card: 'rgba(255,255,255,0.09)', edge: 'rgba(255,255,255,0.16)', solid: '#34304F', sheet: '#1B1632', glass: 'rgba(28,22,52,0.95)', text: '#F5F5F7', dim: '#B4B4C0', line: 'rgba(255,255,255,0.14)', accent: '#5AA2FF', accent2: '#6A4DF4', fill: '#2F6BEA', soft: 'rgba(90,162,255,0.18)', water: '#58C4FF', ok: '#47DB7C', warn: '#FFC247', danger: '#FF7A7A', chip: 'rgba(255,255,255,0.10)', track: 'rgba(255,255,255,0.18)', shadow: '#000000' };
 
 export function useTheme() {
   return useColorScheme() === 'dark' ? DARK : LIGHT;
@@ -123,6 +123,33 @@ export const NestedContext = React.createContext(false);
 /** Set by the tab bar: how much room the floating tab bar takes at the bottom, so the last card is never hidden behind it. */
 export const TabInsetContext = React.createContext(0);
 
+/** The soft pastel page behind everything (Soft Glass): one gradient per screen, fixed while the cards scroll over it. */
+export function GlassBackground() {
+  const c = useTheme();
+  const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+      <Defs>
+        <LinearGradient id={`bg${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <Stop offset="0" stopColor={c.grad[0]} /><Stop offset="0.55" stopColor={c.grad[1]} /><Stop offset="1" stopColor={c.grad[2]} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#bg${id})`} />
+    </Svg>
+  );
+}
+
+/** A two-colour gradient that fills the view it sits in (the primary button). */
+function GradientFill({ from, to }) {
+  const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+      <Defs><LinearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient></Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#g${id})`} />
+    </Svg>
+  );
+}
+
 export function Screen({ children, scroll = true, edges = ['top'] }) {
   const c = useTheme();
   const nested = React.useContext(NestedContext);
@@ -133,9 +160,12 @@ export function Screen({ children, scroll = true, edges = ['top'] }) {
     ? <ScrollView contentContainerStyle={pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic">{children}</ScrollView>
     : <View style={[pad, { flex: 1 }]}>{children}</View>;
   return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
-      {Platform.OS === 'ios' ? <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{body}</KeyboardAvoidingView> : body}
-    </SafeAreaView>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <GlassBackground />
+      <SafeAreaView edges={edges} style={{ flex: 1 }}>
+        {Platform.OS === 'ios' ? <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{body}</KeyboardAvoidingView> : body}
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -160,7 +190,7 @@ export function Section({ children }) {
 export function Card({ children, title, right, style }) {
   const c = useTheme();
   return (
-    <Enter style={[s.card, { backgroundColor: c.card }, style]}>
+    <Enter style={[s.card, { backgroundColor: c.card, borderColor: c.edge, shadowColor: c.shadow }, style]}>
       {title ? (
         <View style={s.cardHead}>
           <Text accessibilityRole="header" style={[s.cardTitle, { color: c.text }]}>{rich(t(title), 22)}</Text>
@@ -194,7 +224,8 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled, style, 
   const glyph = { '✓': 'checkmark', '+': 'add' }[icon];
   return (
     <Press label={title} disabled={disabled} onPress={onPress} style={style}
-      inner={[s.btn, small && s.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 6 }]}>
+      inner={[s.btn, small && s.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 6, overflow: 'hidden' }, kind === 'primary' && s.btnGlow]}>
+      {kind === 'primary' ? <GradientFill from={c.fill} to={c.accent2} /> : null}
       {glyph ? <Glyph name={glyph} size={small ? 18 : 22} color={fg} /> : icon ? <Icon e={icon} size={small ? 18 : 22} color={fg} /> : null}
       <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 15 : 17 }}>{title}</Text>
     </Press>
@@ -203,7 +234,7 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled, style, 
 export function Chip({ label, on, onPress }) {
   const c = useTheme();
   return (
-    <Press label={label} state={{ selected: !!on }} onPress={onPress} inner={[s.chip, { backgroundColor: on ? c.accent : c.soft, flexDirection: 'row', alignItems: 'center' }]}>
+    <Press label={label} state={{ selected: !!on }} onPress={onPress} inner={[s.chip, { backgroundColor: on ? c.fill : c.soft, flexDirection: 'row', alignItems: 'center' }]}>
       <Text style={{ color: on ? '#fff' : c.accent, fontSize: 15, fontWeight: '600' }}>{rich(label, 18, on ? '#fff' : c.accent)}</Text>
     </Press>
   );
@@ -220,7 +251,7 @@ function Segmented({ options, value, onChange }) {
   const seg = w ? (w - 6) / n : 0;
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[s.seg, { backgroundColor: c.chip }]}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: 19, backgroundColor: c.card, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2, transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, n - 1)], outputRange: [0, seg * Math.max(1, n - 1)] }) }] }} /> : null}
+      {seg ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: 19, backgroundColor: c.solid, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2, transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, n - 1)], outputRange: [0, seg * Math.max(1, n - 1)] }) }] }} /> : null}
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -306,7 +337,7 @@ export function ListItem({ title, sub, right, onPress, icon }) {
 export function Tile({ icon, title, sub, onPress }) {
   const c = useTheme();
   return (
-    <Press label={title} onPress={onPress} style={{ flexBasis: '48%', flexGrow: 1 }} inner={[s.tile, { backgroundColor: c.card }]}>
+    <Press label={title} onPress={onPress} style={{ flexBasis: '48%', flexGrow: 1 }} inner={[s.tile, { backgroundColor: c.card, borderColor: c.edge, shadowColor: c.shadow }]}>
       <View style={{ alignItems: 'flex-start' }}><IconBadge e={icon} size={54} /></View>
       <Text style={{ color: c.text, fontSize: 17, fontWeight: '700', marginTop: 10 }}>{title}</Text>
       {sub ? <Text style={{ color: c.dim, fontSize: 14, marginTop: 2, lineHeight: 19 }}>{sub}</Text> : null}
@@ -318,7 +349,7 @@ export function Collapse({ title = 'More details', children, open: start = false
   const [open, setOpen] = useState(start);
   return (
     <View style={{ marginBottom: 12 }}>
-      <Press label={title} state={{ expanded: open }} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); }} inner={[s.collapse, { backgroundColor: c.card }]}>
+      <Press label={title} state={{ expanded: open }} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); }} inner={[s.collapse, { backgroundColor: c.card, borderColor: c.edge }]}>
         <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{title}</Text>
         <Glyph name={open ? 'chevron-up' : 'chevron-down'} size={22} color={c.accent} />
       </Press>
@@ -435,10 +466,10 @@ export function Bars({ values, labels = [], goal = 0, height = 130, color, selec
 export const s = StyleSheet.create({
   screen: { padding: 18, paddingBottom: 48 },
   title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.6 },
-  card: { borderRadius: 26, padding: 20, marginBottom: 16, shadowColor: '#1B2A4A', shadowOpacity: 0.07, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  card: { borderRadius: 30, padding: 20, marginBottom: 16, borderWidth: 1, shadowOpacity: 0.14, shadowRadius: 30, shadowOffset: { width: 0, height: 12 } },   // no elevation: a translucent card with an Android shadow looks dirty; the bright edge does the lifting
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   cardTitle: { fontSize: 21, fontWeight: '700', flexShrink: 1, letterSpacing: -0.3 },
-  btn: { minHeight: 52, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   btnSmall: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 22 },
   chip: { minHeight: 44, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
   seg: { flexDirection: 'row', borderRadius: 22, padding: 3, marginBottom: 14 },
@@ -447,6 +478,7 @@ export const s = StyleSheet.create({
   input: { borderWidth: 0, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, fontSize: 17, minHeight: 54 },
   toggle: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth },
   item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth },
-  tile: { minHeight: 150, borderRadius: 26, padding: 18, shadowColor: '#1B2A4A', shadowOpacity: 0.07, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
-  collapse: { minHeight: 58, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tile: { minHeight: 150, borderRadius: 28, padding: 18, borderWidth: 1, shadowOpacity: 0.12, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },
+  btnGlow: { elevation: 5, shadowColor: '#5B4BEA', shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
+  collapse: { minHeight: 58, borderRadius: 24, borderWidth: 1, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

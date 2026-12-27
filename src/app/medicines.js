@@ -42,7 +42,7 @@ export default function Medicines() {
       {status.total ? (
         <Row gap={10} style={{ marginBottom: 14 }}>
           {[[status.taken, 'Taken', c.ok], [status.pending, 'To take', c.accent], [status.missed, 'Missed', status.missed ? c.danger : c.dim]].map(([n, label, color]) => (
-            <View key={label} accessible accessibilityLabel={`${n} ${t(label)}`} style={{ flex: 1, backgroundColor: c.card, borderRadius: 16, paddingVertical: 12, alignItems: 'center' }}>
+            <View key={label} accessible accessibilityLabel={`${n} ${t(label)}`} style={{ flex: 1, backgroundColor: c.card, borderRadius: 24, borderWidth: 1, borderColor: c.edge, paddingVertical: 14, alignItems: 'center' }}>
               <T bold color={color} style={{ fontSize: 28 }}>{String(n)}</T>
               <T small dim>{label}</T>
             </View>

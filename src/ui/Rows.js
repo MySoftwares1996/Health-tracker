@@ -14,8 +14,8 @@ export function Group({ title, footer, children }) {
   return (
     <View style={{ marginBottom: 22 }}>
       {title ? <Text accessibilityRole="header" style={{ color: c.dim, fontSize: 13, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 16, marginBottom: 8 }}>{title}</Text> : null}
-      <View style={{ borderRadius: 24, backgroundColor: c.card, shadowColor: c.shadow, shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2 }}>
-        <View style={{ borderRadius: 24, overflow: 'hidden' }}>
+      <View style={{ borderRadius: 28, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: c.shadow, shadowOpacity: 0.12, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } }}>
+        <View style={{ borderRadius: 27, overflow: 'hidden' }}>
           {rows.map((r, i) => (
             <View key={r.key || i}>
               {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginLeft: 66 }} /> : null}
@@ -70,7 +70,7 @@ export function OptionSheet({ open, title, options, value, onSelect, onClose }) 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.32)' }} onPress={onClose} />
-      <View style={{ backgroundColor: c.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingTop: 10, paddingBottom: 28, maxHeight: '75%' }}>
+      <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderBottomWidth: 0, borderColor: c.edge, paddingTop: 10, paddingBottom: 28, maxHeight: '75%' }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: c.track, marginBottom: 12 }} />
         <Text style={{ color: c.text, fontSize: 19, fontWeight: '700', textAlign: 'center', marginBottom: 6, letterSpacing: -0.3 }}>{title}</Text>
         <ScrollView>

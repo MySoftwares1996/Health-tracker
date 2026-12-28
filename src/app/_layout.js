@@ -78,13 +78,13 @@ function Reminders() {
       const have = new Set(Object.values(latest.current?.water?.log || {}).flat().map((x) => x.id));
       const done = [...waiting.current].filter((id) => have.has(id));
       if (done.length) { ackQueuedDrinks(done); done.forEach((id) => waiting.current.delete(id)); }
-    }, 1500);                                              // the store writes 0.4 s after a change
+    }, 1500);                                              // the store writes 0.7 s after a change
     return () => clearTimeout(h);
   }, [db.water]);
 
   useEffect(() => {
     if (!waitingDoses.current.size) return undefined;
-    const h = setTimeout(ackDoneDoses, 1500);              // the store writes 0.4 s after a change
+    const h = setTimeout(ackDoneDoses, 1500);              // the store writes 0.7 s after a change
     return () => clearTimeout(h);
   }, [db.medicines]);
 

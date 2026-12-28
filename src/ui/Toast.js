@@ -1,5 +1,6 @@
+import { reduceMotion } from './kit';
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
@@ -24,10 +25,8 @@ export default function ToastHost() {
     const fn = (next) => {
       clearTimeout(timer.id);
       setItem(next);
-      AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce) => {
-        v.setValue(reduce ? 1 : 0);
-        if (!reduce) Animated.spring(v, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 7 }).start();
-      });
+      v.setValue(reduceMotion() ? 1 : 0);
+      if (!reduceMotion()) Animated.spring(v, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
       timer.id = setTimeout(() => { Animated.timing(v, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => setItem((cur) => (cur && cur.id === next.id ? null : cur))); }, next.ms);
     };
     listeners.add(fn);

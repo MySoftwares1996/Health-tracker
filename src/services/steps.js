@@ -197,7 +197,7 @@ export function useStepCounter() {
   return { source, live, system, reconnect };
 }
 
-const StepsContext = createContext({ source: 'starting', live: 0, system: 'unknown', reconnect: () => {} });
+export const StepsContext = createContext({ source: 'starting', live: 0, system: 'unknown', reconnect: () => {} });
 
 /** Runs the counter once for the whole app and shares { source, live } with every screen. */
 export function StepsProvider({ children }) {

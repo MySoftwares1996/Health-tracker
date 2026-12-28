@@ -2,7 +2,7 @@
  * The small set of building blocks every screen uses: big, clear, and gently animated.
  * Emoji in any text are shown as vector icons (see icons.js). The app is in English only.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, LayoutAnimation, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
@@ -15,8 +15,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
 
 // Calm colours, strong contrast: dark text on a light card, one blue for "do this", green for done.
-const LIGHT = { bg: '#E4ECFF', grad: ['#E4ECFF', '#EEE6FF', '#FFE8F0'], card: 'rgba(255,255,255,0.74)', edge: 'rgba(255,255,255,0.92)', solid: '#FFFFFF', sheet: 'rgba(252,252,255,0.98)', glass: 'rgba(255,255,255,0.93)', text: '#14213D', dim: '#566079', line: 'rgba(90,100,140,0.15)', accent: '#0A64F0', accent2: '#6A4DF4', fill: '#0A64F0', soft: 'rgba(10,100,240,0.12)', water: '#0E8FD8', ok: '#15803D', warn: '#B86E00', danger: '#D62F2F', chip: 'rgba(110,125,170,0.14)', track: 'rgba(110,125,170,0.24)', shadow: '#3C3282' };
-const DARK = { bg: '#0B1226', grad: ['#0B1226', '#1A1038', '#2A0F2C'], card: 'rgba(255,255,255,0.09)', edge: 'rgba(255,255,255,0.16)', solid: '#34304F', sheet: '#1B1632', glass: 'rgba(28,22,52,0.95)', text: '#F5F5F7', dim: '#B4B4C0', line: 'rgba(255,255,255,0.14)', accent: '#5AA2FF', accent2: '#6A4DF4', fill: '#2F6BEA', soft: 'rgba(90,162,255,0.18)', water: '#58C4FF', ok: '#47DB7C', warn: '#FFC247', danger: '#FF7A7A', chip: 'rgba(255,255,255,0.10)', track: 'rgba(255,255,255,0.18)', shadow: '#000000' };
+const LIGHT = { bg: '#E4ECFF', grad: ['#E4ECFF', '#EEE6FF', '#FFE8F0'], card: 'rgba(255,255,255,0.74)', edge: 'rgba(255,255,255,0.92)', solid: '#FFFFFF', sheet: 'rgba(252,252,255,0.98)', glass: 'rgba(255,255,255,0.985)', text: '#14213D', dim: '#566079', line: 'rgba(90,100,140,0.15)', accent: '#0A64F0', accent2: '#6A4DF4', fill: '#0A64F0', soft: 'rgba(10,100,240,0.12)', water: '#0E8FD8', ok: '#15803D', warn: '#B86E00', danger: '#D62F2F', chip: 'rgba(110,125,170,0.14)', track: 'rgba(110,125,170,0.24)', shadow: '#3C3282' };
+const DARK = { bg: '#0B1226', grad: ['#0B1226', '#1A1038', '#2A0F2C'], card: 'rgba(255,255,255,0.09)', edge: 'rgba(255,255,255,0.16)', solid: '#34304F', sheet: '#1B1632', glass: 'rgba(28,22,52,0.985)', text: '#F5F5F7', dim: '#B4B4C0', line: 'rgba(255,255,255,0.14)', accent: '#5AA2FF', accent2: '#6A4DF4', fill: '#2F6BEA', soft: 'rgba(90,162,255,0.18)', water: '#58C4FF', ok: '#47DB7C', warn: '#FFC247', danger: '#FF7A7A', chip: 'rgba(255,255,255,0.10)', track: 'rgba(255,255,255,0.18)', shadow: '#000000' };
 
 export function useTheme() {
   return useColorScheme() === 'dark' ? DARK : LIGHT;
@@ -33,39 +33,51 @@ export const fmtNum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\
 
 /* ---------- movement ---------- */
 
-/** Fades and slides its content up when it first appears. */
+/** True for people who switched animations off in the phone's accessibility settings. Asked once, so nothing has to wait for the answer. */
+let stillPlease = false;
+AccessibilityInfo.isReduceMotionEnabled?.().then((x) => { stillPlease = !!x; }, () => {});
+AccessibilityInfo.addEventListener?.('reduceMotionChanged', (x) => { stillPlease = !!x; });
+export const reduceMotion = () => stillPlease;
+
+/** Fades and slides its content up a little when it first appears. */
 function Enter({ children, style, delay = 0 }) {
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    let live = true;
-    // People who switched animations off in the phone's accessibility settings get the content at once.
-    const run = (reduce) => { if (live) Animated.timing(v, { toValue: 1, duration: reduce ? 0 : 520, delay: reduce ? 0 : delay, easing: Easing.out(Easing.exp), useNativeDriver: NATIVE }).start(); };
-    AccessibilityInfo.isReduceMotionEnabled().then(run, () => run(false));
-    return () => { live = false; };
-  }, [v, delay]);
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>{children}</Animated.View>;
+  const [v] = useState(() => new Animated.Value(reduceMotion() ? 1 : 0));
+  useEffect(() => { if (!reduceMotion()) Animated.timing(v, { toValue: 1, duration: 340, delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start(); }, [v, delay]);
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-/** The iOS touch: the button sinks a little and dims while the finger is on it, then springs back when let go. */
+/** The soft touch: the button sinks a little while the finger is on it and floats back when let go. A finger that is only scrolling past does not set it off. */
 function Press({ children, onPress, disabled, style, inner, label, role = 'button', state }) {
   const [v] = useState(() => new Animated.Value(0));
-  const to = (x) => Animated.spring(v, { toValue: x, useNativeDriver: NATIVE, speed: 40, bounciness: x ? 0 : 8 }).start();
+  const down = () => Animated.timing(v, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
+  const up = () => Animated.spring(v, { toValue: 0, useNativeDriver: NATIVE, speed: 14, bounciness: 5 }).start();
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} hitSlop={6} onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)} style={style}>
-      <Animated.View style={[inner, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.965] }) }] }]}>{children}</Animated.View>
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={state} disabled={disabled} hitSlop={6} unstable_pressDelay={40} onPress={onPress} onPressIn={down} onPressOut={up} style={style}>
+      <Animated.View style={[inner, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86], extrapolate: 'clamp' }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] }) }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }
 
-/** A number that counts up to its value, and again whenever it changes. */
+const COUNT_MS = 420;
+/** A number that rolls to its new value when it changes, in a few steps: redrawing text on every frame is what makes a phone stutter. */
 export function CountUp({ value, style, suffix = '', format = fmtNum, fit = false }) {
-  const [v] = useState(() => new Animated.Value(0));
-  const [shown, setShown] = useState(0);
+  const target = Math.round(Number(value) || 0);
+  const [shown, setShown] = useState(target);
+  const last = useRef(target);
   useEffect(() => {
-    const id = v.addListener(({ value: x }) => setShown(Math.round(x)));
-    Animated.timing(v, { toValue: Number(value) || 0, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-    return () => v.removeListener(id);
-  }, [value, v]);
+    const from = last.current;
+    if (from === target) return undefined;
+    const t0 = Date.now();
+    const quick = reduceMotion() || Math.abs(target - from) < 10;     // a few steps while walking: just show them
+    const step = () => {
+      const p = quick ? 1 : Math.min(1, (Date.now() - t0) / COUNT_MS);
+      last.current = Math.round(from + (target - from) * (1 - (1 - p) ** 3));
+      setShown(last.current);
+      if (p === 1) clearInterval(id);
+    };
+    const id = setInterval(step, quick ? 0 : 60);
+    return () => clearInterval(id);
+  }, [target]);
   return <Text style={style} {...(fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 } : {})}>{`${format(shown)}${suffix}`}</Text>;
 }
 
@@ -88,7 +100,7 @@ export function LiveDot({ color = '#1E9E4A', size = 10 }) {
   );
 }
 
-/** Something that beats like a heart, slowly: for the logo. */
+/** Something that beats like a heart a few times and then rests: for the logo. (Beating for ever is restless and uses battery.) */
 export function Beat({ children, every = 1600 }) {
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -98,7 +110,7 @@ export function Beat({ children, every = 1600 }) {
       Animated.timing(v, { toValue: 0.6, duration: 160, useNativeDriver: NATIVE }),
       Animated.timing(v, { toValue: 0, duration: 240, useNativeDriver: NATIVE }),
       Animated.delay(every),
-    ]));
+    ]), { iterations: 3 });
     loop.start();
     return () => loop.stop();
   }, [v, every]);
@@ -124,7 +136,7 @@ export const NestedContext = React.createContext(false);
 export const TabInsetContext = React.createContext(0);
 
 /** The soft pastel page behind everything (Soft Glass): one gradient per screen, fixed while the cards scroll over it. */
-export function GlassBackground() {
+export const GlassBackground = React.memo(function GlassBackground() {
   const c = useTheme();
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
@@ -137,10 +149,10 @@ export function GlassBackground() {
       <Rect x="0" y="0" width="100%" height="100%" fill={`url(#bg${id})`} />
     </Svg>
   );
-}
+});
 
 /** A two-colour gradient that fills the view it sits in (the primary button). */
-function GradientFill({ from, to }) {
+const GradientFill = React.memo(function GradientFill({ from, to }) {
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -148,7 +160,7 @@ function GradientFill({ from, to }) {
       <Rect x="0" y="0" width="100%" height="100%" fill={`url(#g${id})`} />
     </Svg>
   );
-}
+});
 
 export function Screen({ children, scroll = true, edges = ['top'] }) {
   const c = useTheme();
@@ -292,12 +304,13 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, m
 export function IosSwitch({ value, onValueChange, label }) {
   const c = useTheme();
   const [x] = useState(() => new Animated.Value(value ? 1 : 0));
-  useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 200, useNativeDriver: false }).start(); }, [value, x]);
+  useEffect(() => { Animated.spring(x, { toValue: value ? 1 : 0, useNativeDriver: NATIVE, speed: 18, bounciness: 3 }).start(); }, [value, x]);
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onValueChange && onValueChange(!value)} hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}>
-      <Animated.View style={{ width: 51, height: 31, borderRadius: 16, justifyContent: 'center', backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.track, IOS.green] }) }}>
+      <View style={{ width: 51, height: 31, borderRadius: 16, justifyContent: 'center', backgroundColor: c.track }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 16, backgroundColor: IOS.green, opacity: x.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }]} />
         <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 2, shadowOffset: { width: 0, height: 2 }, elevation: 3, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [2, 22] }) }] }} />
-      </Animated.View>
+      </View>
     </Pressable>
   );
 }
@@ -347,11 +360,18 @@ export function Tile({ icon, title, sub, onPress }) {
 export function Collapse({ title = 'More details', children, open: start = false }) {
   const c = useTheme();
   const [open, setOpen] = useState(start);
+  const [turn] = useState(() => new Animated.Value(start ? 1 : 0));
+  const toggle = () => {
+    // What is below glides down or up; the opened part fades itself in (Enter).
+    if (!reduceMotion()) LayoutAnimation.configureNext({ duration: 260, update: { type: 'easeInEaseOut' }, delete: { type: 'easeInEaseOut', property: 'opacity', duration: 140 } });
+    Animated.timing(turn, { toValue: open ? 0 : 1, duration: 260, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }).start();
+    setOpen(!open);
+  };
   return (
     <View style={{ marginBottom: 12 }}>
-      <Press label={title} state={{ expanded: open }} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.create(240, 'easeInEaseOut', 'opacity')); setOpen((o) => !o); }} inner={[s.collapse, { backgroundColor: c.card, borderColor: c.edge }]}>
+      <Press label={title} state={{ expanded: open }} onPress={toggle} inner={[s.collapse, { backgroundColor: c.card, borderColor: c.edge }]}>
         <Text style={{ color: c.accent, fontSize: 17, fontWeight: '700' }}>{title}</Text>
-        <Glyph name={open ? 'chevron-up' : 'chevron-down'} size={22} color={c.accent} />
+        <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}><Glyph name="chevron-down" size={22} color={c.accent} /></Animated.View>
       </Press>
       {open ? <Enter style={{ marginTop: 12 }}>{children}</Enter> : null}
     </View>
@@ -370,11 +390,14 @@ export function Note({ children, tone = 'info', icon }) {
 export function Progress({ value, goal, color }) {
   const c = useTheme();
   const share = goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0;
-  const [w] = useState(() => new Animated.Value(0));
-  useEffect(() => { Animated.timing(w, { toValue: share, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [share, w]);
+  const [v] = useState(() => new Animated.Value(0));
+  const [w, setW] = useState(0);
+  const ready = w > 0;
+  // The full-width bar slides in from the left under the track's rounded edge; its width never changes, so nothing around it moves.
+  useEffect(() => { if (ready) Animated.timing(v, { toValue: share, duration: reduceMotion() ? 0 : 600, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start(); }, [share, v, ready]);
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} style={{ height: 10, borderRadius: 5, backgroundColor: c.track, overflow: 'hidden' }}>
-      <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: 10, borderRadius: 5, backgroundColor: color || c.accent }} />
+    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ height: 10, borderRadius: 5, backgroundColor: c.track, overflow: 'hidden' }}>
+      {ready ? <Animated.View style={{ width: w, height: 10, borderRadius: 5, backgroundColor: color || c.accent, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-w, 0] }) }] }} /> : null}
     </View>
   );
 }
@@ -417,7 +440,7 @@ export function Ring({ value, goal, size = 160, stroke = 16, color, label, sub, 
   const len = 2 * Math.PI * r;
   const share = goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0;
   const [prog] = useState(() => new Animated.Value(0));
-  useEffect(() => { Animated.timing(prog, { toValue: share, duration: 1000, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [share, prog]);
+  useEffect(() => { Animated.timing(prog, { toValue: share, duration: reduceMotion() ? 0 : 600, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [share, prog]);
   const big = { color: c.text, fontSize: size / 5.5, fontWeight: '800' };
   // One spoken summary, so TalkBack does not read the counting-up number or the graphic piece by piece.
   const spoken = [label ? t(label) : '', `${Math.round(Number(count ?? value) || 0)}${suffix} ${t('of')} ${Math.round(Number(goal) || 0)}`, sub ? t(sub) : ''].filter(Boolean).join(', ');

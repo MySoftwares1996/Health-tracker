@@ -1,3 +1,4 @@
+import { oldestFirst, newestFirst } from './order';
 import { toolQuietOf, shiftAllOutOfQuiet, quietActive } from './toolQuietCore';
 
 /**
@@ -64,7 +65,7 @@ export function mergeQueued(w, queue = []) {
 export function goalOn(w, d = new Date()) {
   const cur = withDefaults(w);
   const k = typeof d === 'string' ? d : dayKey(d);
-  const hist = (cur.goalHistory || []).filter((g) => g && g.from <= k).sort((a, b) => a.from.localeCompare(b.from));
+  const hist = (cur.goalHistory || []).filter((g) => g && g.from <= k).sort((a, b) => oldestFirst(a.from, b.from));
   const base = hist.length ? Number(hist[hist.length - 1].ml) || cur.goalMl : cur.goalMl;
   return base + (Number(cur.bonusByDay?.[k]) || 0);
 }
@@ -239,7 +240,7 @@ export function reminderMessage(w, at, now = new Date(), steps = 0) {
 }
 
 /** A day's drinks, newest first. */
-export const drinksOn = (w, d = new Date()) => (withDefaults(w).log[dayKey(d)] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+export const drinksOn = (w, d = new Date()) => (withDefaults(w).log[dayKey(d)] || []).slice().sort((a, b) => newestFirst(a.at, b.at));
 
 /**
  * Where today should be by now if the goal is spread evenly over the reminder hours (from - to):

@@ -17,6 +17,14 @@ import { summary as docSummary, withDefaults as docsOf } from '../../logic/docum
 import { nextRenewal, renewalWords } from '../../logic/insuranceCore';
 import { backupNudge } from '../../logic/folderBackupCore';
 import { dailyScore, weeklyReview, trendAlerts } from '../../logic/insightsCore';
+import { memoLast } from '../../logic/memoLast';
+
+// These look through all readings, so they are worked out again only when a reading or the person's details change (or a new day starts).
+const healthKey = (db, now) => [db.healthMeasures, db.profile, db.steps?.heightCm, db.steps?.weightKg, dayKey(now)];
+const flaggedOnce = memoLast(flagged, healthKey);
+const trendsOnce = memoLast(trendAlerts, healthKey);
+const reviewOnce = memoLast(weeklyReview, (db, now) => [db.steps?.daily, db.steps?.goal, db.water, db.medicines, Math.floor(now / 60000)]);
+const docsOnce = memoLast((documents) => docSummary(docsOf(documents).items), (documents, now) => [documents, dayKey(now)]);
 
 const hello = (h) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
 
@@ -55,14 +63,14 @@ export default function Home() {
   const low = lowStock(db.medicines, day);
   const habits = db.habits || { items: [], log: {} };
   const hs = todaySummary(habits, habitDay(now));
-  const flagList = flagged(db, now);
-  const docs = docSummary(docsOf(db.documents).items);
+  const flagList = flaggedOnce(db, now);
+  const docs = docsOnce(db.documents, now);
   const policy = nextRenewal(db.insurance?.policies || []);
   const name = db.profile?.displayName ? db.profile.displayName.split(' ')[0] : '';
   const toGo = Math.max(0, steps.goal - steps.today);
   const waterLeft = Math.max(0, waterGoal - ml);
   const score = dailyScore(db, now, steps.today);
-  const review = weeklyReview(db, now);
+  const review = reviewOnce(db, now);
   const REVIEW_NAMES = { steps: 'Steps', water: 'Water', medicines: 'Medicines' };
   const hasItems = meds.total > 0;
 
@@ -73,7 +81,7 @@ export default function Home() {
     const who = person.self ? '' : ` · ${person.name}`;
     attention.push({ key: `f${person.id}${reading.kind}`, icon: '🩺', title: `${t(measureOf(reading.kind)?.label || reading.kind)}: ${t(result.label)}${who}`, sub: plan ? `${t('Diet plan')}: ${t(plan.title)}` : t('Tap to see the healthy range'), to: '/body' });
   });
-  trendAlerts(db, now).slice(0, 2).forEach((a) => attention.push({ key: `trend${a.personId}${a.kind}`, icon: '📈', title: `${t(a.label)}${a.self ? '' : ` · ${a.person}`}: ${t('getting worse')}`, sub: a.steps.join(' → '), to: '/body' }));
+  trendsOnce(db, now).slice(0, 2).forEach((a) => attention.push({ key: `trend${a.personId}${a.kind}`, icon: '📈', title: `${t(a.label)}${a.self ? '' : ` · ${a.person}`}: ${t('getting worse')}`, sub: a.steps.join(' → '), to: '/body' }));
   if (flagList.length > 4) attention.push({ key: 'flags', icon: '🩺', title: tf('{n} more readings to look at', { n: flagList.length - 4 }), sub: t('Tap to see them'), to: '/body' });
   const nudge = backupNudge(db, now, t);
   if (nudge) attention.push({ key: 'backup', icon: '💾', title: nudge.title, sub: nudge.sub, to: '/settings' });

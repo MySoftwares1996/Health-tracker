@@ -3,6 +3,7 @@
  * it is judged, the recent trend of blood pressure, sugar, weight and pulse, and the medicines taken now. Pure
  * figures (tested); laid out with simplePdf.js.
  */
+import { oldestFirst } from './order';
 import { ME, peopleOf, contextOf, readingsOf, latestByKind, assess, formatReading, measureOf, LEVELS, withDefaults } from './healthMeasures';
 import { ageFrom } from './healthRecordsCore';
 import { simplePdfBase64 } from './simplePdf';
@@ -15,7 +16,7 @@ const TREND_KINDS = ['bp', 'sugarFasting', 'sugarPP', 'hba1c', 'weight', 'pulse'
 
 /** One vital's readings over the last `days`: { kind, label, n, first, last, avg, min, max, change } or null with none. */
 export function trendOf(readings, kind, days = 90, now = new Date()) {
-  const rows = readings.filter((r) => r.kind === kind && now - new Date(r.at) <= days * DAY).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const rows = readings.filter((r) => r.kind === kind && now - new Date(r.at) <= days * DAY).sort((a, b) => oldestFirst(a.at, b.at));
   if (!rows.length) return null;
   const m = measureOf(kind);
   const val = (r) => (kind === 'bp' ? Number(r.v?.sys) : Number(r.v?.value));

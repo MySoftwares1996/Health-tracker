@@ -3,6 +3,7 @@
  * and your weight, blood pressure and sleep from Health Measures. Pure, so it is
  * tested; src/screens/HealthDashboard.js draws it.
  */
+import { oldestFirst } from './order';
 import { plausibleWeight, plausibleHeight } from './bodyLimits';
 import { withDefaults as waterDefaults } from './water';
 import { ME, bmiValue } from './healthMeasures';
@@ -72,7 +73,7 @@ export function habitSummary(valueOn, goal, now = new Date()) {
 function myReadings(hm, kind, days, now) {
   const from = back(now, days).getTime();
   return (hm?.readings || []).filter((r) => r.personId === ME && r.kind === kind && new Date(r.at).getTime() >= from)
-    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    .sort((a, b) => oldestFirst(a.at, b.at));
 }
 
 /** Weight: latest, the change over 30 days, BMI, and the points for a trend line. */

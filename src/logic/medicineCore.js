@@ -11,6 +11,7 @@
  * `used` is how much stock a "taken" mark removed, so undoing it puts back exactly that much.
  * `pauses` are the stretches it was switched off (to: null while it still is), so those doses are not counted as missed.
  */
+import { oldestFirst, newestFirst } from './order';
 export const FOODS = [{ key: 'before', label: 'Before food' }, { key: 'after', label: 'After food' }, { key: 'any', label: 'Any time' }];
 const LOG_KEEP_DAYS = 120;
 export const DEFAULT_REFILL_AT = 5;
@@ -167,7 +168,7 @@ export function doseOfAlarm(state, bookedId, now = new Date()) {
   if (m) return { id, day: m[1], time: `${m[2]}:${m[3]}` };
   const today = dayKey(now);
   for (const key of [today, shiftDay(today, -1)]) {
-    const due = dosesOn(state, key).filter((d) => d.item.id === id && !d.status && doseDate(key, d.time) <= now).sort((a, b) => b.time.localeCompare(a.time));
+    const due = dosesOn(state, key).filter((d) => d.item.id === id && !d.status && doseDate(key, d.time) <= now).sort((a, b) => newestFirst(a.time, b.time));
     if (due.length) return { id, day: key, time: due[0].time };
   }
   return null;
@@ -212,7 +213,7 @@ export function dosesOn(state, key) {
       out.push({ item, time, status: m?.status || null, at: m?.at || null });
     }
   }
-  return out.sort((a, b) => a.time.localeCompare(b.time) || a.item.name.localeCompare(b.item.name));
+  return out.sort((a, b) => oldestFirst(a.time, b.time) || a.item.name.localeCompare(b.item.name));
 }
 
 /**

@@ -9,7 +9,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { loadAll, assemble, createSaver, DEFAULT_DB } from '../logic/storeCore';
 import { syncGoals } from '../logic/dailyGoals';
 
-const StoreContext = createContext(null);
+export const StoreContext = createContext(null);
 
 function withGoals(db) {
   const patch = syncGoals(db);
@@ -55,12 +55,12 @@ export function StoreProvider({ children }) {
     return () => { alive = false; };
   }, [saver]);
 
-  // Writes are batched: typing in a field does not write on every letter.
+  // Writes are batched: typing in a field does not write on every letter, and the write waits until the tap's movement has finished.
   useEffect(() => {
     if (!db) return undefined;
     latest.current = db;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { timer.current = null; saver.save(db); }, 400);
+    timer.current = setTimeout(() => { timer.current = null; saver.save(db); }, 700);
     return () => clearTimeout(timer.current);
   }, [db, saver]);
 

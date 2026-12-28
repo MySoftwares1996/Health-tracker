@@ -4,6 +4,7 @@
  * steps, water and sleep averages, and the notes the records already hold. `healthSummary` is pure (tested) and gives
  * both the figures and the `sections` for simplePdf.js; `shareHealthSummary` writes the PDF and opens the share sheet.
  */
+import { oldestFirst, newestFirst } from './order';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { ME, peopleOf, withDefaults, measureOf, MEASURES, assessReading, formatReading, LEVELS } from './healthMeasures';
@@ -85,7 +86,7 @@ export function healthSummary(db = {}, personId = ME, days = 7, now = new Date()
   const fromMs = from.getTime();
   const inWindow = (iso) => { const t = new Date(iso).getTime(); return Number.isFinite(t) && t >= fromMs && t <= now.getTime() + 1000; };
   const h = withDefaults(db.healthMeasures);
-  const mine = h.readings.filter((r) => r.personId === person.id && inWindow(r.at)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const mine = h.readings.filter((r) => r.personId === person.id && inWindow(r.at)).sort((a, b) => oldestFirst(a.at, b.at));
 
   // Readings by kind, in the order the measures are listed. Sleep is shown as its own average below, not as a vital.
   const vitals = MEASURES.filter((m) => m.key !== 'sleep').map((m) => {
@@ -125,9 +126,9 @@ export function healthSummary(db = {}, personId = ME, days = 7, now = new Date()
       }
     }
   }
-  notes.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  notes.sort((a, b) => newestFirst(a.at, b.at));
 
-  const flaggedAll = vitals.flatMap((v) => v.flagged.map((f) => ({ ...f, label: v.label }))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const flaggedAll = vitals.flatMap((v) => v.flagged.map((f) => ({ ...f, label: v.label }))).sort((a, b) => newestFirst(a.at, b.at));
   const result = {
     person, age: ageFrom(person.dob, now), days, from: keyOf(from), to: keyOf(now), vitals, flagged: flaggedAll, medicines: meds, steps, water, sleep, notes,
     empty: !vitals.length && !meds.length && !(steps?.avg) && !(water?.avgMl) && !sleep.nights && !notes.length,

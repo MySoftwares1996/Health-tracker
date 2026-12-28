@@ -5,7 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '../state/store';
-import { StepsProvider } from '../services/steps';
+import { StepsProvider, useSteps } from '../services/steps';
+import { syncWidgets } from '../widgets/sync';
 import { applyAction, rescheduleAll, setupNotifications } from '../services/reminders';
 import { syncPlaces } from '../services/places';
 import { regionsFor } from '../logic/habitCore';
@@ -53,6 +54,25 @@ function Reminders() {
   return null;
 }
 
+/** Keeps the home screen widgets showing today's steps, water and doses. */
+function WidgetSync() {
+  const { db } = useStore();
+  const steps = useSteps();
+  const latest = useRef({ db, today: steps.today });
+  useEffect(() => { latest.current = { db, today: steps.today }; }, [db, steps.today]);
+  useEffect(() => {
+    const h = setTimeout(() => syncWidgets(db, steps.today), 1000);
+    return () => clearTimeout(h);
+  }, [db, steps.today]);
+  useEffect(() => {
+    const push = () => syncWidgets(latest.current.db, latest.current.today);
+    const tick = setInterval(push, 15 * 60000);
+    const app = AppState.addEventListener('change', (st) => { if (st !== 'active') push(); });
+    return () => { clearInterval(tick); app.remove(); };
+  }, []);
+  return null;
+}
+
 function Root() {
   const { db } = useStore();
   const c = useTheme();
@@ -63,6 +83,7 @@ function Root() {
     <StepsProvider>
       <Reminders />
       <ScreenUsageSync />
+      <WidgetSync />
       <Stack screenOptions={{ headerTintColor: c.accent, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg }, headerBackTitle: t('Back') }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="medicines" options={{ title: t('Medicines') }} />

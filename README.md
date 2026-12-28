@@ -25,6 +25,7 @@ counter and notifications around them.
 | **Doctor report**: PDF and 7/30-day summary, via the share sheet | `doctorReport`, `healthSummary`, `simplePdf` |
 | **Health guide**: Indian Diabetes Risk Score, LAI heart risk and LDL target, daily needs | `healthRisk`, `healthStandards` |
 | **Profile & goals**: age, sex, height, weight, activity, climate, pregnancy | `dailyGoals`, `i18n` |
+| **Widgets** (home screen): *Today* (steps, water, medicines due) and *Water* (progress and ml to go) | `src/widgets/` (`expo-widgets`) |
 
 **Notifications** (`src/services/reminders.js`) are booked from the logic's own schedules: water reminders, each dose
 plus one follow-up 30 minutes later, the low-stock warning, walking reminders, and document and policy renewals. Doses get **Taken / Skip** buttons and
@@ -47,6 +48,8 @@ runtime version (`1.N.0`) and channel; changing native code or permissions needs
 **Versions** (`version.json`, bumped by `scripts/bump-version.js`): a new APK goes 1.1.0, 1.2.0, 1.3.0 …; an OTA update goes
 1.0.1, 1.0.2, 1.0.3 … and the next APK resets the last number to 0. Settings shows the version you are really running.
 Builds use the `preview`, `production` and `development` channels.
+
+**Widgets** (`src/widgets/`, `expo-widgets`): the app pushes the day's numbers to the widgets whenever the data or step count changes, every 15 minutes, and when it goes to the background (`sync.js`). Layouts are per platform (`*.android.js` Jetpack Compose, `*.ios.js` SwiftUI) and run in an isolated runtime, so they only draw the props from `props.js`. They need a development or release build (not Expo Go) and a new APK, since they add native code.
 
 **Data** stays on the phone in AsyncStorage, saved with the bundle's own split-key layout (`storeCore`).
 

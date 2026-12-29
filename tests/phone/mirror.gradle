@@ -1,0 +1,4 @@
+def M = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def swap = { repos -> repos.configureEach { r -> if (r instanceof MavenArtifactRepository && r.url.toString() ==~ /https:\/\/repo(1)?\.maven(\.apache)?\.org\/maven2\/?/) r.url = uri(M) } }
+beforeSettings { s -> swap(s.pluginManagement.repositories); s.pluginManagement.repositories { maven { url M }; google(); gradlePluginPortal() }; swap(s.buildscript.repositories); swap(s.dependencyResolutionManagement.repositories) }
+allprojects { swap(buildscript.repositories); swap(repositories) }

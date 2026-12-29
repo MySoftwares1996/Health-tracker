@@ -15,16 +15,14 @@ export function widgetProps(db, stepsToday = 0, now = new Date()) {
   const steps = Math.max(0, Math.round(Number(stepsToday) || 0));
   const hasItems = (db?.medicines?.items || []).length > 0;
   let due = 0;
-  let nextDose = '';
   if (hasItems) {
     const open = todayStatus(db.medicines, dayKey(now), now).doses.filter((d) => !d.status);
     due = open.length;
-    nextDose = open[0] ? `${open[0].item.name}` : '';
   }
   return {
     steps, stepsGoal, stepsPct: pct(steps, stepsGoal),
-    water: Math.round(water), waterGoal: Math.round(waterGoal), waterPct: pct(water, waterGoal), glassMl: Number(w.glassMl) || 250,
-    hasMedicines: hasItems, due, nextDose,
+    water: Math.round(water), waterGoal: Math.round(waterGoal), waterPct: pct(water, waterGoal),
+    hasMedicines: hasItems, due,
     day: dayKey(now),
   };
 }

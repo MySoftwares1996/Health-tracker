@@ -17,4 +17,4 @@ const WaterWidget = (props) => {
   );
 };
 
-export default createWidget('WaterWidget', WaterWidget, { water: 0, waterGoal: 2000, waterPct: 0, glassMl: 250 });
+export default createWidget('WaterWidget', WaterWidget, { water: 0, waterGoal: 2000, waterPct: 0 });

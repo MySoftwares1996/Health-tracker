@@ -34,5 +34,5 @@ const TodayWidget = (props, environment) => {
 };
 
 export default createWidget('TodayWidget', TodayWidget, {
-  steps: 0, stepsGoal: 7000, stepsPct: 0, water: 0, waterGoal: 2000, waterPct: 0, glassMl: 250, hasMedicines: false, due: 0, nextDose: '', day: '',
+  steps: 0, stepsGoal: 7000, stepsPct: 0, water: 0, waterGoal: 2000, waterPct: 0, hasMedicines: false, due: 0, day: '',
 });

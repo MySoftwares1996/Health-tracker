@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { openPage } from '../../ui/openPage';
 import { APP_VERSION } from '../../version';
 import { useStore, useSection } from '../../state/store';
 import Logo from '../../ui/Logo';
@@ -58,7 +58,7 @@ export default function Settings() {
       <Title>Settings</Title>
 
       <Group>
-        <SettingRow title={name || 'About me'} sub="Name, age, height and weight" onPress={() => router.push('/profile')}
+        <SettingRow title={name || 'About me'} sub="Name, age, height and weight" onPress={() => openPage('/profile')}
           right={<View style={{ marginRight: 12 }}><Logo size={40} /></View>} />
       </Group>
 
@@ -87,7 +87,7 @@ export default function Settings() {
         {w.remind.enabled ? <SettingRow icon="🕗" title="Hours and days" sub="When reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
         {toneSupported() ? <SettingRow icon="⏰" title="Alarm and sound" sub="Ring like an alarm, ringtone, volume, snooze" value={w.alarm.enabled ? 'On' : 'Off'} onPress={() => setAlarmOpen(true)} /> : null}
         {w.remind.enabled ? <SettingRow icon="🧪" title="Test the reminder" sub={testNote || 'Rings in 5 seconds and checks permissions'} chevron={false} onPress={async () => { setTestNote('Checking...'); const ok = await testWaterAlarm(db); setTestNote(`${ok ? 'Test sent: wait 5 seconds. ' : 'Could not send the test. '}${await diagnose()}`); }} /> : null}
-        <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
+        <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => openPage('/walk')} />
       </Group>
 
       <Detail open={alarmOpen} title="Alarm and sound" onClose={() => setAlarmOpen(false)}>

@@ -125,6 +125,7 @@ export function useStepCounter() {
             // a kill between the two can neither lose nor count steps twice. (The old separate key is read once.)
             const kept = dbRef.current?.steps?.sensorBase;
             const last = kept && typeof kept.total === 'number' ? kept : JSON.parse((await AsyncStorage.getItem(BASE_KEY)) || 'null');
+            if (kept && typeof kept.total === 'number' && kept.total === total) return;        // nobody walked: nothing to save or redraw
             const gained = last && typeof last.total === 'number' ? (total >= last.total ? total - last.total : total) : 0;   // lower = the phone restarted
             const rows = gained > 0 && gained <= MAX_CATCH_UP ? [{ dayKey: todayKey(new Date()), steps: gained, hour: new Date().getHours() }] : [];
             update((d) => { const b = bankSteps(d, rows); return { ...b, steps: { ...b.steps, sensorBase: { total, at: Date.now() } } }; });

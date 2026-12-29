@@ -72,6 +72,31 @@ object AlarmStore {
     book(ctx, o); keep.put(o); saveItems(ctx, keep)
   }
 
+  /** Removes one booked alarm (a snoozed dose that was marked in the app meanwhile). */
+  fun cancelOne(ctx: Context, id: String) = synchronized(lock) {
+    val keep = JSONArray()
+    val old = loadItems(ctx)
+    for (k in 0 until old.length()) { val o = old.getJSONObject(k); if (o.optString("id") == id) unbook(ctx, o) else keep.put(o) }
+    saveItems(ctx, keep)
+  }
+
+  /** The id a snooze is booked under: one for water, and one for each medicine dose, so snoozing two medicines keeps both. */
+  fun snoozeId(item: JSONObject): String =
+    if (item.optString("kind") == "dose") "snooze-${item.optString("med")}-${item.optString("day")}-${item.optString("time")}" else "snooze-water"
+
+  /** Doses that will ring again after a Snooze: [{ id, med, day, time, at }]. */
+  fun snoozedDoses(ctx: Context): String = synchronized(lock) {
+    val out = JSONArray()
+    val all = loadItems(ctx)
+    val now = System.currentTimeMillis()
+    for (k in 0 until all.length()) {
+      val o = all.getJSONObject(k)
+      if (o.optString("id").startsWith("snooze-") && o.optString("kind") == "dose" && o.optLong("at") > now)
+        out.put(JSONObject().put("id", o.optString("id")).put("med", o.optString("med")).put("day", o.optString("day")).put("time", o.optString("time")).put("at", o.optLong("at")))
+    }
+    return out.toString()
+  }
+
   fun cancelWater(ctx: Context) = scheduleWater(ctx, JSONArray())
   fun cancelDoses(ctx: Context) = scheduleDoses(ctx, JSONArray())
 

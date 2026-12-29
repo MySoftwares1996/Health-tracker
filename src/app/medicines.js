@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { toast } from '../ui/Toast';
 import { shareText } from '../services/openOut';
 import { Alert, View } from 'react-native';
-import { router } from 'expo-router';
+import { openPage } from '../ui/openPage';
 import { useSection, useStore } from '../state/store';
 import { usualTimes, refillText } from '../logic/insightsCore';
 import Detail from '../ui/Detail';
@@ -50,7 +50,7 @@ export default function Medicines() {
         </Row>
       ) : <T dim style={{ marginBottom: 12 }}>Add your medicines and the app will remind you.</T>}
 
-      <Btn title="Add a medicine" icon="+" onPress={() => router.push('/medicine-edit')} style={{ marginBottom: 16 }} />
+      <Btn title="Add a medicine" icon="+" onPress={() => openPage('/medicine-edit')} style={{ marginBottom: 16 }} />
 
       {status.total && status.pending === 0 ? <Note tone="ok" icon="✓">You have taken everything for today. Well done!</Note> : null}
 
@@ -127,7 +127,7 @@ export default function Medicines() {
                 {rows.map(([k, v]) => <View key={k} style={{ marginBottom: 14 }}><T small dim>{k}</T><T bold style={{ fontSize: 18 }}>{v}</T></View>)}
               </Card>
               <Card><Toggle label="Taking it now" hint="Turn off to pause its reminders without deleting it." value={m.active !== false} onValueChange={(on) => setMeds((s) => ({ ...s, items: s.items.map((x) => (x.id === m.id ? setActive(x, on) : x)) }))} /></Card>
-              <Btn title="Edit" icon="✏️" onPress={() => { setView(null); router.push({ pathname: '/medicine-edit', params: { id: m.id } }); }} />
+              <Btn title="Edit" icon="✏️" onPress={() => { setView(null); openPage({ pathname: '/medicine-edit', params: { id: m.id } }); }} />
             </>
           );
         })() : null}

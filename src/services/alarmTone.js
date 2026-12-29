@@ -45,6 +45,10 @@ export const cancelDoseAlarms = () => safe((m) => m.cancelDoseAlarms(), undefine
 export const peekQueuedDoses = () => { try { return doseAlarmsSupported() ? JSON.parse(Tone.peekDoses() || '[]') : []; } catch (e) { quiet('alarmTone')(e); return []; } };
 export const ackQueuedDoses = (ids) => safe((m) => m.ackDoses(JSON.stringify(ids)), undefined);
 
+/** Medicine alarms waiting after a Snooze: [{ id, med, day, time, at }]. */
+export const snoozedDoses = () => { try { return Tone && typeof Tone.snoozedDoses === 'function' ? JSON.parse(Tone.snoozedDoses() || '[]') : []; } catch (e) { quiet('alarmTone')(e); return []; } };
+export const cancelOneAlarm = (id) => safe((m) => (typeof m.cancelOne === 'function' ? m.cancelOne(id) : undefined), undefined);
+
 /** "Display over other apps": lets the alarm screen open on top while the phone is in use. */
 export const overlaySupported = () => !!Tone && typeof Tone.canOverlay === 'function';
 export const canOverlay = () => safe((m) => (typeof m.canOverlay === 'function' ? !!m.canOverlay() : true), true);

@@ -14,17 +14,20 @@ import org.json.JSONObject
 class AlarmActivity : Activity() {
   companion object { const val ACTION_CLOSE = "expo.modules.alarmtone.CLOSE_ALARM" }
 
-  private val closer = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { finish() } }
+  private val closer = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { if (showing.isEmpty() || i?.getStringExtra("keep") != showing) finish() } }
   private var ui: AlarmUi? = null
+  private var showing = ""             // the id of the alarm on this screen
 
   private fun build(i: Intent) {
     ui?.leave(false)
     val item = try { JSONObject(i.getStringExtra("item") ?: "{}") } catch (_: Exception) { JSONObject() }
+    val id = item.optString("id")
+    showing = id
     val u = AlarmUi(this, item, { act, ml ->
-      val s = Intent(this, AlarmService::class.java).setAction(act)
+      val s = Intent(this, AlarmService::class.java).setAction(act).putExtra("for", id)
       if (ml > 0) s.putExtra("ml", ml)
       startService(s)
-    }, { finish() })
+    }, { if (showing == id) finish() })
     ui = u
     setContentView(u.root)
   }

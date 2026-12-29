@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { openPage } from './openPage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useStore } from '../state/store';
@@ -36,7 +36,7 @@ export default function StoreAlert({ onWelcome = false }) {
           : `${t('Free some space on the phone and try again.')} ${error}`}
       </T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-        {blocked && !onWelcome ? <Btn small kind="plain" title="Restore a backup" onPress={() => router.push('/settings')} /> : null}
+        {blocked && !onWelcome ? <Btn small kind="plain" title="Restore a backup" onPress={() => openPage('/settings')} /> : null}
         {blocked ? <Btn small kind="plain" title="Keep a copy" onPress={shareCopy} /> : null}
         {!blocked ? <Btn small kind="plain" title="Dismiss" onPress={dismissError} /> : null}
       </View>

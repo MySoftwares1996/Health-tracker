@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { openPage } from '../../ui/openPage';
 import { useStore } from '../../state/store';
 import { useSteps } from '../../services/steps';
 import Logo from '../../ui/Logo';
@@ -112,7 +113,7 @@ export default function Home() {
               <Row gap={6} style={{ marginTop: 10 }}><IconBadge e="💧" size={24} /><T bold>{t('Water')}</T></Row>
               <T small dim style={{ textAlign: 'center' }}>{waterLeft ? tf('{n} ml to go', { n: fmtNum(waterLeft) }) : t('Goal reached 🎉')}</T>
             </Pressable>
-            <Btn small title={`+ ${w.glassMl} ml`} style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => { const { id, at } = newDrink(); update((d) => ({ ...d, water: addDrink(d.water, w.glassMl, at, id) })); toast(`+${w.glassMl} ml`, { action: { label: 'Undo', onPress: () => update((d) => ({ ...d, water: removeDrink(d.water, id, at) })) } }); }} />
+            <Btn small repeat title={`+ ${w.glassMl} ml`} style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => { const { id, at } = newDrink(); update((d) => ({ ...d, water: addDrink(d.water, w.glassMl, at, id) })); toast(`+${w.glassMl} ml`, { action: { label: 'Undo', onPress: () => update((d) => ({ ...d, water: removeDrink(d.water, id, at) })) } }); }} />
           </View>
         </Row>
       </Card>
@@ -179,7 +180,7 @@ export default function Home() {
       {attention.length ? (
         <>
           <Section>Needs your attention</Section>
-          <Card>{attention.map((a) => <ListItem key={a.key} icon={a.icon} title={a.title} sub={a.sub} onPress={() => router.push(a.to)} right={<T dim style={{ fontSize: 22 }}>›</T>} />)}</Card>
+          <Card>{attention.map((a) => <ListItem key={a.key} icon={a.icon} title={a.title} sub={a.sub} onPress={() => openPage(a.to)} right={<T dim style={{ fontSize: 22 }}>›</T>} />)}</Card>
         </>
       ) : null}
 

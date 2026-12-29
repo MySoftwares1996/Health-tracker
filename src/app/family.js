@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Glyph } from '../ui/icons';
-import { router } from 'expo-router';
+import { openPage } from '../ui/openPage';
 import { useStore } from '../state/store';
 import Detail from '../ui/Detail';
 import { Screen, Card, T, Row, Btn, ListItem, Pill, Empty, useTheme, t } from '../ui/kit';
@@ -24,7 +24,7 @@ function Section({ title, rows, tone }) {
   return (
     <Card title={`${t(title)} (${rows.length})`}>
       {rows.map((r) => (
-        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => router.push(ROUTE[r.tool] || '/others')}
+        <ListItem key={r.key} title={r.title} sub={r.sub} onPress={() => openPage(ROUTE[r.tool] || '/others')}
           right={tone(r) ? <Pill text={tone(r).text} tone={tone(r).tone} /> : null} />
       ))}
     </Card>

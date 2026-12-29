@@ -41,13 +41,13 @@ export default function Water() {
           <T bold style={{ fontSize: 19, marginTop: 14, textAlign: 'center' }}>{ml >= goal ? 'You reached today\'s goal! 🎉' : `${fmtNum(goal - ml)} ml ${t('more to drink today')}`}</T>
           {pace.behind > 0 && ml < goal ? <T dim small style={{ textAlign: 'center', marginTop: 4, alignSelf: 'stretch' }}>{`${t('A little behind for this time of day')}`}</T> : null}
         </View>
-        <Btn title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => drink(w.glassMl)} />
+        <Btn repeat title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => drink(w.glassMl)} />
       </Card>
       <Collapse title="A different amount or drink">
         <Card>
         <T dim small style={{ marginTop: 14, marginBottom: 8 }}>Other amounts</T>
         <Row style={{ flexWrap: 'wrap' }}>
-          {topAmounts(w, 4, now).filter((a) => a !== w.glassMl).slice(0, 3).map((a) => <Btn key={a} kind="plain" small title={`+${a} ml`} onPress={() => drink(a)} />)}
+          {topAmounts(w, 4, now).filter((a) => a !== w.glassMl).slice(0, 3).map((a) => <Btn key={a} kind="plain" small repeat title={`+${a} ml`} onPress={() => drink(a)} />)}
         </Row>
         <T dim small style={{ marginTop: 14, marginBottom: 8 }}>What did you drink?</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

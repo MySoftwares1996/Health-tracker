@@ -7,6 +7,7 @@ import { AccessibilityInfo, Animated, Easing, LayoutAnimation, KeyboardAvoidingV
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { Icon, IconBadge, Glyph, rich } from './icons';
+import { calm } from '../logic/calmTap';
 
 const NATIVE = Platform.OS !== 'web';
 const CHART_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Inter, sans-serif' : undefined;
@@ -228,14 +229,15 @@ export function Row({ children, style, gap = 10 }) {
 }
 
 /** iOS buttons: filled rounded buttons, capsule-shaped small ones, and tinted blue for the quiet kind. */
-export function Btn({ title, onPress, kind = 'primary', small, disabled, style, icon }) {
+/** A button. Two quick taps count as one, unless tapping again is the point (`repeat`, for the drink buttons). */
+export function Btn({ title, onPress, kind = 'primary', small, disabled, style, icon, repeat }) {
   const c = useTheme();
   const filled = kind !== 'plain';
   const bg = kind === 'primary' ? c.accent : kind === 'danger' ? IOS.red : kind === 'good' ? IOS.green : c.soft;
   const fg = filled ? '#fff' : c.accent;
   const glyph = { '✓': 'checkmark', '+': 'add' }[icon];
   return (
-    <Press label={title} disabled={disabled} onPress={onPress} style={style}
+    <Press label={title} disabled={disabled} onPress={() => { if (repeat || calm(title)) onPress?.(); }} style={style}
       inner={[s.btn, small && s.btnSmall, { backgroundColor: bg, opacity: disabled ? 0.4 : 1, flexDirection: 'row', gap: 6, overflow: 'hidden' }, kind === 'primary' && s.btnGlow]}>
       {kind === 'primary' ? <GradientFill from={c.fill} to={c.accent2} /> : null}
       {glyph ? <Glyph name={glyph} size={small ? 18 : 22} color={fg} /> : icon ? <Icon e={icon} size={small ? 18 : 22} color={fg} /> : null}

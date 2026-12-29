@@ -20,7 +20,7 @@ import { tr } from '../logic/i18n';
 import { weeklyReview, weeklyLine } from '../logic/insightsCore';
 import { makeSerial } from '../logic/serialQueue';
 import { quiet } from '../logic/errorLog';
-import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms, uiStoredSupported, setAlarmUi, doseAlarmsSupported, scheduleDoseAlarms, cancelDoseAlarms } from './alarmTone';
+import { alarmChannel, alarmsSupported, scheduleAlarms, scheduleOneAlarm, cancelAlarms, uiStoredSupported, setAlarmUi, doseAlarmsSupported, scheduleDoseAlarms, cancelDoseAlarms, snoozedDoses, cancelOneAlarm } from './alarmTone';
 
 const MAX_BOOKED = 60;
 const LONG_SLOTS = 12;
@@ -157,6 +157,12 @@ export function plannedNotifications(db, now = new Date()) {
   return soonest([...short, ...long]);
 }
 
+/** Snoozed medicine alarms that must not ring any more: the dose was marked in the app, or the medicine was paused or deleted. */
+export const staleSnoozes = (snoozed, meds) => snoozed.filter((s) => {
+  const item = (meds?.items || []).find((m) => m.id === s.med);
+  return !item || item.active === false || !!meds?.log?.[s.day]?.[s.med]?.[s.time]?.status;
+}).map((s) => s.id);
+
 const serial = makeSerial(60000, 'reminders');   // one booking at a time; a phone call that never answers is given up on after a minute
 let lastPlan = '';
 /**
@@ -166,6 +172,7 @@ let lastPlan = '';
 export function rescheduleAll(db) {
   if (Platform.OS === 'web' || !db) return Promise.resolve();
   return serial(async () => {
+    for (const id of staleSnoozes(snoozedDoses(), db.medicines)) cancelOneAlarm(id);
     const wa = waterDefaults(db.water).alarm;
     const real = Platform.OS === 'android' && wa.enabled && alarmsSupported();   // water reminders ring as real alarms
     const doseReal = Platform.OS === 'android' && doseAlarmsSupported();         // medicines set to Alarm ring full screen too

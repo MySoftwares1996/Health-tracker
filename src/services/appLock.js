@@ -20,13 +20,17 @@ export async function appLockAvailable() {
   try { return (await a.hasHardwareAsync()) && (await a.isEnrolledAsync()) ; } catch (e) { quiet('applock')(e); return false; }
 }
 
+const NO_LOCK = new Set(['not_enrolled', 'passcode_not_set', 'not_available']);
 /** Asks the phone to confirm it is the owner. Resolves true when it did. */
 export async function confirmOwner(message = 'Unlock Health Tracker') {
   const a = load();
   if (!a) return true;
   try {
     const r = await a.authenticateAsync({ promptMessage: message, cancelLabel: 'Cancel', disableDeviceFallback: false });
-    return !!r.success;
+    if (r.success) return true;
+    // The phone's own screen lock was removed (that itself needs the owner's PIN): there is nothing left to check against, so the
+    // person is not shut out of their own records.
+    return NO_LOCK.has(r.error);
   } catch (e) { quiet('applock')(e); return false; }
 }
 

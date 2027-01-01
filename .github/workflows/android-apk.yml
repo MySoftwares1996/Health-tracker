@@ -8,14 +8,19 @@ on:
 permissions:
   contents: write
 
+# One build at a time: two at once would both spend the Expo build quota.
+concurrency:
+  group: apk-build
+  cancel-in-progress: false
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -28,22 +33,25 @@ jobs:
           npx expo lint
           npm test
 
-      - name: Next APK version (1.1.0, 1.2.0, ...)
+      - name: Link the Expo project (first build on a new account)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          node scripts/bump-version.js apk
-          git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add version.json app.json src/version.js
-          git commit -m "Release APK $(node scripts/bump-version.js show)" || true
-          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump; the build still uses it."
+          if [ -z "$EXPO_TOKEN" ]; then echo "Add an EXPO_TOKEN repository secret first."; exit 1; fi
+          if ! grep -q '"projectId"' app.json; then
+            npx eas-cli@28.5.0 init --non-interactive --force
+            npx eas-cli@28.5.0 update:configure --non-interactive || true
+          fi
+
+      - name: Next APK version (1.1.0, 1.2.0, ...)
+        run: node scripts/bump-version.js apk
 
       - name: Build the APK on EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then echo "Add an EXPO_TOKEN repository secret first."; exit 1; fi
-          npx eas-cli@latest build --platform android --profile preview --non-interactive --wait --json > build.json
-          cat build.json
+          npx eas-cli@28.5.0 build --platform android --profile preview --non-interactive --wait --json > build.json
           python3 - <<'PY'
           import json
           b = json.load(open('build.json'))[0]
@@ -58,3 +66,13 @@ jobs:
           name: health-tracker-apk
           path: health-tracker.apk
           if-no-files-found: error
+
+      # The version bump is saved only after the build worked, so a build that did not start never moves the update line.
+      - name: Save the version bump
+        if: success()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add version.json app.json src/version.js
+          git commit -m "Release APK $(node scripts/bump-version.js show)" || true
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump."

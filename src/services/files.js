@@ -41,7 +41,7 @@ export async function pickAttachment(source = 'file') {
 /** Opens a kept file in the phone's viewer / share sheet. */
 export async function openAttachment(att) {
   if (!att?.uri) return;
-  if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(att.uri, { mimeType: att.kind === 'pdf' ? 'application/pdf' : 'image/jpeg', dialogTitle: att.name });
+  if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(att.uri, { mimeType: att.kind === 'pdf' ? 'application/pdf' : (({ png: 'image/png', webp: 'image/webp', heic: 'image/heic', gif: 'image/gif' })[extOf(att.uri)] || 'image/jpeg'), dialogTitle: att.name });
 }
 
 /** Deletes a kept file (ignored when it is already gone or not ours). */

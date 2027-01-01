@@ -1,4 +1,5 @@
 import React from 'react';
+import { plausibleWeight, canTypeHeight, canTypeWeight } from '../logic/bodyLimits';
 import { View } from 'react-native';
 import { useStore } from '../state/store';
 import { Screen, Card, T, Row, Choice, Field, useTheme, fmtNum, t } from '../ui/kit';
@@ -21,7 +22,7 @@ export default function Profile() {
   const rec = recommendGoals(db);
   const ctx = contextOf(peopleOf(db).find((x) => x.id === ME));
   const sleep = sleepNeeds(ctx);
-  const body = bodyStandards(ctx, Number(db.steps.weightKg), 0);
+  const body = bodyStandards(ctx, plausibleWeight(db.steps.weightKg) || 0, 0);
   const age = ageFrom(p.dob);
 
   return (
@@ -35,8 +36,8 @@ export default function Profile() {
         </Row>
         <Choice options={GENDERS} value={p.gender} onChange={(v) => setProfile({ gender: v })} />
         <Row>
-          <View style={{ flex: 1 }}><Field label="Height (cm)" value={String(db.steps.heightCm || '')} onChangeText={(v) => setSteps({ heightCm: Number(v) || null })} keyboardType="decimal-pad" /></View>
-          <View style={{ flex: 1 }}><Field label="Weight (kg)" value={String(db.steps.weightKg || '')} onChangeText={(v) => setSteps({ weightKg: Number(v) || null })} keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label="Height (cm)" value={String(db.steps.heightCm || '')} onChangeText={(v) => { if (canTypeHeight(v)) setSteps({ heightCm: Number(v) || null }); }} keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label="Weight (kg)" value={String(db.steps.weightKg || '')} onChangeText={(v) => { if (canTypeWeight(v)) setSteps({ weightKg: Number(v) || null }); }} keyboardType="decimal-pad" /></View>
         </Row>
         <T small dim>Activity</T>
         <Choice options={ACTIVITY} value={me.activity || 'moderate'} onChange={(v) => setMe({ activity: v })} />

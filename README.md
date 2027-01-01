@@ -8,7 +8,7 @@ counter and notifications around them.
 
 | Tab / screen | Built on |
 | --- | --- |
-| **Today**: step and water rings, "your day so far", pace warning, doses due, habits, readings to watch | `healthCheckinCore`, `stepPaceCore`, `water`, `medicineCore`, `habitCore`, `healthMeasures.flagged` |
+| **Today**: step and water rings, "your day so far", pace warning, doses due, habits, readings to watch | `stepPaceCore`, `water`, `medicineCore`, `habitCore`, `healthMeasures.flagged` |
 | **Steps**: live count, km/kcal, 7d/10d/30d/12-month charts, by hour, 26-week goal grid, Auto goal, correct a day | `stepAlgo` (incl. the `StepDetector` fallback), `stepPaceCore.goalGrid`, `stepMilestoneCore`, `dailyGoals` |
 | **Water**: tea/coffee/milk counted at their water share, quick amounts, by hour, 7-day streak, plant, Auto goal, reminders, quiet hours | `water`, `waterLiveCore`, `toolQuietCore`, `dailyGoals` |
 | **Medicines**: Taken / Skip, missed doses, adherence %, stock and refill, pause, share list | `medicineCore` |

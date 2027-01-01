@@ -3,7 +3,7 @@
     "name": "Health Tracker",
     "slug": "health-tracker",
     "scheme": "healthtracker",
-    "version": "1.5.0",
+    "version": "1.19.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -25,14 +25,17 @@
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.health.READ_STEPS",
         "android.permission.PACKAGE_USAGE_STATS",
-        "android.permission.QUERY_ALL_PACKAGES"
+        "android.permission.QUERY_ALL_PACKAGES",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -144,13 +147,13 @@
         }
       },
       "eas": {
-        "projectId": "02f03da7-4a6a-4be1-8f38-f404d7ebc79f"
+        "projectId": "6fb0f2fc-ed0d-433b-8c8f-7e1b59d671c6"
       }
     },
-    "owner": "mysoftwares1996s-team",
-    "runtimeVersion": "1.5.0",
+    "owner": "koti1996",
+    "runtimeVersion": "1.19.0",
     "updates": {
-      "url": "https://u.expo.dev/02f03da7-4a6a-4be1-8f38-f404d7ebc79f"
+      "url": "https://u.expo.dev/6fb0f2fc-ed0d-433b-8c8f-7e1b59d671c6"
     }
   }
 }

@@ -111,7 +111,7 @@ export default function Documents() {
             );
           })}
         </Card>
-      )) : <Card><Empty>{query ? 'Nothing matches.' : 'Passport, licence, PUC, Aadhaar… Add them to be reminded before they expire.'}</Empty></Card>}
+      )) : <Card><Empty icon="🪪">{query ? 'Nothing matches.' : 'Passport, licence, PUC, Aadhaar… Add them to be reminded before they expire.'}</Empty></Card>}
       <Detail open={!!edit} title={edit?.id ? 'Edit document' : 'New document'} onClose={() => setEdit(null)}>
         {edit ? <Editor key={edit.id || 'new'} start={edit} onCancel={() => setEdit(null)} onSave={(doc) => { put(doc); setEdit(null); }} onDelete={() => remove(edit)} /> : null}
       </Detail>

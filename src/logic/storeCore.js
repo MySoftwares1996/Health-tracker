@@ -7,6 +7,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { formatMoney } from './currency';
+import { cleanLists } from './cleanLists';
+export { cleanLists };
 
 export const KEY = 'MPT_DB_V1';
 
@@ -302,7 +304,7 @@ export function coreOf(data) {
  * as saved, so the next save writes it again instead of treating the disk as up to date for ever.
  * `isBlocked` stops all writing (data that could not be read must not be overwritten with empty defaults).
  */
-export function createSaver({ slices = SLICES, core = coreOf, write = (w) => writeStored(w), isBlocked = () => false, onError = () => {} } = {}) {
+export function createSaver({ slices = SLICES, core = coreOf, write = (w) => writeStored(w), isBlocked = () => false, onError = () => {}, onSaved = () => {} } = {}) {
   const last = {};
   let lastCore = '';
   let chain = Promise.resolve();
@@ -325,6 +327,7 @@ export function createSaver({ slices = SLICES, core = coreOf, write = (w) => wri
     if (!writes.length) return;
     try {
       await write(writes);
+      onSaved();
     } catch (e) {
       onError(e);
       for (const [key] of writes) {
@@ -400,7 +403,7 @@ export function assemble(core, slices) {
     const v = slices[s.key];
     if (v !== undefined && v !== null) out = s.write(out, v);
   }
-  return out;
+  return cleanLists(out);
 }
 
 /**

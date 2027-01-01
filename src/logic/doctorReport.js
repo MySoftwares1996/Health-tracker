@@ -3,6 +3,7 @@
  * it is judged, the recent trend of blood pressure, sugar, weight and pulse, and the medicines taken now. Pure
  * figures (tested); laid out with simplePdf.js.
  */
+import { oldestFirst } from './order';
 import { ME, peopleOf, contextOf, readingsOf, latestByKind, assess, formatReading, measureOf, LEVELS, withDefaults } from './healthMeasures';
 import { ageFrom } from './healthRecordsCore';
 import { simplePdfBase64 } from './simplePdf';
@@ -15,7 +16,7 @@ const TREND_KINDS = ['bp', 'sugarFasting', 'sugarPP', 'hba1c', 'weight', 'pulse'
 
 /** One vital's readings over the last `days`: { kind, label, n, first, last, avg, min, max, change } or null with none. */
 export function trendOf(readings, kind, days = 90, now = new Date()) {
-  const rows = readings.filter((r) => r.kind === kind && now - new Date(r.at) <= days * DAY).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const rows = readings.filter((r) => r.kind === kind && now - new Date(r.at) <= days * DAY).sort((a, b) => oldestFirst(a.at, b.at));
   if (!rows.length) return null;
   const m = measureOf(kind);
   const val = (r) => (kind === 'bp' ? Number(r.v?.sys) : Number(r.v?.value));
@@ -24,7 +25,7 @@ export function trendOf(readings, kind, days = 90, now = new Date()) {
   const out = { kind, label: m?.label || kind, n: rows.length, first: rows[0], last: rows[rows.length - 1], avg: r1(vals.reduce((s, x) => s + x, 0) / vals.length), min: Math.min(...vals), max: Math.max(...vals), change: r1(vals[vals.length - 1] - vals[0]) };
   if (kind === 'bp') {
     const dias = rows.map((r) => Number(r.v?.dia)).filter(Number.isFinite);
-    out.avgDia = r1(dias.reduce((s, x) => s + x, 0) / dias.length);
+    if (dias.length) out.avgDia = r1(dias.reduce((s, x) => s + x, 0) / dias.length);
   }
   return out;
 }
@@ -67,7 +68,7 @@ export async function doctorReportPdf(db, personId = ME, now = new Date(), days 
   if (r.trends.length) {
     sections.push({
       heading: `Last ${r.days} days`,
-      table: { head: ['Reading', 'Times', 'Average', 'Lowest - highest', 'Change'], rows: r.trends.map((t) => [t.label, String(t.n), t.kind === 'bp' ? `${t.avg}/${t.avgDia}` : String(t.avg), `${t.min} - ${t.max}`, t.n > 1 ? `${t.change > 0 ? '+' : ''}${t.change}` : '-']) },
+      table: { head: ['Reading', 'Times', 'Average', 'Lowest - highest', 'Change'], rows: r.trends.map((t) => [t.label, String(t.n), t.kind === 'bp' && t.avgDia != null ? `${t.avg}/${t.avgDia}` : String(t.avg), `${t.min} - ${t.max}`, t.n > 1 ? `${t.change > 0 ? '+' : ''}${t.change}` : '-']) },
     });
   }
   sections.push(r.medicines.length

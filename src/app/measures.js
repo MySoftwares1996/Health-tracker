@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { plausibleHeight, canTypeHeight } from '../logic/bodyLimits';
 import { Alert, ScrollView, View } from 'react-native';
 import { useStore } from '../state/store';
 import Detail from '../ui/Detail';
@@ -26,11 +27,26 @@ function PersonForm({ onSave, onCancel }) {
       <Field label="Relation" value={p.relation} onChangeText={(v) => set({ relation: v })} placeholder="e.g. Mother" />
       <DateField label="Date of birth" maximumDate={new Date()} value={p.dob} onChange={(v) => set({ dob: v })} hint="Ranges depend on age; adult ranges are used without it." />
       <Choice options={GENDERS} value={p.gender} onChange={(v) => set({ gender: v })} />
-      <Field label="Height (cm)" value={p.heightCm} onChangeText={(v) => set({ heightCm: v })} keyboardType="decimal-pad" />
+      <Field label="Height (cm)" value={p.heightCm} onChangeText={(v) => { if (canTypeHeight(v)) set({ heightCm: v }); }} keyboardType="decimal-pad" />
       <Row>
-        <Btn title="Save" disabled={!p.name.trim()} onPress={() => onSave({ ...p, id: `p${uid()}`, name: p.name.trim(), heightCm: Number(p.heightCm) || null, dob: /^\d{4}-\d{2}-\d{2}$/.test(p.dob) ? p.dob : null })} />
+        <Btn title="Save" disabled={!p.name.trim()} onPress={() => onSave({ ...p, id: `p${uid()}`, name: p.name.trim(), heightCm: plausibleHeight(p.heightCm), dob: /^\d{4}-\d{2}-\d{2}$/.test(p.dob) ? p.dob : null })} />
         <Btn kind="plain" title="Cancel" onPress={onCancel} />
       </Row>
+    </Card>
+  );
+}
+
+/** The food guidance for a reading outside its range: eat more, cut down, and other tips. */
+function PlanCard({ plan, c }) {
+  return (
+    <Card title={`Diet plan: ${plan.title}`}>
+      <T bold color={c.ok} style={{ marginBottom: 4 }}>Eat more</T>
+      {plan.eat.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
+      <T bold color={c.danger} style={{ marginTop: 10, marginBottom: 4 }}>Cut down</T>
+      {plan.limit.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
+      <T bold style={{ marginTop: 10, marginBottom: 4 }}>Also</T>
+      {plan.tips.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
+      <T small dim style={{ marginTop: 10 }}>General guidance, not medical advice. Check with your doctor or a dietitian, especially with other conditions or medicines.</T>
     </Card>
   );
 }
@@ -83,13 +99,18 @@ export default function Measures() {
               sub={`${formatReading(x.key, r.v)} · ${shortDate(r.at)}${ch ? ` · ${t(ch.text)}` : ''}${isStale(r) ? ` · ${t('a week old')}` : ''}`}
               right={<Row gap={6}><Pill text={res.label} tone={res.tone} /><Glyph name="chevron-forward" size={16} color={c.dim} /></Row>} />
           );
-          return { item, bad: res.level !== 'normal' && res.level !== 'info' };
+          return { item, kind: x.key, level: res.level, bad: res.level !== 'normal' && res.level !== 'info' };
         });
-        if (!rows.length) return <Card><Empty>No readings yet.</Empty></Card>;
+        if (!rows.length) return <Card><Empty icon="🩺" hint="Tap Add a reading above: blood pressure, sugar, weight and more.">No readings yet.</Empty></Card>;
         const bad = rows.filter((r) => r.bad); const ok = rows.filter((r) => !r.bad);
         return (
           <>
-            {bad.length ? <Card title={`${t('Needs attention')} (${bad.length})`}>{bad.map((r) => r.item)}<T small dim style={{ marginTop: 6 }}>Tap one to see the healthy range and a diet plan.</T></Card> : null}
+            {bad.length ? <Card title={`${t('Needs attention')} (${bad.length})`}>{bad.map((r) => r.item)}<T small dim style={{ marginTop: 6 }}>Tap one to see the healthy range and its history.</T></Card> : null}
+            {(() => {
+              const seen = new Set();
+              const plans = bad.map((r) => dietFor(r.kind, r.level)).filter((p) => p && !seen.has(p.title) && seen.add(p.title));
+              return plans.map((p) => <PlanCard key={p.title} plan={p} c={c} />);
+            })()}
             {ok.length ? (bad.length ? <Collapse title={`${t('In the healthy range')} (${ok.length})`}><Card>{ok.map((r) => r.item)}</Card></Collapse> : <Card title={`${t('Latest')}: ${person.name}`}>{ok.map((r) => r.item)}</Card>) : null}
           </>
         );
@@ -120,17 +141,7 @@ export default function Measures() {
               {(() => {
                 const plan = dietFor(open, res.level);
                 if (!plan) return null;
-                return (
-                  <Card title={`Diet plan: ${plan.title}`}>
-                    <T bold color={c.ok} style={{ marginBottom: 4 }}>Eat more</T>
-                    {plan.eat.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
-                    <T bold color={c.danger} style={{ marginTop: 10, marginBottom: 4 }}>Cut down</T>
-                    {plan.limit.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
-                    <T bold style={{ marginTop: 10, marginBottom: 4 }}>Also</T>
-                    {plan.tips.map((x, i) => <T key={i} style={{ marginBottom: 3 }}>{`• ${x}`}</T>)}
-                    <T small dim style={{ marginTop: 10 }}>General guidance, not medical advice. Check with your doctor or a dietitian, especially with other conditions or medicines.</T>
-                  </Card>
-                );
+                return <PlanCard plan={plan} c={c} />;
               })()}
               <Card title="History">
                 {readingsOf(h, person.id, open).slice(0, 20).map((rr) => (

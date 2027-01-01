@@ -17,13 +17,17 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ota-update
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -33,13 +37,7 @@ jobs:
           npx expo lint
           npm test
       - name: Next update version (1.0.1, 1.0.2, ...)
-        run: |
-          node scripts/bump-version.js ota
-          git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add version.json app.json src/version.js
-          git commit -m "Update $(node scripts/bump-version.js show)" || true
-          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump; the update still uses it."
+        run: node scripts/bump-version.js ota
 
       - name: Publish the update
         env:
@@ -48,4 +46,14 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then echo "Add an EXPO_TOKEN repository secret first."; exit 1; fi
-          npx eas-cli@latest update --channel "$CHANNEL" --message "v$(node scripts/bump-version.js show): $MESSAGE" --environment "$CHANNEL" --non-interactive
+          npx eas-cli@28.5.0 update --channel "$CHANNEL" --message "v$(node scripts/bump-version.js show): $MESSAGE" --environment "$CHANNEL" --non-interactive
+
+      # The version bump is saved only after the update was published.
+      - name: Save the version bump
+        if: success()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add version.json app.json src/version.js
+          git commit -m "Update $(node scripts/bump-version.js show)" || true
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || echo "Could not push the version bump."

@@ -1,18 +1,22 @@
-import React, { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform, Text, View } from 'react-native';
+import { openPage } from '../../ui/openPage';
 import { APP_VERSION } from '../../version';
 import { useStore, useSection } from '../../state/store';
 import Logo from '../../ui/Logo';
 import UpdateRow from '../../ui/UpdatesCard';
 import BackupRows from '../../ui/BackupCard';
 import { Group, SettingRow, SwitchRow, PickRow } from '../../ui/Rows';
+import { appLockAvailable, confirmOwner } from '../../services/appLock';
+import { privacyScreenSupported } from '../../services/privacyScreen';
 import Detail from '../../ui/Detail';
 import { TimeField } from '../../ui/Pickers';
 import { Screen, Title, Card, Chip, Row, fmtNum, useTheme, t } from '../../ui/kit';
 import { withDefaults, setGoal, GLASSES, INTERVALS, remindDaysOf, toggleRemindDay, ALL_DAYS } from '../../logic/water';
 import { withQuiet, toolQuietOf } from '../../logic/toolQuietCore';
 import { weekdayShort } from '../../logic/dateText';
+import { toneSupported, listTones, defaultTone, toneTitle, previewTone, stopPreview, getAlarmVolume, setAlarmVolume, canOverlay, overlaySupported, openOverlaySettings, fullScreenSupported, canFullScreen, openFullScreenSettings, nextAlarmAt, needsAutostart, openAutostartSettings } from '../../services/alarmTone';
+import { diagnose, testWaterAlarm } from '../../services/reminders';
 import { recommendGoals } from '../../logic/dailyGoals';
 
 const STEP_GOALS = [4000, 5000, 6000, 8000, 10000, 12000, 15000];
@@ -26,10 +30,22 @@ export default function Settings() {
   const [water, setWater] = useSection('water');
   const [note, setNote] = useState('');
   const [hours, setHours] = useState(false);
+  const [tones, setTones] = useState(false);
+  const [alarmOpen, setAlarmOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [lockOk, setLockOk] = useState(false);
+  useEffect(() => { appLockAvailable().then(setLockOk); }, []);
+  const lockApp = async (v) => { if (v && !(await confirmOwner(t('Turn on the app lock')))) return; set({ appLock: v }); };
+  const [testNote, setTestNote] = useState('');
+  const [, setBack] = useState(0);
+  useEffect(() => { const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setBack((n) => n + 1); }); return () => sub.remove(); }, []);   // re-read the "Display over other apps" state after the phone's settings page
+  const [vol, setVol] = useState(() => getAlarmVolume());
   const set = (x) => update((d) => ({ ...d, settings: { ...d.settings, ...x } }));
   const setSteps = (patch) => update((d) => ({ ...d, steps: { ...d.steps, ...patch } }));
   const w = withDefaults(water);
   const remind = (patch) => setWater((x) => { const cur = withDefaults(x); return { ...cur, remind: { ...cur.remind, ...patch } }; });
+  const alarm = (patch) => setWater((x) => { const cur = withDefaults(x); return { ...cur, alarm: { ...cur.alarm, ...patch } }; });
+  const toneName = w.alarm.title || toneTitle(w.alarm.uri) || 'Phone default alarm';
   const rec = recommendGoals(db, new Date());
   const stepAuto = db.steps?.autoGoal !== false;
   const stepGoal = rec.steps && stepAuto ? rec.steps.goal : db.steps?.goal || 8000;
@@ -42,7 +58,7 @@ export default function Settings() {
       <Title>Settings</Title>
 
       <Group>
-        <SettingRow title={name || 'About me'} sub="Name, age, height and weight" onPress={() => router.push('/profile')}
+        <SettingRow title={name || 'About me'} sub="Name, age, height and weight" onPress={() => openPage('/profile')}
           right={<View style={{ marginRight: 12 }}><Logo size={40} /></View>} />
       </Group>
 
@@ -68,9 +84,26 @@ export default function Settings() {
       <Group title="Reminders">
         <SwitchRow icon="🔔" title="Remind me to drink" value={w.remind.enabled} onChange={(v) => remind({ enabled: v })} />
         {w.remind.enabled ? <PickRow icon="⏰" title="How often" value={w.remind.everyMin} display={every(w.remind.everyMin)} options={INTERVALS.map((m) => ({ key: m, label: every(m) }))} onSelect={(m) => remind({ everyMin: m })} /> : null}
-        {w.remind.enabled ? <SettingRow icon="🕗" title="Reminder hours and days" sub="When drink reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
-        <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => router.push('/walk')} />
+        {w.remind.enabled ? <SettingRow icon="🕗" title="Hours and days" sub="When reminders may ring" value={`${w.remind.from}–${w.remind.to}`} onPress={() => setHours(true)} /> : null}
+        {toneSupported() ? <SettingRow icon="⏰" title="Alarm and sound" sub="Ring like an alarm, ringtone, volume, snooze" value={w.alarm.enabled ? 'On' : 'Off'} onPress={() => setAlarmOpen(true)} /> : null}
+        {w.remind.enabled ? <SettingRow icon="🧪" title="Test the reminder" sub={testNote || 'Rings in 5 seconds and checks permissions'} chevron={false} onPress={async () => { setTestNote('Checking...'); const ok = await testWaterAlarm(db); setTestNote(`${ok ? 'Test sent: wait 5 seconds. ' : 'Could not send the test. '}${await diagnose()}`); }} /> : null}
+        <SettingRow icon="🚶" title="Walking reminders" sub="A nudge to go for a walk" onPress={() => openPage('/walk')} />
       </Group>
+
+      <Detail open={alarmOpen} title="Alarm and sound" onClose={() => setAlarmOpen(false)}>
+        <Group footer="Water reminders ring like an alarm, and so do medicines you set to Alarm. They use this tone and volume.">
+        {toneSupported() ? <SwitchRow icon="⏰" title="Ring as an alarm" sub="Water reminders ring full screen, like the clock" value={w.alarm.enabled} onChange={(v) => { alarm({ enabled: v }); if (v && overlaySupported() && !canOverlay()) openOverlaySettings(); }} /> : null}
+        {toneSupported() && w.alarm.enabled ? <SettingRow icon="⏭️" title="Next alarm" sub={nextAlarmAt() ? 'Booked on this phone' : 'None booked: check the hours, days and goal'} value={nextAlarmAt() ? new Date(nextAlarmAt()).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '-'} chevron={false} /> : null}
+        {toneSupported() && w.alarm.enabled && needsAutostart() ? <SettingRow icon="🚀" title="Allow Autostart" sub="This phone may stop alarms after a restart until it is allowed" onPress={openAutostartSettings} /> : null}
+        {toneSupported() && w.alarm.enabled ? <SettingRow icon="🎵" title="Alarm ringtone" sub="Water and medicine alarms" value={toneName} onPress={() => { setAlarmOpen(false); setTones(true); }} /> : null}
+        {overlaySupported() && w.alarm.enabled ? <SettingRow icon="📱" title="Full screen while I use the phone" sub={canOverlay() ? 'Allowed: the alarm opens over whatever you are doing' : 'Needed: tap, then allow "Display over other apps"'} value={canOverlay() ? 'On' : 'Off'} onPress={openOverlaySettings} /> : null}
+        {fullScreenSupported() && w.alarm.enabled && !canFullScreen() ? <SettingRow icon="🔒" title="Full screen on the lock screen" sub='Needed: tap, then allow full screen notifications' value="Off" onPress={openFullScreenSettings} /> : null}
+        {toneSupported() && w.alarm.enabled ? <PickRow icon="🥤" title="Drinking time" value={w.alarm.drinkSec} display={`${w.alarm.drinkSec} s`} options={[30, 60, 90, 120].map((x) => ({ key: x, label: `${x} s` }))} onSelect={(x) => alarm({ drinkSec: x })} /> : null}
+        {toneSupported() && w.alarm.enabled ? <PickRow icon="😴" title="Snooze" value={w.alarm.snoozeMin} display={`${w.alarm.snoozeMin} min`} options={[5, 10, 15, 30].map((x) => ({ key: x, label: `${x} min` }))} onSelect={(x) => alarm({ snoozeMin: x })} /> : null}
+        {toneSupported() && w.alarm.enabled ? <SwitchRow icon="🔁" title="Keep ringing" sub="Rings until you tap a button (up to 2 minutes); off: 20 seconds" value={w.alarm.repeat} onChange={(v) => alarm({ repeat: v })} /> : null}
+        {toneSupported() && w.alarm.enabled ? <PickRow icon="🔊" title="Alarm volume" value={w.alarm.volume > 0 ? Math.max(25, Math.min(100, Math.round(vol / 25) * 25)) : 0} display={w.alarm.volume > 0 ? `${vol}%` : 'Phone setting'} options={[{ key: 0, label: "Don't change my phone's alarm volume" }, ...[25, 50, 75, 100].map((p) => ({ key: p, label: `${p}%` }))]} onSelect={(p) => { if (p > 0) { setAlarmVolume(p); setVol(p); } alarm({ volume: p }); previewTone(w.alarm.uri); }} /> : null}
+        </Group>
+      </Detail>
 
       <Detail open={hours} title="Reminder hours and days" onClose={() => setHours(false)}>
         {(() => {
@@ -98,9 +131,26 @@ export default function Settings() {
         })()}
       </Detail>
 
-      <Group title="Your data" footer={note || 'Everything you enter stays on this phone.'}>
-        <BackupRows onMessage={setNote} />
+      <Detail open={tones} title="Ringtone" onClose={() => { stopPreview(); setTones(false); setAlarmOpen(true); }}>
+        <Group footer="Tap a tone to hear it and use it. Changes the phone's alarm volume too.">
+          <SettingRow title="Phone default alarm" value={!w.alarm.uri ? '✓' : ''} chevron={false} onPress={() => { previewTone(defaultTone()); alarm({ uri: '', title: '' }); }} />
+          {listTones().map((x) => (
+            <SettingRow key={x.uri} title={x.title} sub={x.kind} value={w.alarm.uri === x.uri ? '✓' : ''} chevron={false} onPress={() => { previewTone(x.uri); alarm({ uri: x.uri, title: x.title }); }} />
+          ))}
+        </Group>
+      </Detail>
+
+      <Group title="Your data" footer="Everything you enter stays on this phone.">
+        {privacyScreenSupported() ? <SwitchRow icon="🙈" title="Hide in screenshots and recent apps" sub="Blocks screenshots and blanks the app's preview. Turn it off to take screenshots" value={!!db.settings?.privacyScreen} onChange={(v) => set({ privacyScreen: v })} /> : null}
+        {lockOk || db.settings?.appLock ? <SwitchRow icon="🔒" title="Lock the app" sub="Ask for your fingerprint, face or phone PIN when the app opens" value={!!db.settings?.appLock} onChange={lockApp} /> : null}
+        <SettingRow icon="💾" title="Backup and restore" sub={db.settings?.backupLast ? `Last backup ${new Date(db.settings.backupLast).toLocaleDateString([], { day: 'numeric', month: 'short' })}` : 'Save your data, or bring it back'} onPress={() => setBackupOpen(true)} />
       </Group>
+
+      <Detail open={backupOpen} title="Backup and restore" onClose={() => { setBackupOpen(false); setNote(''); }}>
+        <Group footer={note || 'Backups hold everything, with photos. You can lock them with a password.'}>
+          <BackupRows onMessage={setNote} />
+        </Group>
+      </Detail>
 
       <Group title="App">
         <SettingRow icon="❤️" title="Health Tracker" value={`Version ${APP_VERSION}`} chevron={false} />

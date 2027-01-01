@@ -8,6 +8,7 @@
  *     { $blob: 'b0' } placeholders and the pieces carry their base64 (a set can be split over several files)
  *   - the old Health Records only file { patients: [...] }
  */
+import { cleanLists } from './cleanLists';
 import { mergeHealthRecords, packHealthRecords, unpackHealthRecords, allAttachments } from './healthRecordsCore';
 
 export const APP_NAME = 'My_Personal_Tracker';
@@ -89,7 +90,8 @@ export function mergeDeep(cur, add) {
 }
 
 /** Puts a backup's data into the app's data. mode 'merge' keeps everything on the phone; 'replace' overwrites each section the backup has. */
-export function applyBackup(db, data, mode = 'merge') {
+export function applyBackup(db, rawData, mode = 'merge') {
+  const data = cleanLists(rawData);   // a damaged file must not bring empty slots into the lists
   const next = { ...db };
   for (const key of SECTIONS) {
     const add = data[key];
@@ -106,6 +108,7 @@ export function applyBackup(db, data, mode = 'merge') {
 export async function buildBackup(db, readBase64, now = new Date()) {
   const data = {};
   for (const key of SECTIONS) if (db[key] != null) data[key] = db[key];
+  if (data.steps?.sensorBase) { const { sensorBase, ...steps } = data.steps; data.steps = steps; }   // this phone's counter reading means nothing on another
   if (data.healthRecords) data.healthRecords = await packHealthRecords(data.healthRecords, readBase64);
   return { app: APP_NAME, kind: 'health-backup', schema: 2, exportedAt: now.toISOString(), data };
 }

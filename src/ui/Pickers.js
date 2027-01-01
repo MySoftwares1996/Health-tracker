@@ -17,7 +17,7 @@ function PickerField({ label, text, placeholder, onOpen, hint }) {
     <View style={{ marginBottom: 14 }}>
       {label ? <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', marginBottom: 6 }}>{label}</Text> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={`${label || ''} ${text || placeholder}`} onPress={onOpen}
-        style={({ pressed }) => ({ minHeight: 52, borderWidth: 1, borderColor: c.line, borderRadius: 14, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: pressed ? 0.6 : 1 })}>
+        style={({ pressed }) => ({ minHeight: 54, borderRadius: 18, backgroundColor: c.chip, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ color: text ? c.text : c.dim, fontSize: 17 }}>{text || placeholder}</Text>
         <Glyph name="chevron-down" size={18} color={c.dim} />
       </Pressable>
@@ -31,8 +31,11 @@ function Sheet({ open, onClose, children }) {
   const c = useTheme();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
-      <View style={{ backgroundColor: c.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30 }}>{children}</View>
+      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.32)' }} onPress={onClose} />
+      <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderWidth: 1, borderBottomWidth: 0, borderColor: c.edge, padding: 20, paddingTop: 10, paddingBottom: 32 }}>
+        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: c.track, marginBottom: 14 }} />
+        {children}
+      </View>
     </Modal>
   );
 }
@@ -93,7 +96,7 @@ export function DateField({ label, value, onChange, placeholder = 'Choose a date
               <View key={i} style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 3 }}>
                 {d ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={`${d} ${MONTHS[view.m]} ${view.y}`} onPress={() => pick(d)}
-                    style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : 'transparent' }}>
+                    style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.fill : 'transparent' }}>
                     <Text style={{ color: on ? '#fff' : isToday ? c.accent : c.text, fontSize: 17, fontWeight: on || isToday ? '700' : '400' }}>{d}</Text>
                   </Pressable>
                 ) : null}

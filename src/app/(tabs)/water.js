@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { toast, newDrink } from '../../ui/Toast';
+import { Pressable, View } from 'react-native';
 import { useSection } from '../../state/store';
 import { Screen, Title, Card, T, Row, Btn, Ring, Stat, Bars, Chip, ListItem, Empty, Collapse, Note, FloatUp, useTheme, fmtNum, t } from '../../ui/kit';
 import {
-  withDefaults, totalOn, goalOn, addDrink, removeDrink, drinksOn, lastDays, streak, waterOf, DRINK_KINDS,
+  withDefaults, totalOn, goalOn, addDrink, removeDrink, restoreDrink, drinksOn, lastDays, streak, waterOf, DRINK_KINDS,
   topAmounts, paceNow, plantOf, nextReminder,
 } from '../../logic/water';
 import { hourLabel, hydrationTip, hourPattern } from '../../logic/waterLiveCore';
@@ -26,7 +27,7 @@ export default function Water() {
   const tip = hydrationTip(hourPattern(w, 14, now));
   const next = nextReminder(w, now);
 
-  const drink = (amount) => { setWater((x) => addDrink(x, amount, new Date(), undefined, kind)); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); if (kind !== 'water') setKind('water'); };
+  const drink = (amount) => { const { id, at } = newDrink(); setWater((x) => addDrink(x, amount, at, id, kind)); toast(`+${amount} ml`, { action: { label: 'Undo', onPress: () => setWater((x) => removeDrink(x, id, at)) } }); setPop((p) => ({ tick: p.tick + 1, text: `+${amount} ml` })); if (kind !== 'water') setKind('water'); };
 
   const tail = drinksOn(w, now);
   return (
@@ -38,15 +39,15 @@ export default function Water() {
           <FloatUp tick={pop.tick} text={pop.text} color={c.water} />
           <Ring size={220} stroke={20} value={ml} goal={goal} color={c.water} count={ml} suffix=" ml" sub={`${t('of')} ${fmtNum(goal)} ml`} />
           <T bold style={{ fontSize: 19, marginTop: 14, textAlign: 'center' }}>{ml >= goal ? 'You reached today\'s goal! 🎉' : `${fmtNum(goal - ml)} ml ${t('more to drink today')}`}</T>
-          {pace.behind > 0 && ml < goal ? <T dim small style={{ textAlign: 'center', marginTop: 4 }}>{`${t('A little behind for this time of day')}`}</T> : null}
+          {pace.behind > 0 && ml < goal ? <T dim small style={{ textAlign: 'center', marginTop: 4, alignSelf: 'stretch' }}>{`${t('A little behind for this time of day')}`}</T> : null}
         </View>
-        <Btn title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => drink(w.glassMl)} />
+        <Btn repeat title={`+ 1 ${t('glass')} (${w.glassMl} ml)`} onPress={() => drink(w.glassMl)} />
       </Card>
       <Collapse title="A different amount or drink">
         <Card>
         <T dim small style={{ marginTop: 14, marginBottom: 8 }}>Other amounts</T>
         <Row style={{ flexWrap: 'wrap' }}>
-          {topAmounts(w, 4, now).filter((a) => a !== w.glassMl).slice(0, 3).map((a) => <Btn key={a} kind="plain" small title={`+${a} ml`} onPress={() => drink(a)} />)}
+          {topAmounts(w, 4, now).filter((a) => a !== w.glassMl).slice(0, 3).map((a) => <Btn key={a} kind="plain" small repeat title={`+${a} ml`} onPress={() => drink(a)} />)}
         </Row>
         <T dim small style={{ marginTop: 14, marginBottom: 8 }}>What did you drink?</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -60,9 +61,12 @@ export default function Water() {
           const k = DRINK_KINDS.find(([key]) => key === (x.kind || 'water'));
           return (
             <ListItem key={x.id} icon={k?.[3]} title={`${x.ml} ml ${t(k?.[1] || 'Water')}`} sub={`${timeText(x.at)}${x.kind && x.kind !== 'water' ? ` · ${t('counts as')} ${waterOf(x)} ml` : ''}`}
-              right={<Btn small kind="plain" title="Remove" onPress={() => setWater((cur) => removeDrink(cur, x.id, new Date(x.at)))} />} />
+              right={<Pressable accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${x.ml} ml`} hitSlop={10} style={{ minHeight: 44, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' }}
+                onPress={() => { setWater((cur) => removeDrink(cur, x.id, new Date(x.at))); toast(`${x.ml} ml ${t('removed')}`, { action: { label: 'Undo', onPress: () => setWater((cur) => restoreDrink(cur, x)) } }); }}>
+                <T color={c.danger}>{t('Remove')}</T>
+              </Pressable>} />
           );
-        }) : <Empty>Nothing yet today. Tap the blue button after you drink.</Empty>}
+        }) : <Empty icon="💧">Nothing yet today. Tap the blue button after you drink.</Empty>}
         {tip ? <Note icon="💡">{`${t('You drink most between')} ${hourLabel(tip.peakFrom)} – ${hourLabel(tip.peakTo)}. ${t('Try a glass around')} ${tip.time}.`}</Note> : null}
       </Card>
 

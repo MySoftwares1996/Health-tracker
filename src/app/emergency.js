@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { openCall } from '../services/openOut';
+import { View } from 'react-native';
 import { useStore } from '../state/store';
 import { Screen, Card, T, Row, Btn, Choice, Field, Collapse, useTheme, t } from '../ui/kit';
 import { BLOOD_GROUPS, normalize, callUrl, filledContacts, medicinesLine, insuranceLine } from '../logic/emergencyCore';
@@ -31,8 +32,8 @@ export default function Emergency() {
           <Line label={t('Insurance')} value={[e.insurer, e.policyNo].filter(Boolean).join(' · ')} />
         </Card>
         <Card title="People to call">
-          {filledContacts(e).map((ct, i) => <Row key={i} style={{ justifyContent: 'space-between', marginBottom: 8 }}><T>{`${ct.name}${ct.phone ? ` · ${ct.phone}` : ''}`}</T>{ct.phone ? <Btn small title="📞 Call" onPress={() => Linking.openURL(callUrl(ct.phone))} /> : null}</Row>)}
-          {e.doctorName || e.doctorPhone ? <Row style={{ justifyContent: 'space-between' }}><T>{`${t('Doctor')}: ${e.doctorName}${e.doctorPhone ? ` · ${e.doctorPhone}` : ''}`}</T>{e.doctorPhone ? <Btn small title="📞 Call" onPress={() => Linking.openURL(callUrl(e.doctorPhone))} /> : null}</Row> : null}
+          {filledContacts(e).map((ct, i) => <Row key={i} style={{ justifyContent: 'space-between', marginBottom: 8 }}><T>{`${ct.name}${ct.phone ? ` · ${ct.phone}` : ''}`}</T>{ct.phone ? <Btn small title="📞 Call" onPress={() => openCall(callUrl(ct.phone))} /> : null}</Row>)}
+          {e.doctorName || e.doctorPhone ? <Row style={{ justifyContent: 'space-between' }}><T>{`${t('Doctor')}: ${e.doctorName}${e.doctorPhone ? ` · ${e.doctorPhone}` : ''}`}</T>{e.doctorPhone ? <Btn small title="📞 Call" onPress={() => openCall(callUrl(e.doctorPhone))} /> : null}</Row> : null}
         </Card>
         <Btn kind="plain" title="Edit" onPress={() => setEdit(true)} />
       </Screen>

@@ -118,7 +118,7 @@ export default function Labs() {
                 right={reports.length > 2 ? <Btn small kind={chosen ? 'primary' : 'plain'} title="Compare" onPress={() => pick(r.id)} /> : <Glyph name="chevron-forward" size={16} color={c.dim} />} />
             </View>
           );
-        }) : <Empty>Add two reports to see what changed between them.</Empty>}
+        }) : <Empty icon="🧪">Add two reports to see what changed between them.</Empty>}
       </Card>
       {verdict ? (
         <Card title={verdict.title}>

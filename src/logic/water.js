@@ -1,3 +1,4 @@
+import { oldestFirst, newestFirst } from './order';
 import { toolQuietOf, shiftAllOutOfQuiet, quietActive } from './toolQuietCore';
 
 /**
@@ -12,12 +13,14 @@ export const DEFAULT_WATER = {
   // quiet: { enabled, from, to } - reminders inside that window wait until it ends (toolQuietCore.js); off unless set.
   remind: { enabled: true, everyMin: 60, from: '08:00', to: '21:00', stopAtGoal: true, alert: 'notification', days: [0, 1, 2, 3, 4, 5, 6], extraTimes: [] },   // alert: 'notification' | 'alarm' (rings full screen until Snooze / Done)
 };
+// alarm: ring the drink reminders as an alarm with the tone the person picked ({ enabled, uri, title, volume }); off unless set.
+export const DEFAULT_ALARM = { enabled: false, uri: '', title: '', volume: 80, repeat: true, repeatMin: 1, repeatCount: 5, amounts: [250, 350, 500], drinkSec: 60, snoozeMin: 10, ringSec: 120, shortRingSec: 20 };
 export const GOALS = [1500, 2000, 2500, 3000, 3500, 4000];
 export const GLASSES = [100, 150, 200, 250, 330, 500, 750, 1000];
 export const INTERVALS = [30, 45, 60, 90, 120, 180];
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const withDefaults = (w) => ({ ...DEFAULT_WATER, ...(w || {}), remind: { ...DEFAULT_WATER.remind, ...(w?.remind || {}) }, log: (w && w.log) || {} });
+export const withDefaults = (w) => ({ ...DEFAULT_WATER, ...(w || {}), remind: { ...DEFAULT_WATER.remind, ...(w?.remind || {}) }, alarm: { ...DEFAULT_ALARM, ...(w?.alarm || {}) }, log: (w && w.log) || {} });
 
 /**
  * What else counts, and how much of it as water: tea and coffee about 80% (the caffeine takes a little back), milk and juice
@@ -62,7 +65,7 @@ export function mergeQueued(w, queue = []) {
 export function goalOn(w, d = new Date()) {
   const cur = withDefaults(w);
   const k = typeof d === 'string' ? d : dayKey(d);
-  const hist = (cur.goalHistory || []).filter((g) => g && g.from <= k).sort((a, b) => a.from.localeCompare(b.from));
+  const hist = (cur.goalHistory || []).filter((g) => g && g.from <= k).sort((a, b) => oldestFirst(a.from, b.from));
   const base = hist.length ? Number(hist[hist.length - 1].ml) || cur.goalMl : cur.goalMl;
   return base + (Number(cur.bonusByDay?.[k]) || 0);
 }
@@ -150,33 +153,69 @@ const minutesOf = (hhmm, fallback) => {
 export const activeTier = (steps) => (Number(steps) >= 10000 ? 2 : Number(steps) >= 6000 ? 1 : 0);
 const TIER_STEP = [1, 0.75, 0.6];
 
+/** A reminder due within this many minutes after a logged drink is skipped. */
+export const QUIET_AFTER_DRINK_MIN = 30;
+
 export function reminderTimes(w, now = new Date(), days = 2, cap = 40, steps = 0) {
   const cur = withDefaults(w);
   const r = cur.remind;
   if (!r.enabled) return [];
   const step = Math.max(15, Number(r.everyMin) || 60);
   const from = minutesOf(r.from, 8 * 60);
-  const to = Math.max(from, minutesOf(r.to, 21 * 60));
+  // An end earlier than the start (11:00 to 07:30) is overnight: the window runs past midnight to the next morning.
+  const end = minutesOf(r.to, 21 * 60);
+  const to = end >= from ? end : end + 24 * 60;
   const out = [];
   const onDays = remindDaysOf(cur);
   const extras = extraTimesOf(cur).map((x) => minutesOf(x, -1)).filter((m) => m >= 0);
-  for (let d = 0; d < days; d++) {
-    if (d === 0 && r.stopAtGoal && totalOn(cur, now) >= goalOn(cur, now)) continue;
+  // An overnight window also owns the small hours of today (yesterday's window, after midnight): d = -1 yields only those.
+  for (let d = to > 24 * 60 ? -1 : 0; d < days; d++) {
+    if (d <= 0 && r.stopAtGoal && totalOn(cur, now) >= goalOn(cur, now)) continue;
     if (!onDays.includes(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d).getDay())) continue;
     // On an active day the rest of today's reminders come closer together.
     // Behind by half a litre or more: closer still, so the day can be caught up without one big drink.
-    const behind = d === 0 && paceNow(cur, now).behind >= 500 ? 0.75 : 1;
-    const gap = d === 0 ? Math.max(15, Math.round(step * TIER_STEP[activeTier(steps)] * behind)) : step;
-    const mins = new Set(extras);
-    for (let m = from; m <= to; m += gap) mins.add(m);
+    const behind = d <= 0 && paceNow(cur, now).behind >= 500 ? 0.75 : 1;
+    const gap = d <= 0 ? Math.max(15, Math.round(step * TIER_STEP[activeTier(steps)] * behind)) : step;
+    const mins = new Set(d < 0 ? [] : extras);
+    for (let m = from; m <= to; m += gap) if (d >= 0 || m >= 24 * 60) mins.add(m);
     for (const m of [...mins].sort((a, b) => a - b)) {
       const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(m / 60), m % 60);
       if (at.getTime() > now.getTime() + 1000) out.push(at);
     }
   }
+  // A reminder that would come within 30 minutes of a drink just logged is left out: the person has just drunk.
+  const last = drinksOn(cur, now)[0];
+  const lastMs = last ? new Date(last.at).getTime() : NaN;
+  const fresh = Number.isFinite(lastMs) ? out.filter((at) => !(at.getTime() > lastMs && at.getTime() - lastMs < QUIET_AFTER_DRINK_MIN * 60000)) : out;
   // Inside the tool's quiet hours a reminder waits for the end of the window (several that fall in it become one).
   const q = toolQuietOf(cur.quiet);
-  return (quietActive(q) ? shiftAllOutOfQuiet(q, out) : out).slice(0, cap);
+  return (quietActive(q) ? shiftAllOutOfQuiet(q, fresh) : fresh).slice(0, cap);
+}
+
+/**
+ * Alarm that keeps ringing: each reminder rings again every repeatMin minutes, repeatCount times, until a drink is logged
+ * after it. Returns the extra ring times (Dates), including those of a reminder that rang a few minutes ago, so a data
+ * change while the alarm is going does not drop its repeats. Empty unless alarm.enabled and alarm.repeat.
+ */
+export function repeatTimes(w, now = new Date(), steps = 0) {
+  const cur = withDefaults(w);
+  const a = cur.alarm;
+  if (!a.enabled || !a.repeat || !cur.remind.enabled) return [];
+  const gap = Math.max(1, Number(a.repeatMin) || 1);
+  const n = Math.max(0, Math.min(10, Number(a.repeatCount) || 0));
+  const span = gap * n * 60000;
+  const back = new Date(now.getTime() - span);
+  const base = [...reminderTimes(cur, back, 1, 40, steps).filter((at) => at.getTime() <= now.getTime()), ...reminderTimes(cur, now, 2, 40, steps)];
+  const drinks = (cur.log[dayKey(now)] || []).map((x) => new Date(x.at).getTime());
+  const out = [];
+  for (const at of base) {
+    if (drinks.some((t) => t > at.getTime())) continue;
+    for (let k = 1; k <= n; k++) {
+      const r = new Date(at.getTime() + k * gap * 60000);
+      if (r.getTime() > now.getTime() + 1000) out.push(r);
+    }
+  }
+  return out;
 }
 
 /** The words of a reminder booked now for a time on `at`'s day. */
@@ -185,8 +224,10 @@ export function reminderMessage(w, at, now = new Date(), steps = 0) {
   const today = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
   const goal = goalOn(cur, at);
   const L = (ml) => `${(ml / 1000).toFixed(1).replace(/\.0$/, '')} L`;
-  const m = at.getHours() * 60 + at.getMinutes();
-  const from = minutesOf(cur.remind.from, 8 * 60); const to = minutesOf(cur.remind.to, 21 * 60);
+  const from = minutesOf(cur.remind.from, 8 * 60); const end = minutesOf(cur.remind.to, 21 * 60);
+  const to = end >= from ? end : end + 24 * 60;                       // an overnight window ends the next morning
+  let m = at.getHours() * 60 + at.getMinutes();
+  if (to > 24 * 60 && m <= to - 24 * 60) m += 24 * 60;                // after midnight still belongs to that window
   // The first of the day, and the last hour: a morning start, and small sips before sleep.
   if (m <= from) return { title: '💧 Start with a glass', body: `A glass of water to start the day. Goal: ${L(goal)}.` };
   if (m >= to - 60) return { title: '💧 Small sips now', body: `Nearly bedtime: a few sips rather than a big glass, so your sleep is not broken.` };
@@ -199,7 +240,7 @@ export function reminderMessage(w, at, now = new Date(), steps = 0) {
 }
 
 /** A day's drinks, newest first. */
-export const drinksOn = (w, d = new Date()) => (withDefaults(w).log[dayKey(d)] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+export const drinksOn = (w, d = new Date()) => (withDefaults(w).log[dayKey(d)] || []).slice().sort((a, b) => newestFirst(a.at, b.at));
 
 /**
  * Where today should be by now if the goal is spread evenly over the reminder hours (from - to):
@@ -208,8 +249,10 @@ export const drinksOn = (w, d = new Date()) => (withDefaults(w).log[dayKey(d)] |
 export function paceNow(w, now = new Date()) {
   const cur = withDefaults(w);
   const from = minutesOf(cur.remind.from, 8 * 60);
-  const to = Math.max(from + 1, minutesOf(cur.remind.to, 21 * 60));
-  const m = now.getHours() * 60 + now.getMinutes();
+  const end = minutesOf(cur.remind.to, 21 * 60);
+  const to = end > from ? end : end + 24 * 60;                        // an overnight window ends the next morning
+  let m = now.getHours() * 60 + now.getMinutes();
+  if (to > 24 * 60 && m <= to - 24 * 60) m += 24 * 60;
   const share = Math.min(1, Math.max(0, (m - from) / (to - from)));
   const expected = Math.round((goalOn(cur, now) * share) / 50) * 50;
   return { expected, behind: Math.max(0, expected - totalOn(cur, now)), share };

@@ -19,9 +19,12 @@
     "expo-font": "~58.0.12",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
+    "expo-local-authentication": "~58.0.3",
     "expo-location": "~58.0.24",
     "expo-notifications": "~58.1.11",
     "expo-router": "~58.0.34",
+    "expo-screen-capture": "~58.0.6",
+    "expo-secure-store": "~58.0.4",
     "expo-sensors": "~58.0.5",
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
@@ -47,7 +50,9 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "node tests/run-all.mjs",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:screens": "node tests/screens/smoke.cjs",
+    "test:stress": "node --max-old-space-size=4096 tests/stress/stress.mjs"
   },
   "private": true,
   "devDependencies": {

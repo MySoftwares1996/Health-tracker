@@ -46,7 +46,7 @@ export default function Steps() {
         <Row style={{ marginTop: 18 }}>
           <Stat label="Distance (km)" value={stepsToKm(steps.today, st.heightCm).toFixed(1)} />
           <Stat label="Calories" value={fmtNum(stepsToKcal(steps.today, st.weightKg))} />
-          <Stat label="Goal days this week" value={`${week}/7`} />
+          <Stat label="Goal days" value={`${week}/7`} />
         </Row>
       </Card>
 

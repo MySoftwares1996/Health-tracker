@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
-import { Alert, Share, View } from 'react-native';
-import { router } from 'expo-router';
-import { useSection } from '../state/store';
+import { toast } from '../ui/Toast';
+import { shareText } from '../services/openOut';
+import { Alert, View } from 'react-native';
+import { openPage } from '../ui/openPage';
+import { useSection, useStore } from '../state/store';
+import { usualTimes, refillText } from '../logic/insightsCore';
 import Detail from '../ui/Detail';
 import { Glyph } from '../ui/icons';
 import { Screen, Card, T, Row, Btn, Pill, ListItem, Empty, Toggle, Note, Collapse, useTheme, t } from '../ui/kit';
 import { dateYear } from '../logic/dateText';
 import {
   todayStatus, markDose, dayKey, byPerson, adherence, missedCount, daysLeft, lowStock, runsOutText, setActive, refillStock,
-  suggestedRefill, timeWords, foodHint, medicineListText,
+  suggestedRefill, timeWords, foodHint, medicineListText, replaceTime,
 } from '../logic/medicineCore';
 
 export default function Medicines() {
   const [meds, setMeds] = useSection('medicines');
+  const { db } = useStore();
   const c = useTheme();
   const now = new Date();
   const [view, setView] = useState(null);
@@ -20,8 +24,11 @@ export default function Medicines() {
   const status = todayStatus(meds, day, now);
   const low = lowStock(meds, day);
   const groups = byPerson(meds);
+  const usual = usualTimes(meds, now);
+  const refillMsg = refillText(db, now, t);
+  const moveTime = (u) => setMeds((m) => ({ ...m, items: m.items.map((x) => (x.id === u.id ? { ...x, times: replaceTime(x.times, x.times.indexOf(u.time), u.suggested) } : x)) }));
 
-  const markIt = (d, st) => setMeds((m) => markDose(m, day, d.item.id, d.time, st));
+  const markIt = (d, st) => { const before = d.status || null; setMeds((m) => markDose(m, day, d.item.id, d.time, st)); if (before !== st) toast(`${d.item.name} · ${st === 'taken' ? t('taken') : t('skipped')}`, { action: { label: 'Undo', onPress: () => setMeds((m) => markDose(m, day, d.item.id, d.time, before)) } }); };   // Undo puts the dose back to what it was: not marked, or skipped
   const refill = (item) => {
     const qty = suggestedRefill(item);
     Alert.alert(t('Bought more?'), `${t('Add')} ${qty} ${t('to the stock of')} ${item.name}?`, [
@@ -32,11 +39,25 @@ export default function Medicines() {
 
   return (
     <Screen edges={[]}>
-      <T dim style={{ marginBottom: 12 }}>{status.total ? `${status.taken} ${t('taken')} · ${status.pending} ${t('still to take')}${status.missed ? ` · ${status.missed} ${t('missed')}` : ''}` : 'Add your medicines and the app will remind you.'}</T>
+      {status.total ? (
+        <Row gap={10} style={{ marginBottom: 14 }}>
+          {[[status.taken, 'Taken', c.ok], [status.pending, 'To take', c.accent], [status.missed, 'Missed', status.missed ? c.danger : c.dim]].map(([n, label, color]) => (
+            <View key={label} accessible accessibilityLabel={`${n} ${t(label)}`} style={{ flex: 1, backgroundColor: c.card, borderRadius: 24, borderWidth: 1, borderColor: c.edge, paddingVertical: 14, alignItems: 'center' }}>
+              <T bold color={color} style={{ fontSize: 28 }}>{String(n)}</T>
+              <T small dim>{label}</T>
+            </View>
+          ))}
+        </Row>
+      ) : <T dim style={{ marginBottom: 12 }}>Add your medicines and the app will remind you.</T>}
 
-      <Btn title="Add a medicine" icon="+" onPress={() => router.push('/medicine-edit')} style={{ marginBottom: 16 }} />
+      <Btn title="Add a medicine" icon="+" onPress={() => openPage('/medicine-edit')} style={{ marginBottom: 16 }} />
 
       {status.total && status.pending === 0 ? <Note tone="ok" icon="✓">You have taken everything for today. Well done!</Note> : null}
+
+      {usual.slice(0, 2).map((u) => (
+        <Note key={`${u.id}${u.time}`} tone="info" icon="💡">{`${t('You usually take')} ${u.name} ${t('around')} ${timeWords(u.suggested)}, ${t('not')} ${timeWords(u.time)}. ${t('Move the reminder?')}`}</Note>
+      ))}
+      {usual.slice(0, 2).map((u) => <Btn key={`b${u.id}${u.time}`} kind="plain" small title={`${t('Move to')} ${timeWords(u.suggested)}`} onPress={() => moveTime(u)} style={{ marginBottom: 10 }} />)}
 
       {status.doses.length ? (
         <Card title="Take today">
@@ -51,7 +72,7 @@ export default function Medicines() {
                 {d.missed ? <Pill text="Missed" tone="danger" /> : null}
               </Row>
               <Row>
-                <Btn style={{ flex: 1 }} kind={d.status === 'taken' ? 'good' : 'primary'} title={d.status === 'taken' ? 'Taken' : 'I took it'} icon="✓" onPress={() => markIt(d, 'taken')} />
+                <Btn style={{ flex: 1 }} kind="good" title={d.status === 'taken' ? 'Taken' : 'I took it'} icon="✓" onPress={() => markIt(d, 'taken')} />
                 <Btn style={{ flex: 1 }} kind={d.status === 'skipped' ? 'danger' : 'plain'} title={d.status === 'skipped' ? 'Skipped' : 'Skip'} onPress={() => markIt(d, 'skipped')} />
               </Row>
             </View>
@@ -61,6 +82,7 @@ export default function Medicines() {
 
       {low.length ? (
         <Card title="⚠️ Running low">
+          {refillMsg ? <Btn kind="plain" small title="Message the pharmacy" icon="📤" onPress={() => shareText(refillMsg)} style={{ marginBottom: 8 }} /> : null}
           {low.map((m) => <ListItem key={m.id} title={runsOutText(m, now) || m.name} sub={`${m.stock} ${t('left')}`} right={<Btn small title="Bought more" onPress={() => refill(m)} />} />)}
         </Card>
       ) : null}
@@ -76,18 +98,18 @@ export default function Medicines() {
               return (
                 <View key={m.id} style={{ opacity: m.active === false ? 0.55 : 1 }}>
                   <ListItem title={`${m.name}${m.dose ? ` · ${m.dose}` : ''}`} onPress={() => setView(m.id)}
-                    sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${dateYear(m.endDate)}` : ''].filter(Boolean).join(' · ')}
+                    sub={[m.times.map(timeWords).join(', '), foodHint(m.food), m.stock != null ? `${m.stock} ${t('left')}${left != null ? ` (~${left} ${t('days')})` : ''}` : '', m.endDate ? `${t('until')} ${dateYear(m.endDate)}` : '', m.alert === 'alarm' ? `⏰ ${t('Alarm')}` : ''].filter(Boolean).join(' · ')}
                     right={pct != null ? <Pill text={`${pct}%${missed ? ` · ${missed} ${t('missed')}` : ''}`} tone={pct >= 90 ? 'ok' : pct >= 60 ? 'warn' : 'danger'} /> : <Glyph name="chevron-forward" size={18} color={c.dim} />} />
                 </View>
               );
             })}
           </View>
-        )) : <Empty>No medicines yet. Tap the blue button above to add one.</Empty>}
+        )) : <Empty icon="💊">No medicines yet. Tap the blue button above to add one.</Empty>}
       </Card>
 
       {groups.length ? (
         <Collapse title="More">
-          <Btn kind="plain" title="Share my medicine list" onPress={() => Share.share({ message: medicineListText(meds, { say: t, now }) })} />
+          <Btn kind="plain" title="Share my medicine list" onPress={() => shareText(medicineListText(meds, { say: t, now }))} />
           <T dim small style={{ marginTop: 12 }}>You get a reminder at each dose time, and one more 30 minutes later if you have not marked it.</T>
         </Collapse>
       ) : null}
@@ -105,7 +127,7 @@ export default function Medicines() {
                 {rows.map(([k, v]) => <View key={k} style={{ marginBottom: 14 }}><T small dim>{k}</T><T bold style={{ fontSize: 18 }}>{v}</T></View>)}
               </Card>
               <Card><Toggle label="Taking it now" hint="Turn off to pause its reminders without deleting it." value={m.active !== false} onValueChange={(on) => setMeds((s) => ({ ...s, items: s.items.map((x) => (x.id === m.id ? setActive(x, on) : x)) }))} /></Card>
-              <Btn title="Edit" icon="✏️" onPress={() => { setView(null); router.push({ pathname: '/medicine-edit', params: { id: m.id } }); }} />
+              <Btn title="Edit" icon="✏️" onPress={() => { setView(null); openPage({ pathname: '/medicine-edit', params: { id: m.id } }); }} />
             </>
           );
         })() : null}

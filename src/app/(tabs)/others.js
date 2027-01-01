@@ -1,9 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { openPage } from '../../ui/openPage';
 import { Screen, Title, Tile } from '../../ui/kit';
 
-const go = (path) => () => router.push(path);
+const go = (path) => () => openPage(path);
 const Grid = ({ children }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>{children}</View>;
 
 /** Everything the app can do, in plain words, in big buttons. */

@@ -44,7 +44,7 @@ export default function Walk() {
           <ListItem key={r.id} title={timeLabel(r.time)} onPress={() => setEdit(r)}
             sub={[daysText(r.days, t), r.skipIfWalked ? t('skips if you already walked') : '', r.stopAtGoal ? t('stops at the step goal') : '', r.message].filter(Boolean).join(' · ')}
             right={<IosSwitch label={timeLabel(r.time)} value={!!r.enabled} onValueChange={(on) => setWalk(setReminderEnabled(w, r.id, on))} />} />
-        )) : <Empty>No walking reminders yet.</Empty>}
+        )) : <Empty icon="🚶">No walking reminders yet.</Empty>}
       </Card>
 
       <Detail open={!!edit} title={w.reminders.some((r) => r.id === edit?.id) ? 'Edit reminder' : 'New reminder'} onClose={() => { setEdit(null); setError(''); }}>

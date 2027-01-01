@@ -27,6 +27,7 @@ const STUBS = {
   'expo-image-picker': 'empty.mjs',
   'expo-image-manipulator': 'empty.mjs',
   'expo-modules-core': 'expo-modules-core.mjs',
+  'expo': 'expo-modules-core.mjs',
   'expo-secure-store': 'expo-secure-store.mjs',
   'expo-updates': 'expo-updates.mjs',
   'expo-local-authentication': 'expo-local-authentication.mjs',

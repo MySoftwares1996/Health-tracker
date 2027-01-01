@@ -17,7 +17,9 @@
  * readings: [{ id, personId, kind, at, v, note, reportId? }], reports (labReports.js), aiUsage }.
  * "You" are not in people: id ME, with dob / gender from the profile and height from steps.heightCm.
  */
+import { newestFirst } from './order';
 import { ageFrom } from './healthRecordsCore';
+import { plausibleHeight } from './bodyLimits';
 import { feverCheck, feverTable, methodOf, waistCheck, sleepNeeds, hbStandard, INDIAN_BMI, WHO_BMI, readTemperature } from './healthStandards';
 import { egfrCkdEpi2021, kdigoStage, KDIGO_STAGES } from './healthRisk';
 
@@ -91,7 +93,7 @@ export function contextOf(person, now = new Date()) {
   const g = String(person?.gender || '').toLowerCase();
   const gender = g === 'male' || g === 'female' ? g : '';
   return {
-    age, months, gender, heightCm: Number(person?.heightCm) || null, adult: age == null || age >= 18, known: age != null,
+    age, months, gender, heightCm: plausibleHeight(person?.heightCm), adult: age == null || age >= 18, known: age != null,
     activity: person?.activity || 'moderate', climate: person?.climate || 'moderate', pregnancy: gender === 'female' ? (person?.pregnancy || '') : '',
   };
 }
@@ -335,7 +337,7 @@ export function removePerson(h, id) {
 export function readingsOf(h, personId, kind) {
   return withDefaults(h).readings
     .filter((r) => r.personId === personId && (!kind || r.kind === kind))
-    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    .sort((a, b) => newestFirst(a.at, b.at));
 }
 
 /** { [kind]: newest reading } for a person. */

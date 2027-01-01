@@ -7,6 +7,7 @@
  *  4. 250ms refractory gate (human limit)
  *  5. 10-step pending buffer, credited retroactively once a rhythm is proven
  */
+import { plausibleHeight, plausibleWeight } from './bodyLimits';
 export class StepDetector {
   /** `maxGapMs`: a longer pause between two steps ends a walk (and any rhythm being proven). */
   constructor({ onStep, minStepMs = 250, rhythmNeeded = 10, maxGapMs = 2000 } = {}) {
@@ -111,9 +112,9 @@ export class StepDetector {
   }
 }
 
-const strideMeters = (heightCm = 170) => (heightCm * 0.415) / 100;
+const strideMeters = (heightCm) => ((plausibleHeight(heightCm) || 170) * 0.415) / 100;
 export const stepsToKm = (steps, heightCm) => (steps * strideMeters(heightCm)) / 1000;
-export const stepsToKcal = (steps, weightKg = 70) => (steps * 0.00045 * weightKg);
+export const stepsToKcal = (steps, weightKg = 70) => (steps * 0.00045 * (plausibleWeight(weightKg) || 70));
 
 const dayKeyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 

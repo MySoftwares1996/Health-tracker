@@ -14,13 +14,14 @@
 import { setGoal } from './water';
 import { peopleOf, contextOf, ME } from './healthMeasures';
 import { waterNeeds, activityNeeds, bmiOf } from './healthStandards';
+import { plausibleWeight, plausibleHeight, MAX_WATER_GOAL_ML } from './bodyLimits';
 
 const round50 = (n) => Math.round(n / 50) * 50;
 
 export function recommendGoals(db, now = new Date()) {
   const me = peopleOf(db).find((p) => p.id === ME);
   const ctx = contextOf(me, now);
-  const weightKg = Number(db?.steps?.weightKg) || null;
+  const weightKg = plausibleWeight(db?.steps?.weightKg);
   const missing = [];
   if (ctx.age == null) missing.push('date of birth');
   if (!ctx.gender) missing.push('sex');
@@ -44,6 +45,7 @@ export function recommendGoals(db, now = new Date()) {
     if (goalMl < w.minimum) { goalMl = w.minimum; why.push(`raised to the EFSA minimum of ${w.minimum} ml`); }
     if (ctx.pregnancy === 'bf') why.push('includes +700 ml for breastfeeding');
     else if (ctx.pregnancy) why.push('includes +300 ml for pregnancy');
+    goalMl = Math.min(goalMl, MAX_WATER_GOAL_ML);
     water = { goalMl: round50(goalMl), why, upper: w.upper, perHourMax: w.perHourMax };
   }
 

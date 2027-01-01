@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, View, Modal } from 'react-native';
+import { dayKey } from '../logic/medicineCore';
+import { openCall } from '../services/openOut';
+import { Alert, Image, Pressable, ScrollView, View, Modal } from 'react-native';
 import { useSection } from '../state/store';
 import { Screen, Card, T, Row, Btn, Chip, Choice, Field, ListItem, Empty, Collapse, Pill, useTheme, t } from '../ui/kit';
 import AttachButtons from '../ui/AttachButtons';
@@ -13,7 +15,7 @@ import { DateField } from '../ui/Pickers';
 
 const TYPES = [{ key: 'prescriptions', label: 'Prescription', icon: '💊' }, { key: 'reports', label: 'Report', icon: '🧪' }, { key: 'vaccinations', label: 'Vaccination', icon: '💉' }];
 const iconOf = (k) => TYPES.find((x) => x.key === k)?.icon || '📄';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayKey(new Date());   // the phone's own date, not the UTC one (that would be yesterday in India until 5:30 am)
 
 function PatientForm({ onSave, onCancel }) {
   const [p, setP] = useState({ name: '', relation: '', dob: '', bloodGroup: '' });
@@ -121,7 +123,7 @@ function RecordView({ rec, onDoctor, onEdit, onDelete, onImage }) {
               </Pressable>
             )))}
           </View>
-        ) : <Empty>No files on this record.</Empty>}
+        ) : <Empty icon="🗂">No files on this record.</Empty>}
       </Card>
       <Btn title="Edit this record" icon="✏️" onPress={onEdit} style={{ marginBottom: 10 }} />
       <Btn kind="danger" title="Delete this record" onPress={onDelete} />
@@ -139,12 +141,12 @@ function DoctorView({ doctor, patient, onRecord }) {
         <Fact label="Speciality" value={doctor.speciality} />
         <Fact label="Hospital or clinic" value={doctor.hospital} />
         <Fact label="Phone" value={doctor.phone} />
-        {doctor.phone ? <Btn title="Call" icon="📞" onPress={() => Linking.openURL(`tel:${String(doctor.phone).replace(/[^0-9+]/g, '')}`)} /> : null}
+        {doctor.phone ? <Btn title="Call" icon="📞" onPress={() => openCall(`tel:${String(doctor.phone).replace(/[^0-9+]/g, '')}`)} /> : null}
       </Card>
       <Card title={`Records (${rows.length})`}>
         {rows.length ? rows.map((r) => (
           <ListItem key={r.doc.id} icon={iconOf(r.docType)} title={r.doc.title} sub={[shortDate(r.doc.date), r.doc.attachments?.length ? `📎 ${r.doc.attachments.length}` : ''].filter(Boolean).join(' · ')} onPress={() => onRecord(r)} right={<Glyph name="chevron-forward" size={18} color="#8E8E93" />} />
-        )) : <Empty>No records from this doctor yet.</Empty>}
+        )) : <Empty icon="🗂">No records from this doctor yet.</Empty>}
       </Card>
     </>
   );
@@ -178,14 +180,18 @@ export default function Records() {
     { text: t('Delete'), style: 'destructive', onPress: () => { recordsOf(patient).forEach((r) => (r.doc.attachments || []).forEach(deleteAttachment)); setPatients((list) => list.filter((p) => p.id !== patient.id)); setPid(null); } },
   ]);
 
-  const groups = patient ? groupByMonth(recordsOf(patient)) : [];
+  const [showAllRecords, setShowAllRecords] = useState(false);
+  const allGroups = patient ? groupByMonth(recordsOf(patient)) : [];
+  // The newest 40 records first; older ones on request, so a long history does not slow the screen.
+  const totalRows = allGroups.reduce((n, g) => n + g.rows.length, 0);
+  const groups = showAllRecords ? allGroups : (() => { let left = 40; return allGroups.map((g) => { const rows = g.rows.slice(0, Math.max(0, left)); left -= rows.length; return { ...g, rows }; }).filter((g) => g.rows.length); })();
   return (
     <Screen edges={[]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
         {patients.map((p) => <Chip key={p.id} label={p.name} on={patient?.id === p.id} onPress={() => { setPid(p.id); setMode(null); }} />)}
         <Chip label="+ Person" onPress={() => setMode('person')} />
       </ScrollView>
-      {!patient && mode !== 'person' ? <Card><Empty>Keep prescriptions, lab reports and vaccinations for each person in the family, with photos or PDFs.</Empty></Card> : null}
+      {!patient && mode !== 'person' ? <Card><Empty icon="🗂">Keep prescriptions, lab reports and vaccinations for each person in the family, with photos or PDFs.</Empty></Card> : null}
 
       {patient ? (
         <>
@@ -205,7 +211,8 @@ export default function Records() {
                   sub={[shortDate(doc.date), doctor.name, doc.attachments?.length ? `📎 ${doc.attachments.length}` : ''].filter(Boolean).join(' · ')} />
               ))}
             </Card>
-          )) : <Card><Empty>No records yet.</Empty></Card>}
+          )) : <Card><Empty icon="🗂">No records yet.</Empty></Card>}
+          {!showAllRecords && totalRows > 40 ? <Btn kind="plain" title={`Show older records (${totalRows - 40} more)`} onPress={() => setShowAllRecords(true)} /> : null}
           <Collapse title="Manage this person"><Btn kind="danger" title={`${t('Delete')} ${patient.name}`} onPress={deletePerson} /></Collapse>
         </>
       ) : null}

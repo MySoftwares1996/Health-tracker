@@ -16,8 +16,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const Arc = NATIVE ? AnimatedCircle : Circle;                 // the web preview draws the ring without the sweep
 
 // Calm colours, strong contrast: dark text on a light card, one blue for "do this", green for done.
-const LIGHT = { bg: '#E4ECFF', grad: ['#E4ECFF', '#EEE6FF', '#FFE8F0'], card: 'rgba(255,255,255,0.74)', edge: 'rgba(255,255,255,0.92)', solid: '#FFFFFF', sheet: 'rgba(252,252,255,0.98)', glass: 'rgba(255,255,255,0.985)', text: '#14213D', dim: '#566079', line: 'rgba(90,100,140,0.15)', accent: '#0A64F0', accent2: '#6A4DF4', fill: '#0A64F0', soft: 'rgba(10,100,240,0.12)', water: '#0E8FD8', ok: '#15803D', warn: '#B86E00', danger: '#D62F2F', chip: 'rgba(110,125,170,0.14)', track: 'rgba(110,125,170,0.24)', shadow: '#3C3282' };
-const DARK = { bg: '#0B1226', grad: ['#0B1226', '#1A1038', '#2A0F2C'], card: 'rgba(255,255,255,0.09)', edge: 'rgba(255,255,255,0.16)', solid: '#34304F', sheet: '#1B1632', glass: 'rgba(28,22,52,0.985)', text: '#F5F5F7', dim: '#B4B4C0', line: 'rgba(255,255,255,0.14)', accent: '#5AA2FF', accent2: '#6A4DF4', fill: '#2F6BEA', soft: 'rgba(90,162,255,0.18)', water: '#58C4FF', ok: '#47DB7C', warn: '#FFC247', danger: '#FF7A7A', chip: 'rgba(255,255,255,0.10)', track: 'rgba(255,255,255,0.18)', shadow: '#000000' };
+const LIGHT = { bg: '#E4ECFF', grad: ['#E4ECFF', '#EEE6FF', '#FFE8F0'], card: 'rgba(255,255,255,0.74)', edge: 'rgba(255,255,255,0.92)', solid: '#FFFFFF', sheet: 'rgba(252,252,255,0.98)', glass: '#FFFFFF', text: '#14213D', dim: '#566079', line: 'rgba(90,100,140,0.15)', accent: '#0A64F0', accent2: '#6A4DF4', fill: '#0A64F0', soft: 'rgba(10,100,240,0.12)', water: '#0E8FD8', ok: '#15803D', warn: '#B86E00', danger: '#D62F2F', chip: 'rgba(110,125,170,0.14)', track: 'rgba(110,125,170,0.24)', shadow: '#3C3282' };
+const DARK = { bg: '#0B1226', grad: ['#0B1226', '#1A1038', '#2A0F2C'], card: 'rgba(255,255,255,0.09)', edge: 'rgba(255,255,255,0.16)', solid: '#34304F', sheet: '#1B1632', glass: '#1C1634', text: '#F5F5F7', dim: '#B4B4C0', line: 'rgba(255,255,255,0.14)', accent: '#5AA2FF', accent2: '#6A4DF4', fill: '#2F6BEA', soft: 'rgba(90,162,255,0.18)', water: '#58C4FF', ok: '#47DB7C', warn: '#FFC247', danger: '#FF7A7A', chip: 'rgba(255,255,255,0.10)', track: 'rgba(255,255,255,0.18)', shadow: '#000000' };
 
 export function useTheme() {
   return useColorScheme() === 'dark' ? DARK : LIGHT;
@@ -152,14 +152,27 @@ export const GlassBackground = React.memo(function GlassBackground() {
   );
 });
 
-/** A two-colour gradient that fills the view it sits in (the primary button). */
+/**
+ * A two-colour gradient that fills the view it sits in (the primary button). The view is measured and the drawing gets
+ * its exact size in pixels: with "100%" the drawing could keep a stale, smaller size on some phones, so only part of the
+ * button had the gradient and the rest showed the flat colour.
+ */
 const GradientFill = React.memo(function GradientFill({ from, to }) {
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [box, setBox] = React.useState(null);
+  const measure = React.useCallback((e) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox((b) => (b && b.w === width && b.h === height ? b : { w: width, h: height }));
+  }, []);
   return (
-    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-      <Defs><LinearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient></Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#g${id})`} />
-    </Svg>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure}>
+      {box && box.w > 0 && box.h > 0 ? (
+        <Svg key={`${box.w}x${box.h}`} width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`}>
+          <Defs><LinearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient></Defs>
+          <Rect x="0" y="0" width={box.w} height={box.h} fill={`url(#g${id})`} />
+        </Svg>
+      ) : null}
+    </View>
   );
 });
 
